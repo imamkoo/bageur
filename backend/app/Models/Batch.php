@@ -1,0 +1,217 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\ResolvesSafeRouteBinding;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+
+class Batch extends Model
+{
+    use HasFactory, ResolvesSafeRouteBinding, SoftDeletes;
+
+    protected string $routeSlugColumn = 'slug';
+
+    protected $fillable = [
+        'allocation_group_id', 'community_period_id', 'district_id', 'name', 'slug', 'batch_number',
+        'education_level', 'institution_type', 'max_capacity', 'is_full',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'district_id' => 'integer',
+            'max_capacity' => 'integer',
+            'is_full' => 'boolean',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $batch): void {
+            if ($batch->isDirty('max_capacity')) {
+                Validator::make(
+                    ['max_capacity' => $batch->getAttributes()['max_capacity']],
+                    ['max_capacity' => ['required', 'integer', 'between:1,603']],
+                )->validate();
+            }
+
+            if (blank($batch->district_id)) {
+                $batch->education_level = null;
+                $batch->institution_type = null;
+
+                return;
+            }
+
+            if (filled($batch->institution_type) && $batch->institution_type !== 'SEKOLAH') {
+                $batch->education_level = 'UMUM';
+            }
+        });
+    }
+
+    public function scopeWithActiveRegistrationsCount(Builder $query): Builder
+    {
+        return $query->withCount('registrations');
+    }
+
+    public function scopeWhereFullByOccupancy(Builder $query, bool $isFull = true): Builder
+    {
+        $batchTable = $query->getModel()->getTable();
+        $operator = $isFull ? '>=' : '<';
+
+        return $query->whereRaw(
+            $this->getActiveRegistrationsCountSubquery($query)." {$operator} {$batchTable}.max_capacity"
+        );
+    }
+
+    public function scopeWhereOccupancyBetween(
+        Builder $query,
+        ?float $minRatio = null,
+        ?float $maxRatio = null,
+    ): Builder {
+        $batchTable = $query->getModel()->getTable();
+        $activeRegistrationsCount = $this->getActiveRegistrationsCountSubquery($query);
+
+        $query->where("{$batchTable}.max_capacity", '>', 0);
+
+        if ($minRatio !== null) {
+            $query->whereRaw("{$activeRegistrationsCount} >= {$batchTable}.max_capacity * ?", [$minRatio]);
+        }
+
+        if ($maxRatio !== null) {
+            $query->whereRaw("{$activeRegistrationsCount} < {$batchTable}.max_capacity * ?", [$maxRatio]);
+        }
+
+        return $query;
+    }
+
+    public function scopeWhereUmum(Builder $query): Builder
+    {
+        return $query->where('education_level', 'UMUM');
+    }
+
+    public function scopeWhereNonUmum(Builder $query): Builder
+    {
+        return $query
+            ->whereNotNull('education_level')
+            ->where('education_level', '!=', 'UMUM');
+    }
+
+    public function scopeWhereGlobalOrNull(Builder $query): Builder
+    {
+        return $query->whereNull('education_level');
+    }
+
+    public function scopeOrderByOccupancy(Builder $query, string $direction = 'desc'): Builder
+    {
+        $direction = strtolower($direction) === 'asc' ? 'asc' : 'desc';
+
+        return $query->orderByRaw($this->getOccupancyRatioExpression($query)." {$direction}");
+    }
+
+    public function activeRegistrationsCount(): int
+    {
+        $activeReservations = PageReservation::where('batch_id', $this->id)
+            ->whereNotNull('active_slot')
+            ->count();
+
+        $legacyRegistrations = $this->registrations()
+            ->whereNull('deleted_at')
+            ->whereDoesntHave('pageReservation')
+            ->count();
+
+        return $activeReservations + $legacyRegistrations;
+    }
+
+    public function occupancyRatio(?int $registrationsCount = null): float
+    {
+        if ($this->max_capacity <= 0) {
+            return 0.0;
+        }
+
+        $registrationsCount ??= $this->registrations_count !== null
+            ? (int) $this->registrations_count
+            : $this->activeRegistrationsCount();
+
+        return $registrationsCount / $this->max_capacity;
+    }
+
+    public function fillPercentage(?int $registrationsCount = null): int
+    {
+        return (int) min(100, round($this->occupancyRatio($registrationsCount) * 100));
+    }
+
+    public function isFullByOccupancy(?int $registrationsCount = null): bool
+    {
+        $registrationsCount ??= $this->registrations_count !== null
+            ? (int) $this->registrations_count
+            : $this->activeRegistrationsCount();
+
+        return $registrationsCount >= $this->max_capacity;
+    }
+
+    public function syncFullness(?int $registrationsCount = null): bool
+    {
+        $isFull = $this->isFullByOccupancy($registrationsCount);
+
+        if ($this->is_full !== $isFull) {
+            $this->forceFill(['is_full' => $isFull])->saveQuietly();
+        }
+
+        $this->is_full = $isFull;
+
+        return $isFull;
+    }
+
+    public function setNameAttribute($value)
+    {
+        $this->attributes['name'] = $value;
+        $this->attributes['slug'] = Str::slug($value);
+    }
+
+    public function allocationGroup(): BelongsTo
+    {
+        return $this->belongsTo(AllocationGroup::class);
+    }
+
+    public function communityPeriod(): BelongsTo
+    {
+        return $this->belongsTo(CommunityPeriod::class, 'community_period_id');
+    }
+
+    public function district(): BelongsTo
+    {
+        return $this->belongsTo(District::class);
+    }
+
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(Registration::class);
+    }
+
+    public function isVipGlobal(): bool
+    {
+        return $this->district_id === null && str_starts_with((string) $this->name, 'Mushaf VIP');
+    }
+
+    protected function getActiveRegistrationsCountSubquery(Builder $query): string
+    {
+        $batchTable = $query->getModel()->getTable();
+        $registrationTable = (new Registration)->getTable();
+
+        return "(select count(*) from page_reservations pr where pr.batch_id = {$batchTable}.id and pr.active_slot is not null) + (select count(*) from {$registrationTable} rg where rg.batch_id = {$batchTable}.id and rg.deleted_at is null and not exists (select 1 from page_reservations pr2 where pr2.registration_id = rg.id))";
+    }
+
+    protected function getOccupancyRatioExpression(Builder $query): string
+    {
+        $batchTable = $query->getModel()->getTable();
+
+        return 'coalesce((1.0 * '.$this->getActiveRegistrationsCountSubquery($query).") / nullif({$batchTable}.max_capacity, 0), 0)";
+    }
+}

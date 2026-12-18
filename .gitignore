@@ -1,0 +1,19 @@
+/vendor/
+/node_modules/
+# .env berisi secret runtime (jangan pernah commit)
+/.env
+.env.*
+!.env.example
+/storage/*.key
+/storage/framework/*
+/storage/logs/*
+/storage/cache/*
+!/storage/framework/.gitkeep
+!/storage/logs/.gitkeep
+!/storage/cache/.gitkeep
+public/build/*
+public/hot
+.DS_Store
+*.jks
+*.keystore
+keystore.properties

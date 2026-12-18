@@ -1,0 +1,9 @@
+# fragment untuk bageur — gabungkan ke programs.yaml root
+  bageur:
+    domain: bageur.followtheline.id
+    kota: bandung
+    display_name: BAGEUR
+    features: []
+    data_imports: []
+
+Sampai program dijalankan, tambahkan database/data/ kota setempat di repo program.

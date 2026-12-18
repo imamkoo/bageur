@@ -1,0 +1,233 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\SchoolNameNormalizer;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Validator;
+
+class Registration extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    private ?int $originalBatchIdBeforeSave = null;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'exclude_from_school_suggestions' => 'boolean',
+            'whatsapp_payment_notified_at' => 'datetime',
+            'payment_status_updated_at' => 'datetime',
+            'payment_expires_at' => 'datetime',
+            'snap_token_expires_at' => 'datetime',
+            'first_payment_success_at' => 'datetime',
+            'kampung_eligibility_confirmed_at' => 'datetime',
+        ];
+    }
+
+    protected $fillable = [
+        'batch_id',
+        'allocation_group_id',
+        'district_id',
+        'university_id',
+        'mosque_id',
+        'education_level',
+        'institution_type',
+        'edition',
+        'name',
+        'phone_number',
+        'email',
+        'nik',
+        'address',
+        'school_name',
+        'school_name_normalized',
+        'exclude_from_school_suggestions',
+        'registration_code',
+        'payment_order_id',
+        'midtrans_order_id',
+        'snap_token',
+        'snap_token_expires_at',
+        'payment_expires_at',
+        'first_payment_success_at',
+        'page_number',
+        'base_price',
+        'total_payment',
+        'payment_status',
+        'whatsapp_payment_notified_at',
+        'payment_exception_reason', 'payment_status_updated_at',
+        'payment_receipt',
+        'kampung_eligibility_confirmed_at',
+        'kampung_declaration_version',
+    ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $registration): void {
+            if ((! $registration->exists || $registration->isDirty('page_number')) && $registration->page_number !== null) {
+                Validator::make(
+                    ['page_number' => $registration->page_number],
+                    ['page_number' => ['required', 'integer', 'between:1,603']],
+                )->validate();
+            }
+
+            if ($registration->isDirty('school_name') || $registration->school_name_normalized === null) {
+                $registration->school_name_normalized = SchoolNameNormalizer::normalize($registration->school_name);
+            }
+        });
+
+        static::updating(function (self $registration): void {
+            if ($registration->isDirty('batch_id')) {
+                $registration->originalBatchIdBeforeSave = $registration->getOriginal('batch_id');
+            }
+
+            if (($registration->isDirty('batch_id') || $registration->isDirty('page_number') || $registration->isDirty('allocation_group_id'))
+                && \DB::table('community_allocations')->where('registration_id', $registration->id)->whereNotNull('allocated_at')->exists()) {
+                throw new \LogicException('Finalized community mushaf allocations cannot be changed.');
+            }
+        });
+
+        static::saved(function (self $registration): void {
+            $registration->syncTouchedBatchFullness();
+        });
+
+        static::deleting(function (self $registration): void {
+            if (\DB::table('community_allocations')->where('registration_id', $registration->id)->whereNotNull('allocated_at')->exists()) {
+                throw new \LogicException('Finalized community mushaf allocations cannot be deleted.');
+            }
+
+            if (! $registration->isForceDeleting()) {
+                $reservation = $registration->pageReservation()->whereIn('status', ['held', 'paid'])->first();
+                if ($reservation) {
+                    $reservation->update(['status' => 'released', 'active_slot' => null, 'released_at' => now(), 'release_reason' => 'registration_soft_deleted', 'released_by' => 'system']);
+                    \DB::table('page_allocation_events')->insert(['page_reservation_id' => $reservation->id, 'registration_id' => $registration->id, 'from_page' => $reservation->page_number, 'action' => 'released', 'actor' => 'system', 'reason' => 'registration_soft_deleted', 'created_at' => now()]);
+                }
+            }
+        });
+
+        static::deleted(function (self $registration): void {
+            $registration->syncCurrentBatchFullness();
+        });
+
+        static::restored(function (self $registration): void {
+            $registration->syncCurrentBatchFullness();
+        });
+
+        static::forceDeleted(function (self $registration): void {
+            $registration->syncCurrentBatchFullness();
+        });
+    }
+
+    public function paymentOrderId(): string
+    {
+        return $this->payment_order_id ?? $this->registration_code;
+    }
+
+    /**
+     * Order ID yang dipakai untuk transaksi Midtrans. Dipisahkan dari
+     * payment_order_id agar referensi publik (kode komunitas) tidak berubah
+     * saat transaksi lama harus diganti dengan order ID baru.
+     */
+    public function midtransOrderId(): string
+    {
+        return $this->midtrans_order_id ?: $this->paymentOrderId();
+    }
+
+    public function hasReusableSnapToken(): bool
+    {
+        return is_string($this->snap_token)
+            && $this->snap_token !== ''
+            && ($this->snap_token_expires_at === null || $this->snap_token_expires_at->isFuture());
+    }
+
+    public function allocationGroup(): BelongsTo
+    {
+        return $this->belongsTo(AllocationGroup::class);
+    }
+
+    public function communityEnrollment(): HasOne
+    {
+        return $this->hasOne(CommunityEnrollment::class);
+    }
+
+    public function pageReservation(): HasOne
+    {
+        return $this->hasOne(PageReservation::class);
+    }
+
+    public function batch(): BelongsTo
+    {
+        return $this->belongsTo(Batch::class);
+    }
+
+    // Jika Anda ingin memastikan district juga terhubung
+    public function district(): BelongsTo
+    {
+        return $this->belongsTo(District::class);
+    }
+
+    public function mosque(): BelongsTo
+    {
+        return $this->belongsTo(Mosque::class);
+    }
+
+    public function scopeWhereUmum(Builder $query): Builder
+    {
+        return $query->where('education_level', 'UMUM');
+    }
+
+    public function scopeWhereNonUmum(Builder $query): Builder
+    {
+        return $query
+            ->whereNotNull('education_level')
+            ->where('education_level', '!=', 'UMUM');
+    }
+
+    public function scopeWhereLegacyOrUnknownLevel(Builder $query): Builder
+    {
+        return $query->whereNull('education_level');
+    }
+
+    private function syncTouchedBatchFullness(): void
+    {
+        $batchIds = collect([
+            $this->batch_id,
+            $this->originalBatchIdBeforeSave,
+        ])
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($batchIds->isEmpty()) {
+            $this->originalBatchIdBeforeSave = null;
+
+            return;
+        }
+
+        Batch::query()
+            ->whereIn('id', $batchIds)
+            ->get()
+            ->each(fn (Batch $batch) => $batch->syncFullness());
+
+        $this->originalBatchIdBeforeSave = null;
+    }
+
+    private function syncCurrentBatchFullness(): void
+    {
+        if ($this->batch_id === null) {
+            return;
+        }
+
+        Batch::query()
+            ->whereKey($this->batch_id)
+            ->get()
+            ->each(fn (Batch $batch) => $batch->syncFullness());
+    }
+}
