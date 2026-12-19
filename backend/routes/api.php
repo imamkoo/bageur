@@ -1,0 +1,61 @@
+<?php
+
+use App\Http\Controllers\Api\AppDownloadController;
+use App\Http\Controllers\Api\AppVersionController;
+use App\Http\Controllers\Api\BatchController;
+use App\Http\Controllers\Api\CommunityController;
+use App\Http\Controllers\Api\DistrictController;
+use App\Http\Controllers\Api\MaintenanceMigrateController;
+use App\Http\Controllers\Api\MaintenanceOutboxStatusController;
+use App\Http\Controllers\Api\MaintenanceResetDataController;
+use App\Http\Controllers\Api\MidtransController;
+use App\Http\Controllers\Api\MosqueController;
+use App\Http\Controllers\Api\PriceCategoryController;
+use App\Http\Controllers\Api\RegistrationCampaignController;
+use App\Http\Controllers\Api\RegistrationController;
+use App\Http\Controllers\Api\SchoolNameMatchController;
+use App\Http\Controllers\Api\SchoolOptionController;
+use App\Http\Controllers\Api\SupportComplaintController;
+use App\Http\Controllers\Api\UniversityController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('throttle:20,1,register')->post('/register', [RegistrationController::class, 'store']);
+Route::middleware('throttle:30,1,midtrans-snap')->post('/midtrans/snap-token', [MidtransController::class, 'createSnapToken']);
+Route::middleware('throttle:30,1,midtrans-sync')->post('/midtrans/sync-status', [MidtransController::class, 'syncStatus']);
+Route::post('/midtrans/notification', [MidtransController::class, 'notification']);
+Route::middleware('throttle:120,1,price-categories')->get('/price-categories', [PriceCategoryController::class, 'index']);
+Route::middleware('throttle:60,1,status-lookup')->get('/registrations/status', [RegistrationController::class, 'statusLookup']);
+Route::middleware('throttle:60,1,status-code')->get('/registrations/{registrationCode}/status', [RegistrationController::class, 'status']);
+Route::middleware('throttle:120,1,campaign-status')->get('/registration-campaign/status', [RegistrationCampaignController::class, 'status']);
+Route::middleware('throttle:120,1,community-read')->get('/communities', [CommunityController::class, 'index']);
+Route::middleware('throttle:10,1,community-create')->post('/communities', [CommunityController::class, 'store']);
+Route::middleware('throttle:5,1,support-complaint')->post('/support-complaints', [SupportComplaintController::class, 'store']);
+
+Route::middleware('throttle:120,1,public-read')->group(function () {
+    Route::apiResource('districts', DistrictController::class)->only(['index', 'show']);
+    Route::apiResource('universities', UniversityController::class)->only(['index', 'show']);
+    Route::apiResource('batches', BatchController::class)->only(['index', 'show']);
+    Route::apiResource('mosques', MosqueController::class)->only(['index', 'show']);
+    Route::get('/school-options', SchoolOptionController::class);
+    Route::get('/school-options/match', SchoolNameMatchController::class);
+    Route::get('/app-version', AppVersionController::class);
+    Route::get('/app-download', AppDownloadController::class)->name('app.download');
+});
+
+// Endpoint internal lain tetap bisa ditempatkan di sini jika membutuhkan API key.
+Route::middleware('check.api.key')->group(function () {
+    //
+});
+
+// Deploy maintenance: token-guarded `migrate --force` called by the deploy
+// pipeline after the archive upload, because the host has no shell.
+// Returns 404 when DEPLOY_MAINTENANCE_TOKEN is unset (fail closed).
+Route::post('/maintenance/migrate', [MaintenanceMigrateController::class, 'migrate']);
+
+// Deploy maintenance: read-only outbox status for operators (same token).
+// Counts only, never registration data. Returns 404 when the token is unset.
+Route::get('/maintenance/outbox-status', [MaintenanceOutboxStatusController::class, 'status']);
+
+// Deploy maintenance: reset test/transactional data via `data:reset-test --force`.
+// Token-guarded, same token as migrate. Returns 404 when token unset (fail closed).
+Route::post('/maintenance/reset-test-data', [MaintenanceResetDataController::class, 'reset']);

@@ -1,0 +1,171 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Throwable;
+
+class AppReleaseResolver
+{
+    // v2: bentuk cache menyimpan sumber release + URL asset API GitHub.
+    public const CACHE_KEY = 'app-version:v2:latest';
+
+    /**
+     * Release APK terbaru, dari GitHub Releases atau konfigurasi fallback.
+     *
+     * @return array{
+     *     latest_version: string,
+     *     notes: string|null,
+     *     source: 'github'|'config',
+     *     asset_api_url: string|null,
+     *     fallback_apk_url: string
+     * }|null
+     */
+    public function latest(): ?array
+    {
+        $ttl = max(60, (int) config('android-app.cache_ttl', 600));
+        $cached = Cache::get(self::CACHE_KEY);
+
+        if (! is_array($cached)) {
+            $release = $this->resolveRelease();
+            $cached = $release ?? ['none' => true];
+            Cache::put(self::CACHE_KEY, $cached, $release === null ? 60 : $ttl);
+        }
+
+        return isset($cached['none']) ? null : $cached;
+    }
+
+    /**
+     * @return array{
+     *     latest_version: string,
+     *     notes: string|null,
+     *     source: 'github'|'config',
+     *     asset_api_url: string|null,
+     *     fallback_apk_url: string
+     * }|null
+     */
+    private function resolveRelease(): ?array
+    {
+        return $this->fromGitHub() ?? $this->fromConfig();
+    }
+
+    /**
+     * @return array{
+     *     latest_version: string,
+     *     notes: string|null,
+     *     source: 'github',
+     *     asset_api_url: string,
+     *     fallback_apk_url: string
+     * }|null
+     */
+    private function fromGitHub(): ?array
+    {
+        $token = trim((string) config('android-app.github_token'));
+        $repo = trim((string) config('android-app.github_repo'));
+
+        if ($token === '' || $repo === '') {
+            return null;
+        }
+
+        try {
+            $response = Http::withToken($token)
+                ->accept('application/vnd.github+json')
+                ->withHeaders(['X-GitHub-Api-Version' => '2022-11-28'])
+                ->timeout(5)
+                ->get("https://api.github.com/repos/{$repo}/releases/latest");
+        } catch (Throwable) {
+            return null;
+        }
+
+        if (! $response->successful()) {
+            return null;
+        }
+
+        $version = ltrim(trim((string) $response->json('tag_name')), 'vV');
+        if ($version === '') {
+            return null;
+        }
+
+        $asset = $this->apkAsset($response->json('assets', []), $version);
+        if ($asset === null) {
+            return null;
+        }
+
+        return [
+            'latest_version' => $version,
+            'notes' => $this->notes(),
+            'source' => 'github',
+            'asset_api_url' => $asset['api_url'],
+            'fallback_apk_url' => $asset['browser_url'],
+        ];
+    }
+
+    /**
+     * @return array{
+     *     latest_version: string,
+     *     notes: string|null,
+     *     source: 'config',
+     *     asset_api_url: null,
+     *     fallback_apk_url: string
+     * }|null
+     */
+    private function fromConfig(): ?array
+    {
+        $latestVersion = trim((string) config('android-app.latest_version'));
+        $apkUrl = trim((string) config('android-app.apk_url'));
+
+        if ($latestVersion === '' || $apkUrl === '') {
+            return null;
+        }
+
+        return [
+            'latest_version' => $latestVersion,
+            'notes' => $this->notes(),
+            'source' => 'config',
+            'asset_api_url' => null,
+            'fallback_apk_url' => $apkUrl,
+        ];
+    }
+
+    /**
+     * @return array{browser_url: string, api_url: string}|null
+     */
+    private function apkAsset(mixed $assets, string $version): ?array
+    {
+        $fallback = null;
+
+        foreach ((array) $assets as $asset) {
+            if (! is_array($asset)) {
+                continue;
+            }
+
+            $name = (string) ($asset['name'] ?? '');
+            $browserUrl = $asset['browser_download_url'] ?? null;
+            $apiUrl = $asset['url'] ?? null;
+
+            if (! is_string($browserUrl) || $browserUrl === '' || ! is_string($apiUrl) || $apiUrl === '') {
+                continue;
+            }
+
+            $candidate = ['browser_url' => $browserUrl, 'api_url' => $apiUrl];
+
+            if ($name === "JEJAKA500-{$version}.apk") {
+                return $candidate;
+            }
+
+            if ($fallback === null && str_ends_with($name, '.apk')) {
+                $fallback = $candidate;
+            }
+        }
+
+        return $fallback;
+    }
+
+    private function notes(): ?string
+    {
+        $notes = trim((string) config('android-app.notes'));
+
+        return $notes === '' ? null : $notes;
+    }
+}
