@@ -2,7 +2,6 @@
 
 namespace App\Services\Midtrans;
 
-use App\Services\Midtrans\MidtransConfigurator;
 use Illuminate\Support\Facades\Http;
 use Midtrans\Config;
 use Throwable;

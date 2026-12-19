@@ -3,8 +3,8 @@
 use App\Models\Batch;
 use App\Models\District;
 use App\Models\Mosque;
-use App\Models\Registration;
 use App\Models\PriceCategory;
+use App\Models\Registration;
 use App\Models\SchoolSuggestion;
 use App\Models\University;
 use App\Services\RegistrationService;

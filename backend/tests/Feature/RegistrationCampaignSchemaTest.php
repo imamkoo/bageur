@@ -166,7 +166,7 @@ it('supports community allocation generations and registration relationships', f
         'payload' => ['target' => 'admin'],
     ]);
 
-    if (config('services.hub.program') === 'jejaka500') {
+    if (in_array(config('services.hub.program'), ['jejaka500', 'bageur'], true)) {
         expect($registration->paymentOrderId())->toBe('G449-COM-TEST001')
             ->and($registration->communityEnrollment->id)->toBe($enrollment->id)
             ->and($enrollment->community->normalized_name)->toBe('komunitas literasi pemuda')

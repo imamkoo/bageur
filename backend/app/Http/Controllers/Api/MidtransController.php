@@ -37,7 +37,9 @@ class MidtransController extends Controller
         }
 
         $registration = $this->findPaymentRegistration($request);
-        if ($registration instanceof JsonResponse) return $registration;
+        if ($registration instanceof JsonResponse) {
+            return $registration;
+        }
 
         if ($registration->communityEnrollment()->exists()
             && $registration->communityEnrollment()
@@ -78,7 +80,9 @@ class MidtransController extends Controller
     public function syncStatus(Request $request, MidtransRegistrationSyncService $syncService): JsonResponse
     {
         $registration = $this->findPaymentRegistration($request);
-        if ($registration instanceof JsonResponse) return $registration;
+        if ($registration instanceof JsonResponse) {
+            return $registration;
+        }
 
         try {
             $syncService->syncPaymentStatus($registration);
@@ -126,6 +130,7 @@ class MidtransController extends Controller
         if ($registration !== null && $registration->payment_expires_at?->isPast() && $registration->payment_status === 'pending') {
             return response()->json(['success' => false, 'message' => 'Pesanan pembayaran sudah kedaluwarsa.'], 422);
         }
+
         return $registration ?? response()->json(['success' => false, 'message' => 'Kode pendaftaran tidak ditemukan.'], 404);
     }
 

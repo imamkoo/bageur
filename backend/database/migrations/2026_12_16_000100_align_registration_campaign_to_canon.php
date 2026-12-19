@@ -4,7 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-return new class extends Migration {
+return new class extends Migration
+{
     public function up(): void
     {
         Schema::table('registration_campaign_close_operations', function (Blueprint $table): void {
@@ -18,8 +19,12 @@ return new class extends Migration {
             if (! Schema::hasColumn('registration_campaign_notifications', 'operation_id')) {
                 $table->foreignId('operation_id')->nullable()->constrained('registration_campaign_close_operations')->cascadeOnDelete();
             }
-            if (! Schema::hasColumn('registration_campaign_notifications', 'phone_number')) $table->string('phone_number', 32)->nullable();
-            if (! Schema::hasColumn('registration_campaign_notifications', 'message_payload')) $table->json('message_payload')->nullable();
+            if (! Schema::hasColumn('registration_campaign_notifications', 'phone_number')) {
+                $table->string('phone_number', 32)->nullable();
+            }
+            if (! Schema::hasColumn('registration_campaign_notifications', 'message_payload')) {
+                $table->json('message_payload')->nullable();
+            }
             $table->string('recipient')->nullable()->change();
             $table->string('event_type')->default('payment_canceled')->change();
             $table->dropUnique('campaign_notifications_registration_event_unique');
@@ -33,5 +38,6 @@ return new class extends Migration {
             $table->unique('key', 'reg_campaign_states_key_uq');
         });
     }
+
     public function down(): void {}
 };

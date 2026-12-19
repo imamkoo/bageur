@@ -2,8 +2,8 @@
 
 use App\Models\Batch;
 use App\Models\District;
-use App\Models\Registration;
 use App\Models\PriceCategory;
+use App\Models\Registration;
 use App\Services\RegistrationService;
 
 function makeServiceDistrict(string $name, string $code): District

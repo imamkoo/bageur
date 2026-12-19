@@ -171,5 +171,5 @@ it('records the Hub program as the lowercase contract slug', function () {
     $event = app(HubOutboxService::class)->recordRegistrationSynced('REG-PROGRAM', 'pending', null, null);
 
     expect($event->payload['program'])->toBe(config('services.hub.program'))
-        ->toBeIn(['jejaka500', 'gemma449']);
+        ->toBeIn(['jejaka500', 'gemma449', 'bageur']);
 });
