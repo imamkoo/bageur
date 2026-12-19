@@ -303,19 +303,17 @@ jobs:
           name: Extract APK metadata
           command: |
             set -euo pipefail
-            APK=$(find /Users/followthevoice/orca/workspaces/bageur/frontend/android -name '*.apk' -type f | head -1 || true)
-            if [ -n "$APK" ] && [ -f "$APK" ]; then
-              VERSION=$(grep -oP 'versionName "\K[^"]+' /Users/followthevoice/orca/workspaces/bageur/frontend/android/app/build.gradle)
-              VERSION_CODE=$(grep -oP 'versionCode \K\d+' /Users/followthevoice/orca/workspaces/bageur/frontend/android/app/build.gradle)
-              cp "$APK" "$CIRCLE_WORKING_DIRECTORY/BAGEUR-${VERSION}(${VERSION_CODE}).apk"
-              ls -lh "$CIRCLE_WORKING_DIRECTORY/BAGEUR-${VERSION}(${VERSION_CODE}).apk"
-            fi
+            APK=$(find frontend/android/app/build/outputs/apk/release -name '*-release.apk' -type f | head -1)
+            VERSION=$(grep -oP 'versionName "\K[^"]+' frontend/android/app/build.gradle)
+            cp "$APK" "BAGEUR-${VERSION}.apk"
+            ls -lh "BAGEUR-${VERSION}.apk"
+      - store_artifacts:
+          path: BAGEUR-*.apk
       - run:
           name: GitHub Release
           command: |
             set -euo pipefail
-            APK=$(find "$CIRCLE_WORKING_DIRECTORY" -name 'BAGEUR-*.apk' -type f | head -1 || true)
-            if [ -z "$APK" ]; then echo "No APK found"; exit 0; fi
+            APK=$(find . -maxdepth 1 -name 'BAGEUR-*.apk' -type f | head -1)
             VERSION=$(basename "$APK" .apk | sed 's/BAGEUR-//')
             gh auth status
             gh --version | head -1
