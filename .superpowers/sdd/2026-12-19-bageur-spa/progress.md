@@ -14,3 +14,6 @@ Task 1-9: all complete; pushed to origin/main (077d585). Next: activate CircleCI
 CI hijau penuh (run c5dd4ec3, commit d62ea99): backend+mysql+tooling+frontend+android+deploy-cpanel semua sukses. SPA live di https://bageur.followtheline.id (title BAGEUR — Kota Bandung, /lacak 200, api 200, manifest 200). Fixes: composer.lock regen, backend-mysql pakai cimg/php:8.4-node, deploy-cpanel pakai cimg/node:22.0 + corepack, migrasi campaign idempotent (dari JEJAKA500 984042a), keystore BAGEUR regen (PKCS12 storepass=keypass).
 APK BAGEUR terbit: GitHub Release v1.0.0 berisi BAGEUR-1.0.0.apk (5.6MB, id.followtheline.bageur, v1.0.0/code 1, label BAGEUR, compileSdk 36).
 Task CI/CD: complete — pipeline BAGEUR hijau; APK v1.0.0 terbit di GitHub Release (BAGEUR-1.0.0.apk); CircleCI GEMMA449 config ditambahkan (push 23d2fcb); JEJAKA500 sudah punya config valid.
+BAGEUR: APK v1.0.0 live (https://github.com/imamkoo/bageur/releases/tag/v1.0.0, file BAGEUR-1.0.0.apk, paket id.followtheline.bageur).
+GEMMA449: .circleci/config.yml dibuat & dipush (23d2fcb) — backend/mysql/frontend/android/deploy-cpanel. Perlu aktivasi project di CircleCI + env vars.
+JEJAKA500: sudah punya .circleci/config.yml valid (d901841) — job lengkap backend+android+deploy-cpanel. Perlu aktivasi project + env vars.
