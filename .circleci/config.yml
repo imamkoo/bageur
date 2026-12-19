@@ -209,10 +209,8 @@ jobs:
             curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
             sudo apt-get install -y nodejs
             node --version
-            export COREPACK_HOME="$HOME/.cache/node/corepack"
-            export PATH="$COREPACK_HOME:$PATH"
-            mkdir -p "$COREPACK_HOME"
-            corepack install --global pnpm@9
+            npm install -g pnpm@9 > /dev/null 2>&1
+            pnpm --version
             cd frontend
             pnpm install --frozen-lockfile --force > /dev/null 2>&1
             pnpm run build
