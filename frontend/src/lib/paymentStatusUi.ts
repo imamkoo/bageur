@@ -16,10 +16,10 @@ export const paymentStatusUi: Record<PaymentUiStatus, PaymentStatusUiConfig> = {
   pending: {
     label: 'Menunggu pembayaran',
     eyebrow: 'Selesaikan pembayaran',
-    badgeClass: 'bg-[#fff7ed] text-[#b45309] ring-1 ring-[#b45309]/12',
+    badgeClass: 'bg-[#fff7ed] text-[#f59e0b] ring-1 ring-[#f59e0b]/12',
     asideClass:
       'border border-white/10 bg-gradient-to-br from-[#ef4444] via-[#ea3b35] to-[#c81e1a] shadow-[0_22px_60px_rgba(194,65,12,0.18)]',
-    iconClass: 'bg-[#b45309] shadow-[0_14px_36px_rgba(194,65,12,0.24)]',
+    iconClass: 'bg-[#f59e0b] shadow-[0_14px_36px_rgba(194,65,12,0.24)]',
     bodyText:
       'Nominal ini perlu dibayar agar pendaftaran masuk tahap verifikasi panitia. Gunakan tombol di bawah untuk menyelesaikan pembayaran secara online.',
     actionNote: 'Status akan diperiksa otomatis setiap 15 detik selama halaman ini terbuka.',

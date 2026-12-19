@@ -125,8 +125,8 @@ export function BookingFinishedPage() {
   const primaryActionClass = registration?.status === 'success'
     ? 'bg-emerald-600 shadow-[0_18px_48px_rgba(5,150,105,0.18)] hover:bg-emerald-700'
     : registration?.status === 'failed'
-      ? 'bg-[#1b5e20] shadow-[0_18px_48px_rgba(30,41,59,0.16)] hover:bg-black'
-      : 'bg-[#b45309] shadow-[0_18px_48px_rgba(194,65,12,0.2)] hover:bg-[#9a3412]'
+      ? 'bg-[#ea580c] shadow-[0_18px_48px_rgba(30,41,59,0.16)] hover:bg-black'
+      : 'bg-[#f59e0b] shadow-[0_18px_48px_rgba(194,65,12,0.2)] hover:bg-[#9a3412]'
 
   return (
     <>
@@ -134,12 +134,12 @@ export function BookingFinishedPage() {
       <main className="min-h-[calc(100vh-73px)] bg-[#f8fafc] px-5 py-8">
         <section className="mx-auto grid w-full max-w-[1040px] gap-6 rounded-[36px] border border-black/6 bg-white/96 p-6 shadow-[0_24px_80px_rgba(30,41,59,0.07)] sm:p-8 lg:p-10">
           <div
-            className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl font-black text-white ${registration ? statusUi?.iconClass : 'bg-[#b45309]'}`}
+            className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl font-black text-white ${registration ? statusUi?.iconClass : 'bg-[#f59e0b]'}`}
           >
             ✓
           </div>
           <div>
-            <p className="text-sm font-black uppercase tracking-[0.16em] text-[#b45309]">Pendaftaran tersimpan</p>
+            <p className="text-sm font-black uppercase tracking-[0.16em] text-[#f59e0b]">Pendaftaran tersimpan</p>
             <h1 className="mt-4 max-w-[760px] text-[40px] font-black leading-[0.95] tracking-[-0.06em] text-[#1e293b] sm:text-[64px]">
               Kode pendaftaran sudah dibuat.
             </h1>
@@ -172,8 +172,8 @@ export function BookingFinishedPage() {
                   {registration.address ? <Info label="Alamat" value={registration.address} /> : null}
                 </div>
                 {registration.address ? (
-                  <div className="mt-5 rounded-[22px] border border-[#b45309]/14 bg-[#fff7ed] p-4">
-                    <p className="text-xs font-black uppercase tracking-[0.16em] text-[#b45309]">Cek Alamat Pengiriman</p>
+                  <div className="mt-5 rounded-[22px] border border-[#f59e0b]/14 bg-[#fff7ed] p-4">
+                    <p className="text-xs font-black uppercase tracking-[0.16em] text-[#f59e0b]">Cek Alamat Pengiriman</p>
                     <p className="mt-2 text-sm font-semibold leading-6 text-[#1e293b]/72">
                       Pastikan alamat di atas sudah benar dan lengkap untuk pengiriman. Bila ada kekeliruan, segera hubungi layanan bantuan sambil menyertakan kode pendaftaran ini.
                     </p>
@@ -211,7 +211,7 @@ export function BookingFinishedPage() {
               </div>
             </div>
           ) : (
-            <div className="rounded-[28px] border border-[#b45309]/10 bg-[#fff7ed] p-6 text-[#1e293b]">
+            <div className="rounded-[28px] border border-[#f59e0b]/10 bg-[#fff7ed] p-6 text-[#1e293b]">
               <p className="font-black">Belum ada data pendaftaran di perangkat ini.</p>
               <p className="mt-2 text-sm font-medium text-[#1e293b]/70">Silakan daftar terlebih dahulu untuk melihat bukti dan kode pendaftaran Anda.</p>
             </div>
@@ -226,7 +226,7 @@ export function BookingFinishedPage() {
             </Link>
             <Link
               to="/"
-              className="rounded-full border border-black/10 bg-white px-6 py-4 text-center font-black text-[#1e293b] shadow-[0_16px_42px_rgba(30,41,59,0.06)] transition hover:border-[#b45309] hover:text-[#b45309]"
+              className="rounded-full border border-black/10 bg-white px-6 py-4 text-center font-black text-[#1e293b] shadow-[0_16px_42px_rgba(30,41,59,0.06)] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
             >
               Kembali ke Beranda
             </Link>

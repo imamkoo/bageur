@@ -131,7 +131,7 @@ export function CommunitiesPage() {
             ) : null}
 
             {errorMessage ? (
-              <p className="rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold text-[#b45309]">{errorMessage}</p>
+              <p className="rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold text-[#f59e0b]">{errorMessage}</p>
             ) : null}
 
             {isLoading ? (

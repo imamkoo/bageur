@@ -143,7 +143,7 @@ type LookupFormProps = {
 
 function LookupHero() {
   return (
-    <header className="rounded-[28px] border border-black/8 bg-[#1b5e20] p-5 text-white shadow-[0_18px_60px_rgba(0,0,0,0.16)] sm:p-7">
+    <header className="rounded-[28px] border border-black/8 bg-[#ea580c] p-5 text-white shadow-[0_18px_60px_rgba(0,0,0,0.16)] sm:p-7">
       <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.18em] text-white/75">
         <p>Lacak Pendaftaran</p>
         <p>BAGEUR</p>
@@ -177,13 +177,13 @@ function LookupForm({ isLoading, lookup, message, onChange, onSubmit }: LookupFo
           value={lookup}
           onChange={(event) => onChange(event.target.value)}
           placeholder="Contoh: 3171030-REGULER-SMA..., XBV1, atau 628123456789"
-          className="rounded-full border border-black/15 px-5 py-4 font-semibold outline-none transition focus:border-[#b45309] focus:ring-4 focus:ring-[#b45309]/10"
+          className="rounded-full border border-black/15 px-5 py-4 font-semibold outline-none transition focus:border-[#f59e0b] focus:ring-4 focus:ring-[#f59e0b]/10"
         />
       </label>
       <button
         type="submit"
         disabled={isLoading}
-        className="mt-5 w-full rounded-full bg-[#b45309] px-6 py-4 font-black text-white outline-none transition hover:bg-[#9a3412] focus:ring-4 focus:ring-[#b45309]/20 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-5 w-full rounded-full bg-[#f59e0b] px-6 py-4 font-black text-white outline-none transition hover:bg-[#9a3412] focus:ring-4 focus:ring-[#f59e0b]/20 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isLoading ? 'Melacak...' : 'Lacak Pendaftaran'}
       </button>
@@ -204,10 +204,10 @@ function StatusModal({ statuses, onClose, onAfterPayment }: StatusModalProps) {
   const [activeIndex, setActiveIndex] = useState(0)
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#1b5e20]/62 px-4 py-6 backdrop-blur-md">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#ea580c]/62 px-4 py-6 backdrop-blur-md">
       <section role="dialog" aria-modal="true" aria-label="Hasil lacak pendaftaran" className="max-h-[92vh] w-full max-w-[980px] overflow-y-auto rounded-[30px] bg-white/95 p-3 shadow-[0_34px_120px_rgba(0,0,0,0.24)] sm:p-4">
         <div className="overflow-hidden rounded-[26px] border border-black/6 bg-white">
-          <div className="flex flex-col gap-4 border-b border-white/10 bg-[#1b5e20] p-5 text-white sm:flex-row sm:items-start sm:justify-between sm:p-6">
+          <div className="flex flex-col gap-4 border-b border-white/10 bg-[#ea580c] p-5 text-white sm:flex-row sm:items-start sm:justify-between sm:p-6">
             <div>
               <p className="text-xs font-black uppercase tracking-[0.18em] text-white/75">Hasil Pelacakan</p>
               <h2 className="mt-4 max-w-[600px] text-[30px] font-black leading-[1] tracking-[-0.055em] sm:text-[44px]">
@@ -232,7 +232,7 @@ function StatusModal({ statuses, onClose, onAfterPayment }: StatusModalProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="h-11 w-11 shrink-0 rounded-full bg-white/10 text-xl font-black text-white outline-none transition hover:bg-[#b45309] focus:ring-4 focus:ring-white/20"
+                className="h-11 w-11 shrink-0 rounded-full bg-white/10 text-xl font-black text-white outline-none transition hover:bg-[#f59e0b] focus:ring-4 focus:ring-white/20"
                 aria-label="Tutup hasil pelacakan"
               >
                 X
@@ -301,7 +301,7 @@ function StatusResultCard({ status, index, total, onAfterPayment }: StatusResult
           <p className="text-xs font-black uppercase tracking-[0.14em] text-[#1e293b]/70">
             Pendaftaran {index + 1} dari {total}
           </p>
-          <p className="w-fit rounded-full border border-[#b45309]/14 bg-white px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-[#b45309] shadow-[0_10px_24px_rgba(30,41,59,0.04)]">
+          <p className="w-fit rounded-full border border-[#f59e0b]/14 bg-white px-4 py-2 text-xs font-black uppercase tracking-[0.14em] text-[#f59e0b] shadow-[0_10px_24px_rgba(30,41,59,0.04)]">
             Kode belakang: {codeTail}
           </p>
         </div>
@@ -311,7 +311,7 @@ function StatusResultCard({ status, index, total, onAfterPayment }: StatusResult
         <div className="rounded-[24px] border border-black/8 bg-[#ffffff] p-4 sm:p-5">
           <div className="flex flex-col gap-3 border-b border-black/10 pb-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-[#b45309]">Status Pendaftaran</p>
+              <p className="text-xs font-black uppercase tracking-[0.16em] text-[#f59e0b]">Status Pendaftaran</p>
               <p className="mt-2 text-sm font-semibold leading-6 text-[#1e293b]/70">
                 Data ditemukan. Kode belakang <span className="font-black text-[#1e293b]">{codeTail}</span> juga bisa dipakai untuk pelacakan cepat tanpa menyalin seluruh kode pendaftaran.
               </p>
@@ -411,7 +411,7 @@ function StatusAction({ label, status }: StatusActionProps) {
 
 function NotFoundActions() {
   return (
-    <div className="mx-auto mt-5 max-w-[1200px] rounded-[28px] border border-[#b45309]/10 bg-[#fff7ed] p-5 shadow-[0_18px_60px_rgba(30,41,59,0.06)] sm:p-7">
+    <div className="mx-auto mt-5 max-w-[1200px] rounded-[28px] border border-[#f59e0b]/10 bg-[#fff7ed] p-5 shadow-[0_18px_60px_rgba(30,41,59,0.06)] sm:p-7">
       <p className="text-lg font-black text-[#1e293b]">Pendaftaran tidak ditemukan.</p>
       <p className="mt-2 text-sm font-semibold leading-6 text-[#1e293b]/70">
         Periksa kembali kode pendaftaran atau nomor WhatsApp yang kamu masukkan. Belum mendaftar? Kamu bisa mulai pendaftaran sekarang.
@@ -419,13 +419,13 @@ function NotFoundActions() {
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
         <Link
           to="/booking"
-          className="rounded-full bg-[#b45309] px-6 py-3 text-center text-sm font-black text-white shadow-[0_16px_36px_-18px_rgba(180,83,9,0.9)] transition hover:bg-[#9a3412]"
+          className="rounded-full bg-[#f59e0b] px-6 py-3 text-center text-sm font-black text-white shadow-[0_16px_36px_-18px_rgba(180,83,9,0.9)] transition hover:bg-[#9a3412]"
         >
           Daftar Sekarang
         </Link>
         <Link
           to="/"
-          className="rounded-full border border-black/10 bg-white px-6 py-3 text-center text-sm font-black text-[#1e293b] transition hover:border-[#b45309] hover:text-[#b45309]"
+          className="rounded-full border border-black/10 bg-white px-6 py-3 text-center text-sm font-black text-[#1e293b] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
         >
           Kembali ke Beranda
         </Link>

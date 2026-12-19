@@ -12,7 +12,7 @@ export function BatchClosedPage() {
             <p>Ditutup</p>
           </div>
           <div>
-            <p className="mb-5 w-fit rounded-full bg-[#fff7ed] px-4 py-2 text-sm font-black text-[#b45309]">Tidak aktif</p>
+            <p className="mb-5 w-fit rounded-full bg-[#fff7ed] px-4 py-2 text-sm font-black text-[#f59e0b]">Tidak aktif</p>
             <h1 className="max-w-[760px] text-[48px] font-black leading-[0.94] tracking-[-0.06em] text-[#1e293b] sm:text-[76px]">
               Pendaftaran gelombang ini sedang ditutup.
             </h1>
@@ -20,7 +20,7 @@ export function BatchClosedPage() {
               Pendaftaran ditutup sementara saat periode berakhir atau kuota sedang diverifikasi. Kembali ke daftar gelombang aktif untuk memilih opsi lain.
             </p>
           </div>
-          <Link to="/#batches" className="w-fit rounded-full bg-[#b45309] px-6 py-4 font-black text-white transition hover:bg-[#9a3412]">
+          <Link to="/#batches" className="w-fit rounded-full bg-[#f59e0b] px-6 py-4 font-black text-white transition hover:bg-[#9a3412]">
             Kembali ke Gelombang Aktif
           </Link>
         </section>
