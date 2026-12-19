@@ -199,6 +199,14 @@ jobs:
             python3 .github/scripts/build_archive.py backend "$TMP/bageur-backend.zip" "$TMP/manifest.json" "backend"
             CPANEL_DEPLOY_SECRET="$CPANEL_DEPLOY_SECRET" \
               python3 .github/scripts/upload_chunks.py "$TMP/manifest.json" "$CPANEL_DEPLOY_ENDPOINT"
+      - run:
+          name: Build frontend (web) arsip + upload HMAC
+          command: |
+            set -euo pipefail
+            TMP=$(mktemp -d)
+            python3 .github/scripts/build_archive.py frontend/dist "$TMP/bageur-web.zip" "$TMP/manifest-web.json" "web"
+            CPANEL_DEPLOY_SECRET="$CPANEL_DEPLOY_SECRET" \
+              python3 .github/scripts/upload_chunks.py "$TMP/manifest-web.json" "$CPANEL_DEPLOY_ENDPOINT"
 
   frontend:
     executor: node-env
