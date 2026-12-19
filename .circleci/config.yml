@@ -99,7 +99,8 @@ jobs:
     working_directory: ~/project
     resource_class: small
     docker:
-      - image: cimg/php:8.4
+      # Varian -node: test Inertia butuh Vite manifest (npm run build).
+      - image: cimg/php:8.4-node
       - image: cimg/mysql:8.4
         environment:
           MYSQL_ROOT_PASSWORD: root
@@ -200,9 +201,18 @@ jobs:
             CPANEL_DEPLOY_SECRET="$CPANEL_DEPLOY_SECRET" \
               python3 .github/scripts/upload_chunks.py "$TMP/manifest.json" "$CPANEL_DEPLOY_ENDPOINT"
       - run:
-          name: Build frontend (web) arsip + upload HMAC
+          name: Build frontend (web) + arsip + upload HMAC
           command: |
             set -euo pipefail
+            # frontend/dist tidak di-share antar job; build langsung di sini.
+            export COREPACK_HOME="$HOME/.cache/node/corepack"
+            export PATH="$COREPACK_HOME:$PATH"
+            mkdir -p "$COREPACK_HOME"
+            corepack install --global pnpm@9
+            cd frontend
+            pnpm install --frozen-lockfile --force > /dev/null 2>&1
+            pnpm run build
+            cd ..
             TMP=$(mktemp -d)
             python3 .github/scripts/build_archive.py frontend/dist "$TMP/bageur-web.zip" "$TMP/manifest-web.json" "web"
             CPANEL_DEPLOY_SECRET="$CPANEL_DEPLOY_SECRET" \
