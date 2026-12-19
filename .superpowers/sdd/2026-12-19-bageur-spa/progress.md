@@ -11,3 +11,4 @@ Task 7: complete (CircleCI: setup-frontend command, frontend job lint/build/test
 Task 8: complete (deploy web ke docroot via build_archive.py + upload_chunks.py target web)
 Task 9: complete (review + push origin main, commit 077d585)
 Task 1-9: all complete; pushed to origin/main (077d585). Next: activate CircleCI project, set env vars, then deploy.
+CI hijau penuh (run c5dd4ec3, commit d62ea99): backend+mysql+tooling+frontend+android+deploy-cpanel semua sukses. SPA live di https://bageur.followtheline.id (title BAGEUR — Kota Bandung, /lacak 200, api 200, manifest 200). Fixes: composer.lock regen, backend-mysql pakai cimg/php:8.4-node, deploy-cpanel pakai cimg/node:22.0 + corepack, migrasi campaign idempotent (dari JEJAKA500 984042a), keystore BAGEUR regen (PKCS12 storepass=keypass).
