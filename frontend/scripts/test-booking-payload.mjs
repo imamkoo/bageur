@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { buildBookingPayload, validateBookingValues } from '../src/lib/booking-payload.mjs'
+
+test('community registrants require a selected community and period', () => {
+  for (const edition of ['reguler', 'vip']) {
+    const errors = validateBookingValues({
+      edition,
+      institution_type: 'KOMUNITAS',
+      community_id: null,
+      period_id: null,
+      period_status: 'open',
+    })
+
+    assert.equal(errors.community_id, 'Silakan pilih komunitas yang terdaftar.', `${edition} should require a community`)
+  }
+})
+
+test('community registrants require an explicitly open period', () => {
+  const unknown = validateBookingValues({
+    edition: 'reguler',
+    institution_type: 'KOMUNITAS',
+    community_id: 12,
+    period_id: 7,
+    period_status: null,
+  })
+  const closing = validateBookingValues({
+    edition: 'vip',
+    institution_type: 'KOMUNITAS',
+    community_id: 12,
+    period_id: 7,
+    period_status: 'closing',
+  })
+
+  assert.equal(unknown.community_id, 'Pendaftaran komunitas saat ini tidak dapat menerima peserta baru.')
+  assert.equal(closing.community_id, 'Pendaftaran komunitas saat ini tidak dapat menerima peserta baru.')
+})
+
+test('community registrants with an open period pass community validation', () => {
+  const errors = validateBookingValues({
+    edition: 'reguler',
+    institution_type: 'KOMUNITAS',
+    community_id: 12,
+    period_id: 7,
+    period_status: 'open',
+  })
+
+  assert.equal(errors.community_id, undefined)
+})
+
+test('public registration only accepts Reguler and VIP editions', () => {
+  assert.equal(validateBookingValues({ edition: 'kampung' }).edition, 'Kategori pendaftaran tidak tersedia untuk pendaftaran baru.')
+  assert.equal(validateBookingValues({ edition: 'reguler' }).edition, undefined)
+  assert.equal(validateBookingValues({ edition: 'vip' }).edition, undefined)
+})
+
+test('constructs a community booking payload with community_id and period_id', () => {
+  const payload = buildBookingPayload({
+    name: 'Ahmad Community',
+    phone_number: '081234567890',
+    edition: 'reguler',
+    institution_type: 'KOMUNITAS',
+    district_id: '3171010',
+    education_level: 'UMUM',
+    nik: '3171010101010001',
+    address: 'Jl. Merdeka No. 1, Sumedang',
+    email: 'ahmad@example.com',
+    community_id: 42,
+    period_id: 7,
+  })
+
+  assert.deepEqual(payload, {
+    name: 'Ahmad Community',
+    phone_number: '081234567890',
+    edition: 'reguler',
+    institution_type: 'KOMUNITAS',
+    district_id: 3171010,
+    education_level: 'UMUM',
+    nik: '3171010101010001',
+    address: 'Jl. Merdeka No. 1, Sumedang',
+    email: 'ahmad@example.com',
+    community_id: 42,
+    period_id: 7,
+  })
+})
+
+test('omits community fields for non-community bookings', () => {
+  const payload = buildBookingPayload({
+    name: 'Budi Santoso',
+    phone_number: '081234567891',
+    edition: 'reguler',
+    institution_type: 'SEKOLAH',
+    school_name: 'SMA 1 Sumedang',
+    district_id: '3171010',
+    education_level: 'SMA',
+    community_id: 42,
+    period_id: 7,
+  })
+
+  assert.equal(payload.community_id, undefined)
+  assert.equal(payload.period_id, undefined)
+  assert.equal(payload.school_name, 'SMA 1 Sumedang')
+})

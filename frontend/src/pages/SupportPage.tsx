@@ -1,0 +1,277 @@
+import { useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { AppNavbar } from '../components/AppNavbar'
+import { CheckIcon, ArrowRight } from '../components/icons'
+import { MobileAppNavigation } from '../components/MobileAppNavigation'
+import { SealEmblem } from '../components/SealEmblem'
+import { createSupportComplaint } from '../lib/api'
+import {
+  SUPPORT_CATEGORY_OPTIONS,
+  buildSupportPayload,
+  initialSupportFormValues,
+  validateSupportForm,
+} from '../lib/support-form.mjs'
+import type { SupportFormErrors, SupportFormValues } from '../lib/support-form.mjs'
+
+const SUPPORT_EMAIL = 'support@followtheline.id'
+
+const inputClass =
+  'mt-1.5 w-full rounded-2xl border border-black/[0.1] bg-white px-4 py-3 text-sm font-medium text-ink shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)] transition placeholder:text-ink/35 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15'
+const labelClass = 'text-xs font-black uppercase tracking-[0.14em] text-ink/60'
+const errorClass = 'mt-1.5 text-xs font-semibold text-brand'
+
+export function SupportPage() {
+  const [values, setValues] = useState<SupportFormValues>(initialSupportFormValues)
+  const [errors, setErrors] = useState<SupportFormErrors>({})
+  const [message, setMessage] = useState('')
+  const [isError, setIsError] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSubmitted, setIsSubmitted] = useState(false)
+
+  function updateField<K extends keyof SupportFormValues>(field: K, value: SupportFormValues[K]) {
+    setValues((current) => ({ ...current, [field]: value }))
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const nextErrors = validateSupportForm(values)
+    setErrors(nextErrors)
+
+    if (Object.keys(nextErrors).length > 0) {
+      setMessage('Ada isian yang perlu diperiksa sebelum dikirim.')
+      setIsError(true)
+      return
+    }
+
+    setIsSubmitting(true)
+    setMessage('')
+    setIsError(false)
+
+    try {
+      await createSupportComplaint(buildSupportPayload(values))
+      setIsSubmitted(true)
+      setValues(initialSupportFormValues())
+    } catch (error) {
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : 'Pengaduan belum dapat dikirim. Silakan coba beberapa saat lagi.',
+      )
+      setIsError(true)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="min-h-dvh bg-cream text-ink">
+      <AppNavbar />
+
+      <main className="mx-auto w-full max-w-[820px] px-5 pb-28 pt-10 sm:pt-14 lg:pb-20">
+        <div className="flex items-center gap-3">
+          <SealEmblem size={44} />
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-brand">Bantuan & Pengaduan</p>
+        </div>
+
+        <h1 className="mt-4 text-3xl font-black leading-tight tracking-[-0.04em] text-ink sm:text-4xl">
+          Sampaikan kendala Anda ke tim layanan
+        </h1>
+        <p className="mt-3 max-w-[620px] text-sm font-medium leading-6 text-ink/65 sm:text-base">
+          Isi formulir di bawah ini dan tim GEMMA449 akan membalas melalui email. Untuk urusan pendaftaran,
+          sertakan kode pendaftaran Anda agar penanganan lebih cepat.
+        </p>
+
+        <div className="mt-8 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9">
+          {isSubmitted ? (
+            <div className="flex flex-col items-start gap-4" role="status">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand text-white">
+                <CheckIcon className="h-6 w-6" />
+              </span>
+              <div>
+                <h2 className="text-2xl font-black tracking-[-0.03em] text-ink">Pengaduan Anda sudah kami terima.</h2>
+                <p className="mt-2 text-sm font-medium leading-6 text-ink/65">
+                  Tim layanan akan membalas ke email yang Anda cantumkan. Jika perlu menambahkan informasi,
+                  Anda dapat mengirim pengaduan baru atau menghubungi {SUPPORT_EMAIL}.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsSubmitted(false)
+                    setMessage('')
+                    setIsError(false)
+                  }}
+                  className="rounded-full bg-brand px-5 py-2.5 text-xs font-black text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
+                >
+                  Kirim pengaduan lain
+                </button>
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-2 rounded-full border border-black/[0.12] bg-white px-5 py-2.5 text-xs font-bold text-ink transition hover:bg-black/[0.04] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
+                >
+                  Kembali ke Beranda
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} noValidate className="grid gap-5">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="support-name" className={labelClass}>
+                    Nama Pelapor
+                  </label>
+                  <input
+                    id="support-name"
+                    name="name"
+                    type="text"
+                    required
+                    autoComplete="name"
+                    maxLength={100}
+                    value={values.name}
+                    onChange={(event) => updateField('name', event.target.value)}
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={errors.name ? 'support-name-error' : undefined}
+                    className={inputClass}
+                    placeholder="Nama lengkap Anda"
+                  />
+                  {errors.name ? (
+                    <p id="support-name-error" className={errorClass}>
+                      {errors.name}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div>
+                  <label htmlFor="support-email" className={labelClass}>
+                    Email
+                  </label>
+                  <input
+                    id="support-email"
+                    name="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    maxLength={255}
+                    value={values.email}
+                    onChange={(event) => updateField('email', event.target.value)}
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? 'support-email-error' : undefined}
+                    className={inputClass}
+                    placeholder="nama@email.com"
+                  />
+                  {errors.email ? (
+                    <p id="support-email-error" className={errorClass}>
+                      {errors.email}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="support-category" className={labelClass}>
+                    Kategori Masalah
+                  </label>
+                  <select
+                    id="support-category"
+                    name="category"
+                    required
+                    value={values.category}
+                    onChange={(event) => updateField('category', event.target.value as SupportFormValues['category'])}
+                    aria-invalid={Boolean(errors.category)}
+                    aria-describedby={errors.category ? 'support-category-error' : undefined}
+                    className={inputClass}
+                  >
+                    <option value="">Pilih kategori</option>
+                    {SUPPORT_CATEGORY_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.category ? (
+                    <p id="support-category-error" className={errorClass}>
+                      {errors.category}
+                    </p>
+                  ) : null}
+                </div>
+
+                <div>
+                  <label htmlFor="support-registration-code" className={labelClass}>
+                    Kode Pendaftaran <span className="font-bold normal-case tracking-normal text-ink/40">(opsional)</span>
+                  </label>
+                  <input
+                    id="support-registration-code"
+                    name="registration_code"
+                    type="text"
+                    maxLength={60}
+                    value={values.registration_code}
+                    onChange={(event) => updateField('registration_code', event.target.value)}
+                    aria-invalid={Boolean(errors.registration_code)}
+                    aria-describedby={errors.registration_code ? 'support-registration-code-error' : undefined}
+                    className={inputClass}
+                    placeholder="Contoh: G449-3171-..."
+                  />
+                  {errors.registration_code ? (
+                    <p id="support-registration-code-error" className={errorClass}>
+                      {errors.registration_code}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="support-message" className={labelClass}>
+                  Pesan
+                </label>
+                <textarea
+                  id="support-message"
+                  name="message"
+                  required
+                  rows={6}
+                  maxLength={2000}
+                  value={values.message}
+                  onChange={(event) => updateField('message', event.target.value)}
+                  aria-invalid={Boolean(errors.message)}
+                  aria-describedby={errors.message ? 'support-message-error' : undefined}
+                  className={inputClass}
+                  placeholder="Ceritakan kendala Anda secara rinci: apa yang terjadi, kapan, dan langkah apa yang sudah dicoba."
+                />
+                {errors.message ? (
+                  <p id="support-message-error" className={errorClass}>
+                    {errors.message}
+                  </p>
+                ) : null}
+              </div>
+
+              <p aria-live="polite" className={isError ? `${errorClass} !mt-0` : 'text-xs font-medium text-ink/55'}>
+                {message ||
+                  `Pengaduan dikirim ke ${SUPPORT_EMAIL}. Pastikan email Anda aktif agar balasan kami sampai.`}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-black text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isSubmitting ? 'Mengirim…' : 'Kirim Pengaduan'}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <span className="text-xs font-medium text-ink/50">
+                  Balasan dikirim ke {SUPPORT_EMAIL}
+                </span>
+              </div>
+            </form>
+          )}
+        </div>
+      </main>
+
+      <MobileAppNavigation />
+    </div>
+  )
+}

@@ -1,0 +1,619 @@
+import { normalizeCommunityResponse } from './community-view.mjs'
+
+const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api').replace(/\/$/, '')
+const lastRegistrationKey = 'gemma449:last-registration'
+
+const GENERIC_REQUEST_ERROR = 'Permintaan belum dapat diproses. Silakan coba lagi.'
+const SERVER_ERROR = 'Layanan sedang mengalami kendala. Silakan coba beberapa saat lagi.'
+const NETWORK_ERROR = 'Tidak dapat terhubung ke layanan. Periksa koneksi internet Anda, lalu coba lagi.'
+const TECHNICAL_MESSAGE_PATTERN =
+  /\b(?:backend|laravel|sqlstate|sql|database|query|exception|stack|trace|debug|route|endpoint|json|http|api|server|payload|request|response|timeout|unavailable|internal|invalid|unauthenticated|unauthorized|forbidden|error|failed|failure|batch|admin)\b/i
+const MAX_USER_MESSAGE_LENGTH = 240
+
+type EducationLevel = 'SD' | 'SMP' | 'SMA' | 'UMUM'
+export type InstitutionType = 'SEKOLAH' | 'MASJID' | 'KOMUNITAS' | 'UMUM'
+
+export type PaymentUiStatus =
+  | 'pending'
+  | 'success'
+  | 'failed'
+  | 'canceled'
+  | 'payment_exception_needs_review'
+
+/**
+ * Bentuk respons GET /api/registrations/status (statusLookup): district & batch
+ * disajikan sebagai string siap-tampil oleh RegistrationStatusResource di backend.
+ * Pendaftaran komunitas dapat belum memiliki kode/halaman sampai alokasi selesai,
+ * sehingga identitas pembayaran memakai `payment_reference`.
+ */
+export type RegistrationStatus = {
+  id: number
+  registration_code: string | null
+  payment_reference?: string | null
+  payment_expires_at?: string | null
+  allocation_state?: string | null
+  community_name?: string | null
+  name: string
+  school_name: string
+  edition: string
+  education_level: string
+  institution_type: string
+  page_number: number | null
+  status: PaymentUiStatus
+  total_payment: number
+  district?: string
+  batch?: string
+  created_at?: string
+  updated_at?: string
+}
+
+export type ApiDistrict = {
+  id: number
+  name: string
+  slug: string
+  code?: string | null
+  photo?: string | null
+  batches_count?: number
+}
+
+export type ApiBatch = {
+  id: number
+  district_id: number | null
+  name: string
+  slug: string
+  batch_number: string | number
+  education_level: string
+  institution_type?: string | null
+  max_capacity: number
+  is_full: boolean
+  district?: ApiDistrict | null
+  registrations_count?: number
+}
+
+export type ApiUniversity = {
+  id: number
+  name: string
+  type: string
+  city: string
+}
+
+export type ApiOption = {
+  label: string
+  value: string
+}
+
+export type ApiMosque = {
+  id: number
+  name: string
+  address: string | null
+  village: string | null
+  district_name: string | null
+  city: string | null
+  province: string | null
+  latitude: string | number | null
+  longitude: string | number | null
+  dmi_code: string | null
+  source: string
+  is_verified: boolean
+}
+
+export type ApiPriceCategory = {
+  slug: string
+  name: string
+  amount: number
+}
+
+export type RegistrationPayload = {
+  district_id: number
+  education_level: EducationLevel
+  institution_type: InstitutionType
+  edition: string
+  name: string
+  phone_number: string
+  /** Wajib untuk non-komunitas; komunitas memakai identitas komunitas. */
+  school_name?: string
+  /** Catalog mosque selected for institution_type = MASJID. */
+  mosque_id?: number
+  /** true when the participant chose "Lainnya" / typed a name not from the catalog */
+  exclude_from_school_suggestions?: boolean
+  email?: string
+  /** Required when institution_type is not SEKOLAH (regardless of edition). */
+  nik?: string
+  /** Required when institution_type is not SEKOLAH (regardless of edition). */
+  address?: string
+  /** Community enrollment identity for institution_type = KOMUNITAS. */
+  community_id?: number
+  period_id?: number
+}
+
+/**
+ * Bentuk respons POST /api/register (RegistrationResource): district & batch
+ * adalah object (relasi penuh), bukan string. Lihat backend RegistrationResource.
+ */
+export type Registration = {
+  id: number
+  registration_code: string | null
+  payment_reference?: string | null
+  payment_order_id?: string | null
+  allocation_state?: string | null
+  community_name?: string | null
+  name: string
+  phone_number: string
+  email?: string | null
+  nik?: string | null
+  address?: string | null
+  school_name: string
+  edition: string
+  education_level: string
+  institution_type: string
+  mosque_id?: number | null
+  page_number: number | null
+  status: PaymentUiStatus
+  total_payment: number
+  district?: ApiDistrict | null
+  batch?: ApiBatch | null
+  financial: {
+    base_price: number
+    total_payment: number
+  }
+  created_at?: string
+  updated_at?: string
+}
+
+export type MidtransSnapTokenData = {
+  snap_token: string
+  client_key: string
+  order_id: string
+  is_production: boolean
+}
+
+export type RegistrationCampaignStatus = {
+  is_open: boolean
+  message?: string
+}
+
+export type ApiCommunity = {
+  id: number
+  name: string
+  base_district: {
+    id: number
+    name: string
+  }
+  success_count: number
+  full_mushafs: number
+  remainder: number
+  edition?: string
+  period_id: number | null
+  period_state: string
+}
+
+export type ApiCommunityPeriod = {
+  id: number
+  name: string
+  status: string
+}
+
+export type ApiCommunityResponse = {
+  data: ApiCommunity[]
+  meta: {
+    current_page: number
+    last_page: number
+    per_page: number
+    total: number
+  }
+  period: ApiCommunityPeriod | null
+}
+
+type ApiSuccess<T> = {
+  success: true
+  message: string
+  data: T
+}
+
+type ApiFailure = {
+  success: false
+  message: string
+  errors?: Record<string, string[]>
+  /** Hanya untuk diagnostik lokal; tidak pernah ditampilkan di produksi. */
+  error?: string
+}
+
+function getHeaders(hasBody = false) {
+  return {
+    Accept: 'application/json',
+    ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object'
+}
+
+function isApiSuccess<T>(value: unknown): value is ApiSuccess<T> {
+  return isRecord(value) && value.success === true && 'data' in value
+}
+
+function isApiFailure(value: unknown): value is ApiFailure {
+  return isRecord(value) && value.success === false && typeof value.message === 'string'
+}
+
+function safeUserMessage(message: string, fallback: string) {
+  const trimmed = message.trim()
+
+  if (!trimmed || trimmed.length > MAX_USER_MESSAGE_LENGTH || TECHNICAL_MESSAGE_PATTERN.test(trimmed)) {
+    return fallback
+  }
+
+  return trimmed
+}
+
+function fallbackForStatus(status: number) {
+  if (status === 401 || status === 403) {
+    return 'Akses ke data ini belum tersedia. Muat ulang halaman lalu coba lagi.'
+  }
+
+  if (status === 404) {
+    return 'Data yang diminta tidak ditemukan.'
+  }
+
+  if (status === 409) {
+    return 'Data sudah berubah. Muat ulang halaman lalu coba lagi.'
+  }
+
+  if (status === 422) {
+    return 'Ada isian yang perlu diperiksa.'
+  }
+
+  if (status === 429) {
+    return 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'
+  }
+
+  if (status >= 500) {
+    return SERVER_ERROR
+  }
+
+  return GENERIC_REQUEST_ERROR
+}
+
+function getErrorMessage(payload: unknown, fallback: string) {
+  if (isApiFailure(payload)) {
+    const validationMessage = payload.errors ? Object.values(payload.errors).flat().join(' ').trim() : ''
+
+    if (validationMessage) {
+      return safeUserMessage(validationMessage, fallback)
+    }
+
+    const message = safeUserMessage(payload.message, fallback)
+
+    if (import.meta.env.DEV && payload.error) {
+      return `${message} (debug: ${payload.error})`
+    }
+
+    return message
+  }
+
+  if (isRecord(payload) && typeof payload.message === 'string') {
+    return safeUserMessage(payload.message, fallback)
+  }
+
+  return fallback
+}
+
+async function apiRequest<T>(path: string, options: RequestInit = {}, unwrap = true): Promise<ApiSuccess<T>> {
+  let response: Response
+
+  try {
+    response = await fetch(`${apiBaseUrl}${path}`, {
+      ...options,
+      headers: {
+        ...getHeaders(Boolean(options.body)),
+        ...options.headers,
+      },
+    })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error
+    }
+
+    // Service worker (PWA) bisa men-serve katalog GET dari cache; namun POST
+    // sensitif (register, midtrans) selalu NetworkOnly dan akan jatuh ke sini saat offline.
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      throw new Error('Tidak ada koneksi internet. Sambungkan perangkat Anda lalu coba lagi.', { cause: error })
+    }
+    throw new Error(NETWORK_ERROR, { cause: error })
+  }
+
+  let payload: unknown
+
+  try {
+    payload = await response.json()
+  } catch {
+    if (import.meta.env.DEV) {
+      console.warn('[api] Respons bukan JSON:', response.status)
+    }
+    throw new Error(SERVER_ERROR)
+  }
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, fallbackForStatus(response.status)))
+  }
+
+  if (isApiFailure(payload)) {
+    throw new Error(getErrorMessage(payload, GENERIC_REQUEST_ERROR))
+  }
+
+  if (isRecord(payload) && payload.success === false) {
+    throw new Error(GENERIC_REQUEST_ERROR)
+  }
+
+  if (isApiSuccess<T>(payload)) {
+    return {
+      ...payload,
+      data: (unwrap ? unwrapResource(payload.data) : payload.data) as T,
+    }
+  }
+
+  return {
+    success: true,
+    message: '',
+    data: (unwrap ? unwrapResource(payload) : payload) as T,
+  }
+}
+
+function unwrapResource(data: unknown): unknown {
+  if (isRecord(data) && 'data' in data) {
+    return unwrapResource(data.data)
+  }
+
+  return data
+}
+
+export async function createRegistration(payload: RegistrationPayload): Promise<ApiSuccess<Registration>> {
+  return apiRequest<Registration>('/register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function createMidtransSnapToken(registrationCode: string): Promise<ApiSuccess<MidtransSnapTokenData>> {
+  const normalized = registrationCode.replace(/\s+/g, '').toUpperCase()
+
+  return apiRequest<MidtransSnapTokenData>('/midtrans/snap-token', {
+    method: 'POST',
+    body: JSON.stringify({ registration_code: normalized }),
+  })
+}
+
+export type SupportComplaintPayload = {
+  name: string
+  email: string
+  category: string
+  registration_code?: string
+  message: string
+}
+
+export type SupportComplaintReceipt = {
+  id: number
+  category: string
+  message: string
+  created_at: string | null
+}
+
+export async function createSupportComplaint(
+  payload: SupportComplaintPayload,
+): Promise<ApiSuccess<SupportComplaintReceipt>> {
+  return apiRequest<SupportComplaintReceipt>('/support-complaints', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function getRegistrationStatus(lookup: string): Promise<ApiSuccess<RegistrationStatus[]>> {  const normalizedLookup = lookup.replace(/\s+/g, '').toUpperCase()
+  const params = new URLSearchParams({ lookup: normalizedLookup })
+
+  const response = await apiRequest<RegistrationStatus[] | RegistrationStatus>(
+    `/registrations/status?${params.toString()}`,
+  )
+
+  const items = Array.isArray(response.data) ? response.data : [response.data]
+
+  return {
+    ...response,
+    data: items,
+  }
+}
+
+export async function getDistricts(): Promise<ApiDistrict[]> {
+  const response = await apiRequest<ApiDistrict[]>('/districts')
+
+  return response.data
+}
+
+export async function getBatches(): Promise<ApiBatch[]> {
+  const response = await apiRequest<ApiBatch[]>('/batches')
+
+  return response.data
+}
+
+export async function getUniversities(): Promise<ApiUniversity[]> {
+  const response = await apiRequest<ApiUniversity[]>('/universities')
+
+  return response.data
+}
+
+export async function getPriceCategories(): Promise<ApiPriceCategory[]> {
+  const response = await apiRequest<ApiPriceCategory[]>('/price-categories')
+
+  return response.data
+}
+
+export async function getRegistrationCampaignStatus(signal?: AbortSignal): Promise<RegistrationCampaignStatus> {
+  const response = await apiRequest<RegistrationCampaignStatus>('/registration-campaign/status', { signal })
+
+  return response.data
+}
+
+export async function getCommunities(
+  params: {
+    edition?: string
+    search?: string
+    page?: number
+    signal?: AbortSignal
+  } = {},
+): Promise<ApiCommunityResponse> {
+  const searchParams = new URLSearchParams()
+
+  if (params.edition) {
+    searchParams.set('edition', params.edition)
+  }
+
+  if (params.search?.trim()) {
+    searchParams.set('search', params.search.trim())
+  }
+
+  if (params.page && params.page > 1) {
+    searchParams.set('page', String(params.page))
+  }
+
+  const query = searchParams.toString()
+  const path = query ? `/communities?${query}` : '/communities'
+  // Paginator mentah: jangan unwrap, atau `meta`/`period` ikut hilang dan
+  // `data` menjadi array sehingga `response.data.data` undefined.
+  const response = await apiRequest<ApiCommunityResponse>(path, { signal: params.signal }, false)
+
+  // Normalizer bersifat defensif (data/meta/period boleh kosong/undefined supaya
+  // tidak crash). Saat API sehat, hasilnya persis ApiCommunityResponse, jadi
+  // tipe dikembalikan lewat cast tunggal di sini.
+  return normalizeCommunityResponse(response.data) as unknown as ApiCommunityResponse
+}
+
+export async function createCommunity(payload: {
+  name: string
+  base_district_id: number
+}): Promise<ApiSuccess<{ id: number; name: string; base_district: { id: number; name: string } }>> {
+  return apiRequest('/communities', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function syncMidtransRegistrationStatus(registrationCode: string): Promise<PaymentUiStatus> {
+  const normalized = registrationCode.replace(/\s+/g, '').toUpperCase()
+
+  const { data } = await apiRequest<{ payment_status: string }>('/midtrans/sync-status', {
+    method: 'POST',
+    body: JSON.stringify({ registration_code: normalized }),
+  })
+
+  if (data.payment_status === 'success' || data.payment_status === 'failed' || data.payment_status === 'pending') {
+    return data.payment_status
+  }
+
+  return 'pending'
+}
+
+export async function getSchoolOptions(districtId: string, educationLevel: EducationLevel): Promise<ApiOption[]> {
+  const params = new URLSearchParams({ education_level: educationLevel })
+
+  if (districtId) {
+    params.set('district_id', districtId)
+  }
+
+  const response = await apiRequest<ApiOption[]>(`/school-options?${params.toString()}`)
+
+  return response.data
+}
+
+export async function fetchMosques(params: {
+  query?: string
+  districtId?: string
+  city?: string
+  limit?: number
+  signal?: AbortSignal
+}): Promise<ApiMosque[]> {
+  const search = new URLSearchParams()
+  const query = params.query?.trim() ?? ''
+
+  if (query.length >= 2) {
+    search.set('q', query)
+  }
+
+  if (params.districtId) {
+    search.set('district_id', params.districtId)
+  }
+
+  if (params.city?.trim()) {
+    search.set('city', params.city.trim())
+  }
+
+  search.set('limit', String(params.limit ?? 10))
+
+  const response = await apiRequest<ApiMosque[]>(`/mosques?${search.toString()}`, {
+    signal: params.signal,
+  })
+
+  return response.data
+}
+
+export type SchoolNameMatch = ApiOption & {
+  /** Skor similarity 0..1 (untuk debug, jangan ditampilkan ke user). */
+  score?: number
+}
+
+export async function fetchSchoolNameMatches(params: {
+  query: string
+  educationLevel: EducationLevel
+  districtId?: string
+  signal?: AbortSignal
+}): Promise<SchoolNameMatch[]> {
+  const trimmed = params.query.trim()
+  if (trimmed.length < 2) {
+    return []
+  }
+
+  const search = new URLSearchParams({
+    q: trimmed,
+    education_level: params.educationLevel,
+  })
+
+  if (params.districtId) {
+    search.set('district_id', params.districtId)
+  }
+
+  const response = await apiRequest<SchoolNameMatch[]>(`/school-options/match?${search.toString()}`, {
+    signal: params.signal,
+  })
+
+  return response.data
+}
+
+export function saveLastRegistration(registration: Registration) {
+  sessionStorage.setItem(lastRegistrationKey, JSON.stringify(registration))
+}
+
+export function getLastRegistration(): Registration | null {
+  const rawRegistration = sessionStorage.getItem(lastRegistrationKey)
+
+  if (!rawRegistration) {
+    return null
+  }
+
+  try {
+    return JSON.parse(rawRegistration) as Registration
+  } catch {
+    sessionStorage.removeItem(lastRegistrationKey)
+    return null
+  }
+}
+
+export type ApiAppVersion = {
+  latest_version: string
+  apk_url: string
+  notes: string | null
+}
+
+export async function getAppVersion(signal?: AbortSignal): Promise<ApiAppVersion | null> {
+  const response = await apiRequest<ApiAppVersion | null>('/app-version', { signal })
+
+  return response.data
+}
