@@ -41,6 +41,25 @@ commands:
   checkout-depth0:
     steps:
       - checkout
+  setup-frontend:
+    steps:
+      - run:
+          name: Setup Node + pnpm
+          command: |
+            export COREPACK_HOME="$HOME/.cache/node/corepack"
+            export PATH="$COREPACK_HOME:$PATH"
+            mkdir -p "$COREPACK_HOME"
+            corepack install --global pnpm@9
+            echo 'export COREPACK_HOME="$HOME/.cache/node/corepack"' >> "$BASH_ENV"
+            echo 'export PATH="$COREPACK_HOME:$PATH"' >> "$BASH_ENV"
+            pnpm --version
+      - run:
+          name: Install frontend deps
+          command: |
+            cd frontend
+            # Re-evaluasi optional native packages untuk OS Linux runner;
+            # pnpm dapat melewatkan binding rolldown saat install frozen.
+            pnpm install --frozen-lockfile --force
   setup-backend-php:
     steps:
       - checkout-depth0
@@ -181,8 +200,114 @@ jobs:
             CPANEL_DEPLOY_SECRET="$CPANEL_DEPLOY_SECRET" \
               python3 .github/scripts/upload_chunks.py "$TMP/manifest.json" "$CPANEL_DEPLOY_ENDPOINT"
 
-  # frontend/android: aktifkan setelah SPA + android/ BAGEUR tersedia
-  # (menyalin pola JEJAKA500: setup-frontend, APK version guard, keystore, gh release).
+  frontend:
+    executor: node-env
+    working_directory: ~/project
+    steps:
+      - checkout-depth0
+      - setup-frontend
+      - run:
+          name: Lint
+          command: cd frontend && pnpm run lint
+      - run:
+          name: Type-check
+          command: cd frontend && pnpm exec tsc --noEmit
+      - run:
+          name: Build
+          command: cd frontend && pnpm run build
+      - run:
+          name: Tests
+          command: cd frontend && pnpm run test
+
+  android:
+    executor: node-env
+    working_directory: ~/project
+    environment:
+      NODE_VERSION: '22'
+      PNPM_VERSION: '9'
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_SDK_ROOT: /opt/android-sdk
+    steps:
+      - checkout-depth0
+      - setup-frontend
+      - run:
+          name: Setup JDK 21 + Android SDK
+          command: |
+            set -euo pipefail
+            sudo apt-get update -y
+            sudo apt-get install -y openjdk-21-jdk-headless unzip
+            export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+            export PATH="$JAVA_HOME/bin:$PATH"
+            echo 'export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64' >> "$BASH_ENV"
+            echo 'export PATH="$JAVA_HOME/bin:$PATH"' >> "$BASH_ENV"
+            java -version
+            # Android SDK cmdline-tools
+            sudo mkdir -p /opt/android-sdk/cmdline-tools
+            sudo chown -R "$(id -u):$(id -g)" /opt/android-sdk
+            cd /tmp
+            curl -fsSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q cmdtools.zip -d /opt/android-sdk/cmdline-tools
+            mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest
+            export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+            yes | sdkmanager --licenses > /dev/null 2>&1 || true
+            sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1
+            echo "ANDROID_HOME=$ANDROID_HOME"
+      - run:
+          name: Decode keystore
+          command: |
+            set -euo pipefail
+            if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+              echo "ERROR: ANDROID_KEYSTORE_BASE64 kosong — perlu di-set di project env vars"
+              exit 1
+            fi
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/bageur-release.jks
+            ls -la /tmp/bageur-release.jks
+      - run:
+          name: Build Android project
+          command: |
+            set -euo pipefail
+            export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+            export PATH="$JAVA_HOME/bin:$PATH"
+            export ANDROID_KEYSTORE_PATH=/tmp/bageur-release.jks
+            export ANDROID_KEYSTORE_PASSWORD="${ANDROID_KEYSTORE_PASSWORD}"
+            export ANDROID_KEY_ALIAS="${ANDROID_KEY_ALIAS}"
+            export ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD}"
+            cd frontend
+            pnpm run build
+            npx cap sync android
+            cd android
+            ./gradlew assembleRelease --no-daemon 2>&1
+            find . -name '*.apk' -type f
+      - run:
+          name: Extract APK metadata
+          command: |
+            set -euo pipefail
+            APK=$(find /Users/followthevoice/orca/workspaces/bageur/frontend/android -name '*.apk' -type f | head -1 || true)
+            if [ -n "$APK" ] && [ -f "$APK" ]; then
+              VERSION=$(grep -oP 'versionName "\K[^"]+' /Users/followthevoice/orca/workspaces/bageur/frontend/android/app/build.gradle)
+              VERSION_CODE=$(grep -oP 'versionCode \K\d+' /Users/followthevoice/orca/workspaces/bageur/frontend/android/app/build.gradle)
+              cp "$APK" "$CIRCLE_WORKING_DIRECTORY/BAGEUR-${VERSION}(${VERSION_CODE}).apk"
+              ls -lh "$CIRCLE_WORKING_DIRECTORY/BAGEUR-${VERSION}(${VERSION_CODE}).apk"
+            fi
+      - run:
+          name: GitHub Release
+          command: |
+            set -euo pipefail
+            APK=$(find "$CIRCLE_WORKING_DIRECTORY" -name 'BAGEUR-*.apk' -type f | head -1 || true)
+            if [ -z "$APK" ]; then echo "No APK found"; exit 0; fi
+            VERSION=$(basename "$APK" .apk | sed 's/BAGEUR-//')
+            gh auth status
+            gh --version | head -1
+            if gh release view "v$VERSION" --repo imamkoo/bageur >/dev/null 2>&1; then
+              echo "Release v$VERSION sudah ada; upsert asset."
+              gh release upload "v$VERSION" "$APK" --clobber --repo imamkoo/bageur
+            else
+              gh release create "v$VERSION" \
+                --repo imamkoo/bageur \
+                --title "v$VERSION" \
+                --notes "CircleCI build." \
+                "$APK"
+            fi
 
 workflows:
   version: 2
@@ -195,6 +320,19 @@ workflows:
           requires:
             - backend
             - deploy-tooling
+            - frontend
           filters:
             branches:
               only: main
+      - frontend:
+          filters:
+            branches:
+              only:
+                - main
+      - android:
+          filters:
+            branches:
+              only:
+                - main
+          requires:
+            - frontend
