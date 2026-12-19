@@ -160,7 +160,9 @@ jobs:
 
   deploy-cpanel:
     docker:
-      - image: cimg/python:3.12
+      # Image node agar frontend bisa dibangun di tempat sebelum diarsip.
+      # python3 (stdlib saja) tetap tersedia untuk build_archive/upload_chunks.
+      - image: cimg/node:22.0
     working_directory: ~/project
     environment:
       CPANEL_API_BASE_URL: https://bageur.followtheline.id/api
@@ -170,7 +172,7 @@ jobs:
       - checkout-depth0
       - run:
           name: Install deps
-          command: sudo apt-get update -y && sudo apt-get install -y php-cli php-zip zip
+          command: sudo apt-get update -y && sudo apt-get install -y php-cli php-zip zip python3
       - run:
           name: Preflight deploy secret
           command: |
@@ -204,13 +206,12 @@ jobs:
           name: Build frontend (web) + arsip + upload HMAC
           command: |
             set -euo pipefail
-            # frontend/dist tidak di-share antar job; build langsung di sini.
-            # Image python tidak punya Node: pasang Node 22 dulu.
-            curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-            sudo apt-get install -y nodejs
-            node --version
-            npm install -g pnpm@9 > /dev/null 2>&1
-            pnpm --version
+            # frontend/dist tidak di-share antar job; build langsung di sini
+            # dengan pola corepack yang sama seperti job frontend.
+            export COREPACK_HOME="$HOME/.cache/node/corepack"
+            export PATH="$COREPACK_HOME:$PATH"
+            mkdir -p "$COREPACK_HOME"
+            corepack install --global pnpm@9
             cd frontend
             pnpm install --frozen-lockfile --force > /dev/null 2>&1
             pnpm run build
