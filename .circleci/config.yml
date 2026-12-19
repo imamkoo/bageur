@@ -205,6 +205,10 @@ jobs:
           command: |
             set -euo pipefail
             # frontend/dist tidak di-share antar job; build langsung di sini.
+            # Image python tidak punya Node: pasang Node 22 dulu.
+            curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+            sudo apt-get install -y nodejs
+            node --version
             export COREPACK_HOME="$HOME/.cache/node/corepack"
             export PATH="$COREPACK_HOME:$PATH"
             mkdir -p "$COREPACK_HOME"
