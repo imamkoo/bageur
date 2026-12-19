@@ -1,12 +1,32 @@
 import type { SVGAttributes } from 'react';
 
+/**
+ * Monogram BAGEUR — huruf "B" dari dua pita hangat (oranye–emas Bandung)
+ * dengan detail halaman buka/senyum di counter bawah (Sunda: "bageur" = baik).
+ * Path master: brand/bageur-monogram.svg.
+ */
 export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
     return (
         <svg {...props} viewBox="0 0 40 42" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="bageur-warm" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#F59E0B" />
+                    <stop offset="1" stopColor="#EA580C" />
+                </linearGradient>
+            </defs>
+            <path fill="url(#bageur-warm)" d="M8 3h5.5v36H8z" />
             <path
-                fillRule="evenodd"
-                clipRule="evenodd"
-                d="M17.2 5.63325L8.6 0.855469L0 5.63325V32.1434L16.2 41.1434L32.4 32.1434V23.699L40 19.4767V9.85547L31.4 5.07769L22.8 9.85547V18.2999L17.2 21.411V5.63325ZM38 18.2999L32.4 21.411V15.2545L38 12.1434V18.2999ZM36.9409 10.4439L31.4 13.5221L25.8591 10.4439L31.4 7.36561L36.9409 10.4439ZM24.8 18.2999V12.1434L30.4 15.2545V21.411L24.8 18.2999ZM23.8 20.0323L29.3409 23.1105L16.2 30.411L10.6591 27.3328L23.8 20.0323ZM7.6 27.9212L15.2 32.1434V38.2999L2 30.9666V7.92116L7.6 11.0323V27.9212ZM8.6 9.29991L3.05913 6.22165L8.6 3.14339L14.1409 6.22165L8.6 9.29991ZM30.4 24.8101L17.2 32.1434V38.2999L30.4 30.9666V24.8101ZM9.6 11.0323L15.2 7.92117V22.5221L9.6 25.6333V11.0323Z"
+                fill="url(#bageur-warm)"
+                d="M13.5 3h11c6.2 0 10.5 3.6 10.5 9.2 0 3.4-1.6 6-4.3 7.4 2.1 1.5 3.3 3.9 3.3 6.9 0 6.4-4.4 10.5-11.3 10.5H13.5v-5.6h10.6c3.9 0 6.1-1.9 6.1-5.1 0-3.3-2.2-5.2-6.1-5.2H13.5v-5.6h10.1c3.5 0 5.5-1.6 5.5-4.3 0-2.7-2-4.2-5.5-4.2H13.5V3z"
+            />
+            <path
+                fill="#7C2D12"
+                d="M17 24.5c2.4-1.7 5.4-2.6 8.4-2.6 2.2 0 4.2.5 5.6 1.4v4.6c-1.5-1-3.4-1.5-5.6-1.5-3 0-6 .8-8.4 2.6v-4.5z"
+            />
+            <path
+                fill="#FDE68A"
+                opacity="0.85"
+                d="M18 26.4c2.1-1.3 4.7-2 7.3-2 1.7 0 3.2.3 4.4.9v1.6c-1.3-.6-2.8-.9-4.4-.9-2.6 0-5.2.6-7.3 1.9v-1.5z"
             />
         </svg>
     );
