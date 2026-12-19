@@ -27,8 +27,10 @@ version: 2.1
 
 executors:
   php-env:
+    # Varian -node: job backend juga menjalankan npm ci + npm run build
+    # (cimg/php biasa tidak menyertakan Node.js).
     docker:
-      - image: cimg/php:8.4
+      - image: cimg/php:8.4-node
     resource_class: small
   node-env:
     docker:
