@@ -315,8 +315,15 @@ jobs:
             set -euo pipefail
             APK=$(find . -maxdepth 1 -name 'BAGEUR-*.apk' -type f | head -1)
             VERSION=$(basename "$APK" .apk | sed 's/BAGEUR-//')
-            gh auth status
+            # install gh CLI resmi, deterministik
+            if ! command -v gh >/dev/null 2>&1; then
+              ARCH=$(uname -m); [ "$ARCH" = "x86_64" ] && ARCH2=amd64 || ARCH2=arm64
+              curl -fsSL -o /tmp/gh.tgz "https://github.com/cli/cli/releases/download/v2.63.2/gh_2.63.2_linux_${ARCH2}.tar.gz"
+              tar -xzf /tmp/gh.tgz -C /tmp
+              sudo mv /tmp/gh_2.63.2_linux_${ARCH2}/bin/gh /usr/local/bin/gh
+            fi
             gh --version | head -1
+            export GH_TOKEN="$GITHUB_TOKEN"
             if gh release view "v$VERSION" --repo imamkoo/bageur >/dev/null 2>&1; then
               echo "Release v$VERSION sudah ada; upsert asset."
               gh release upload "v$VERSION" "$APK" --clobber --repo imamkoo/bageur
