@@ -1,0 +1,198 @@
+# ============================================================================
+# CircleCI config — BAGEUR (pengganti sementara GitHub Actions, billing terkunci)
+#
+# Disalin dari JEJAKA500 lalu disesuaikan:
+#   - project/env: bageur
+#   - endpoint deploy: bageur.followtheline.id
+#   - DB test: bageur_test
+#   - APK/keystore/release: BAGEUR (job android menunggu SPA + keystore)
+#
+# CATATAN:
+#   - Job di-fork dari GHA satu-ke-satu; image docker langsung (cimg/*),
+#     tanpa orb. CircleCI v2.1.
+#   - Secret READ via project env vars (SETTINGS > Environment Variables):
+#     CPANEL_DEPLOY_SECRET, CPANEL_DEPLOY_ENDPOINT, GITHUB_TOKEN,
+#     ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+#     ANDROID_KEY_PASSWORD, DEPLOY_MAINTENANCE_TOKEN (opsional)
+#   - Deploy: hanya pada branch main, setelah job CI sukses (requires),
+#     memakai build_archive.py + upload_chunks.py di .github/scripts.
+#
+# PRASYARAT SEKALI (manual):
+#   1) Aktifkan project di app.circleci.com untuk imamkoo/bageur.
+#   2) Isi Env Var project (lihat atas).
+#   3) Isi CPANEL_DEPLOY_ENDPOINT bila berbeda dari default di bawah.
+# ============================================================================
+
+version: 2.1
+
+executors:
+  php-env:
+    docker:
+      - image: cimg/php:8.4
+    resource_class: small
+  node-env:
+    docker:
+      - image: cimg/node:22.0
+    resource_class: medium
+
+commands:
+  checkout-depth0:
+    steps:
+      - checkout
+  setup-backend-php:
+    steps:
+      - checkout-depth0
+      - run:
+          name: Validate composer.json
+          command: cd backend && composer validate --strict
+      - run:
+          name: Install Composer Dependencies
+          command: cd backend && composer install --no-interaction --prefer-dist --optimize-autoloader
+
+jobs:
+  backend:
+    executor: php-env
+    working_directory: ~/project
+    steps:
+      - setup-backend-php
+      - run:
+          name: Copy env + key
+          command: |
+            cd backend
+            cp .env.example .env
+            php artisan key:generate
+      - run:
+          name: Install Node deps + build assets
+          command: |
+            cd backend
+            npm ci || npm install
+            npm run build
+      - run:
+          name: Pint (code style)
+          command: cd backend && ./vendor/bin/pint --test
+      - run:
+          name: Pest tests (sqlite)
+          command: cd backend && php -d memory_limit=-1 ./vendor/bin/pest
+
+  backend-mysql:
+    working_directory: ~/project
+    resource_class: small
+    docker:
+      - image: cimg/php:8.4
+      - image: cimg/mysql:8.4
+        environment:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: bageur_test
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: bageur_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      EXPECT_DB_DRIVER: mysql
+    steps:
+      - setup-backend-php
+      - run:
+          name: Copy env + key
+          command: |
+            cd backend
+            cp .env.example .env
+            php artisan key:generate
+      - run:
+          name: Install Node deps + build assets
+          command: |
+            cd backend
+            npm ci || npm install
+            npm run build
+      - run:
+          name: Pest tests on MySQL
+          command: |
+            cd backend
+            # tunggu mysql siap
+            for i in $(seq 1 20); do
+              php -r 'new PDO("mysql:host=127.0.0.1;port=3306", "root", "root"); exit(0);' 2>/dev/null && break
+              sleep 2
+            done
+            php -d memory_limit=-1 ./vendor/bin/pest
+
+  deploy-tooling:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    steps:
+      - checkout-depth0
+      - run:
+          name: Install zip + php
+          command: |
+            sudo apt-get update -y
+            sudo apt-get install -y php-cli php-zip zip
+      - run:
+          name: Verify PHP prerequisites
+          command: |
+            php -r 'if (! class_exists("ZipArchive")) { fwrite(STDERR,"no zip"); exit(1); }'
+            php -v | head -1
+      - run:
+          name: Deploy tooling tests
+          command: python3 -m unittest discover -s .github/scripts -p 'test_*.py' -v
+
+  deploy-cpanel:
+    docker:
+      - image: cimg/python:3.12
+    working_directory: ~/project
+    environment:
+      CPANEL_API_BASE_URL: https://bageur.followtheline.id/api
+      CPANEL_PUBLIC_URL: https://bageur.followtheline.id
+      CPANEL_DEPLOY_ENDPOINT: https://bageur.followtheline.id/api/public/cpanel-deploy.php
+    steps:
+      - checkout-depth0
+      - run:
+          name: Install deps
+          command: sudo apt-get update -y && sudo apt-get install -y php-cli php-zip zip
+      - run:
+          name: Preflight deploy secret
+          command: |
+            set -euo pipefail
+            if [ -z "${CPANEL_DEPLOY_SECRET:-}" ]; then
+              echo "ERROR: CPANEL_DEPLOY_SECRET kosong"; exit 1
+            fi
+            if [ -z "${CPANEL_DEPLOY_ENDPOINT:-}" ]; then
+              echo "ERROR: CPANEL_DEPLOY_ENDPOINT kosong"; exit 1
+            fi
+      - run:
+          name: Preflight endpoint reachability
+          command: |
+            set +e
+            G=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$CPANEL_DEPLOY_ENDPOINT")
+            P=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -X POST "$CPANEL_DEPLOY_ENDPOINT")
+            echo "endpoint GET=$G POST=$P"
+            if [ "$G" != "405" ] && [ "$P" != "403" ]; then
+              echo "WARNING: endpoint tidak dalam kondisi siap (harap 405/403). Gagal."
+              exit 1
+            fi
+      - run:
+          name: Build backend arsip + upload HMAC
+          command: |
+            set -euo pipefail
+            TMP=$(mktemp -d)
+            python3 .github/scripts/build_archive.py backend "$TMP/bageur-backend.zip" "$TMP/manifest.json" "backend"
+            CPANEL_DEPLOY_SECRET="$CPANEL_DEPLOY_SECRET" \
+              python3 .github/scripts/upload_chunks.py "$TMP/manifest.json" "$CPANEL_DEPLOY_ENDPOINT"
+
+  # frontend/android: aktifkan setelah SPA + android/ BAGEUR tersedia
+  # (menyalin pola JEJAKA500: setup-frontend, APK version guard, keystore, gh release).
+
+workflows:
+  version: 2
+  bageur-cicd:
+    jobs:
+      - backend
+      - backend-mysql
+      - deploy-tooling
+      - deploy-cpanel:
+          requires:
+            - backend
+            - deploy-tooling
+          filters:
+            branches:
+              only: main
