@@ -19,7 +19,7 @@ export function HomeAside() {
             width={1200}
             height={960}
             className="absolute inset-0 h-full w-full object-cover opacity-80 mix-blend-multiply transition duration-700 group-hover:scale-[1.06]"
-            alt="GEMMA449 — Gerakan Menulis Al-Qur'an Sumedang"
+            alt="BAGEUR — Kota Bandung"
             loading="lazy"
             decoding="async"
           />

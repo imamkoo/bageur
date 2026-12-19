@@ -79,7 +79,7 @@ export function SupportPage() {
           Sampaikan kendala Anda ke tim layanan
         </h1>
         <p className="mt-3 max-w-[620px] text-sm font-medium leading-6 text-ink/65 sm:text-base">
-          Isi formulir di bawah ini dan tim GEMMA449 akan membalas melalui email. Untuk urusan pendaftaran,
+          Isi formulir di bawah ini dan tim BAGEUR akan membalas melalui email. Untuk urusan pendaftaran,
           sertakan kode pendaftaran Anda agar penanganan lebih cepat.
         </p>
 

@@ -14,7 +14,7 @@ import sharp from 'sharp'
 
 const root = new URL('../', import.meta.url)
 const resourceRoot = new URL('android/app/src/main/res/', root)
-const logoPath = new URL('public/assets/images/logos/logo-gemma449.png', root)
+const logoPath = new URL('public/assets/images/logos/logo-bageur.png', root)
 const logo = await sharp(await readFile(logoPath)).resize(176, 176, { fit: 'contain' }).png().toBuffer()
 
 // Segel untuk system splash: logo 176px di dalam kanvas transparan 288px.
@@ -73,7 +73,7 @@ for (const folder of folders) {
     .toFile(join(directory, 'splash.png'))
 }
 
-// Lockup lama (segel + GEMMA449 + tagline) tidak lagi dipakai sebagai splash
+// Lockup lama (segel + BAGEUR + tagline) tidak lagi dipakai sebagai splash
 // native karena Android 12+ tidak bisa menampilkannya; hapus asset brand yang
 // tak terpakai agar tidak tertinggal.
 try {

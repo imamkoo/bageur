@@ -132,7 +132,7 @@ export function HomeHero({ districtCount }: HomeHeroProps) {
           <span className="absolute inset-0 rounded-full border border-white/10" />
           <span className="absolute inset-6 rounded-full border border-dashed border-white/[0.08] motion-safe:animate-[spin_70s_linear_infinite]" />
           <img
-            src="/assets/images/logos/logo-gemma449.png"
+            src="/assets/images/logos/logo-bageur.png"
             alt=""
             width={512}
             height={512}
@@ -154,7 +154,7 @@ export function HomeHero({ districtCount }: HomeHeroProps) {
           animate="show"
           className="relative z-10 flex items-center justify-between gap-4 text-[10px] font-black uppercase tracking-[0.18em] text-white/75"
         >
-          <p>Sebaran Kecamatan Sumedang</p>
+          <p>Sebaran Kecamatan Bandung</p>
           <p className="flex items-center gap-2">
             <span className="h-1.5 w-1.5 rounded-full bg-gold" />
             2027
@@ -181,7 +181,7 @@ export function HomeHero({ districtCount }: HomeHeroProps) {
           </m.div>
 
           <h1
-            aria-label="Langkah Nyata untuk Sumedang."
+            aria-label="Langkah Nyata untuk Bandung."
             className="hero-headline max-w-[790px] text-[clamp(2.25rem,8.6vw,6.1rem)] font-black leading-[0.92] tracking-[-0.04em] text-white"
           >
             <span className="block overflow-hidden pb-1">
@@ -191,7 +191,7 @@ export function HomeHero({ districtCount }: HomeHeroProps) {
             </span>
             <span className="block overflow-hidden pb-1">
               <m.span variants={lineReveal} className="block">
-                untuk Sumedang.
+                untuk Bandung.
               </m.span>
             </span>
           </h1>
@@ -201,7 +201,7 @@ export function HomeHero({ districtCount }: HomeHeroProps) {
             className="mt-7 grid max-w-[770px] gap-6 border-t border-white/10 pt-6 sm:grid-cols-[1fr_auto] sm:items-end"
           >
             <p className="max-w-[52ch] text-base font-medium leading-7 text-white/75 sm:text-lg sm:leading-8">
-              Amankan kuota partisipasi Anda, lengkapi paket menulis untuk Hari Jadi Kab. Sumedang ke-449, dan pantau status partisipasi Anda secara langsung.
+              Amankan kuota partisipasi Anda, lengkapi paket menulis untuk Hari Jadi Kab. Bandung ke-449, dan pantau status partisipasi Anda secara langsung.
             </p>
             <Magnetic>
               <Link
@@ -220,7 +220,7 @@ export function HomeHero({ districtCount }: HomeHeroProps) {
             <SealEmblem size={56} eager />
             <div className="min-w-0">
               <p className="text-[9px] font-black uppercase tracking-[0.2em] text-gold-soft sm:text-[10px]">
-                Gerakan Menulis Al-Qur'an · Sumedang
+                Gerakan Menulis Al-Qur'an · Bandung
               </p>
               <p className="mt-1 text-xs font-semibold leading-5 text-white/75">
                 Satu Anak · Satu Halaman

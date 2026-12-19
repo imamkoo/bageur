@@ -1,4 +1,4 @@
-# Distribusi APK Android — Runbook Lengkap (GEMMA449 & JEJAKA500)
+# Distribusi APK Android — Runbook Lengkap (BAGEUR & JEJAKA500)
 
 > Panduan langkah-demi-langkah untuk merilis APK **release** bertanda tangan.
 > APK release ditandatangani dengan keystore **tetap**, sehingga versi berikutnya
@@ -44,7 +44,7 @@ Lokasi keystore (sudah dibuat):
 
 | App | Keystore | Alias | Password |
 |---|---|---|---|
-| GEMMA449 | `~/.keys/gemma449-release.jks` | `gemma449-release` | tercatat di `session.md` workspace + Notion Security & Audit |
+| BAGEUR | `~/.keys/bageur-release.jks` | `bageur-release` | tercatat di `session.md` workspace + Notion Security & Audit |
 | JEJAKA500 | `~/.keys/jejaka500-release.jks` | `jejaka500-release` | tercatat di tempat yang sama |
 
 **Yang harus Anda lakukan sekarang:**
@@ -53,7 +53,7 @@ Lokasi keystore (sudah dibuat):
 
    ```bash
    mkdir -p ~/Documents/backup-keys && chmod 700 ~/Documents/backup-keys
-   cp ~/.keys/gemma449-release.jks ~/Documents/backup-keys/
+   cp ~/.keys/bageur-release.jks ~/Documents/backup-keys/
    cp ~/.keys/jejaka500-release.jks  ~/Documents/backup-keys/
    ls -l ~/Documents/backup-keys/
    ```
@@ -67,17 +67,17 @@ Lokasi keystore (sudah dibuat):
 2. Cek isi keystore (harusnya 1 entry, alias sesuai app):
 
    ```bash
-   keytool -list -keystore ~/.keys/gemma449-release.jks
+   keytool -list -keystore ~/.keys/bageur-release.jks
    ```
    Program akan meminta password — lihat di `session.md` workspace.
-   Hasil yang benar: `gemma449-release`, valid, PKCS12, `CN=GEMMA449 Release`.
+   Hasil yang benar: `bageur-release`, valid, PKCS12, `CN=BAGEUR Release`.
 
 ### A.2. Isi secret GitHub Actions (wajib — sekali per repo)
 
 Workflow `Android Release (APK bertanda tangan)` membaca 4 secret. Tanpa
 secret ini workflow **gagal** di langkah "Restore keystore".
 
-**Untuk repo GEMMA449** (`github.com/imamkoo/gemma449`):
+**Untuk repo BAGEUR** (`github.com/imamkoo/bageur`):
 
 1. Buka: **Settings → Secrets and variables → Actions → New repository secret**.
 2. Buat 4 secret satu per satu:
@@ -86,18 +86,18 @@ secret ini workflow **gagal** di langkah "Restore keystore".
    |---|---|
    | `ANDROID_KEYSTORE_BASE64` | hasil `base64` keystore (cara di bawah) |
    | `ANDROID_KEYSTORE_PASSWORD` | `<lihat session.md workspace>` |
-   | `ANDROID_KEY_ALIAS` | `gemma449-release` |
+   | `ANDROID_KEY_ALIAS` | `bageur-release` |
    | `ANDROID_KEY_PASSWORD` | `<lihat session.md workspace>` |
 
    Membuat `ANDROID_KEYSTORE_BASE64` di laptop (macOS):
 
    ```bash
-   base64 -i ~/.keys/gemma449-release.jks
+   base64 -i ~/.keys/bageur-release.jks
    ```
    Salin **seluruh output** (satu baris panjang) ke nilai secret.
    Alternatif agar langsung ke clipboard pilih salah satu:
    ```bash
-   base64 -i ~/.keys/gemma449-release.jks | pbcopy
+   base64 -i ~/.keys/bageur-release.jks | pbcopy
    ```
 
 3. Ulangi untuk **JEJAKA500** (`imamkoo/jejaka500`) dengan nilai:
@@ -115,7 +115,7 @@ secret ini workflow **gagal** di langkah "Restore keystore".
    → **Run workflow** (tombol di samping kanan atas) → **Run workflow**.
 2. Tunggu selesai (sekitar 10–20 menit, ada satu job “Build & sign APK”).
 3. Cek berhasil: semua langkah ✔, lalu buka **Artifacts** — harus ada
-   `GEMMA449-release-apk` / `JEJAKA500-release-apk`.
+   `BAGEUR-release-apk` / `JEJAKA500-release-apk`.
 4. Ini hanya **uji coba**; hasilnya boleh dibuang jika memang tidak dipakai.
 
 > Jika gagal di langkah **Verify signature**: berarti keystore salah alias,
@@ -135,7 +135,7 @@ menurunkannya**, Android menolak APK dengan `versionCode` yang tidak naik.
 Buka terminal di folder repo yang mau dirilis:
 
 ```bash
-cd /Users/followthevoice/Downloads/imkollective/gemma449/frontend
+cd /Users/followthevoice/Downloads/imkollective/bageur/frontend
 node scripts/bump-version.mjs 1.2.0
 ```
 Output yang diharapkan: `versionName 1.0 -> 1.2.0; versionCode 2 -> 3`.
@@ -161,7 +161,7 @@ Branch utama produksi ini adalah `main` (deploy otomatis saat push ke `main`).
 Ikuti alur yang sudah dipakai sebelumnya:
 
 ```bash
-cd /Users/followthevoice/Downloads/imkollective/gemma449
+cd /Users/followthevoice/Downloads/imkollective/bageur
 git add frontend/android/app/build.gradle
 git commit -m "chore(android): bump version to 1.2.0"
 git push origin feat/android-demo-apk
@@ -178,7 +178,7 @@ alur yang Anda gunakan), lalu merge. Pastikan CI hijau sebelum merge.
 Setelah merge ke `main`, buat tag:
 
 ```bash
-cd /Users/followthevoice/Downloads/imkollective/gemma449
+cd /Users/followthevoice/Downloads/imkollective/bageur
 git fetch origin
 git tag v1.2.0
 git push origin v1.2.0
@@ -203,12 +203,12 @@ gh run watch
 Ada dua tempat mengambil APK:
 
 **Opsi 1 — GitHub Release (direkomendasikan untuk dibagikan):**
-Buka `https://github.com/imamkoo/gemma449/releases` → tag `v1.2.0` →
-unduh `GEMMA449-1.2.0.apk`.
+Buka `https://github.com/imamkoo/bageur/releases` → tag `v1.2.0` →
+unduh `BAGEUR-1.2.0.apk`.
 
 **Opsi 2 — Actions artifact:**
 Buka **Actions → run terakhir workflow Android → Artifacts** → unduh
-`GEMMA449-release-apk` (zip berisi APK). Artifact disimpan **90 hari**.
+`BAGEUR-release-apk` (zip berisi APK). Artifact disimpan **90 hari**.
 
 ---
 
@@ -219,18 +219,18 @@ Buka **Actions → run terakhir workflow Android → Artifacts** → unduh
 Lakukan **setidaknya di laptop**. Jalankan dari mana saja:
 
 ```bash
-APK=gemma449-1.2.0.apk
+APK=bageur-1.2.0.apk
 $(ls ~/Library/Android/sdk/build-tools/*/apksigner | tail -1) verify --print-certs "$APK"
 ~/Library/Android/sdk/build-tools/35.0.0/aapt2 dump badging "$APK" | head -1
 ls -l "$APK"
 shasum -a 256 "$APK"
 ```
-Ganti `gemma449-1.2.0.apk` dengan nama file yang Anda unduh.
+Ganti `bageur-1.2.0.apk` dengan nama file yang Anda unduh.
 
 Hasil yang harus diperiksa:
-- Tanda tangan: `Signer #1 certificate DN: CN=GEMMA449 Release, ...` — **bukan** `CN=Android Debug`.
+- Tanda tangan: `Signer #1 certificate DN: CN=BAGEUR Release, ...` — **bukan** `CN=Android Debug`.
 - Versi: `versionCode='3'` (naik) dan `versionName='1.2.0'`.
-- Baris `package: name='id.followtheline.gemma449'` harus cocok dengan app ini.
+- Baris `package: name='id.followtheline.bageur'` harus cocok dengan app ini.
 
 `ls -l` dan `shasum` untuk bukti ukuran + hash saat mengirim file.
 
@@ -262,7 +262,7 @@ tidak pakai keystore (salah config).
 Kalau tidak ingin menunggu CI (atau untuk uji coba cepat):
 
 ```bash
-cd /Users/followthevoice/Downloads/imkollective/gemma449/frontend
+cd /Users/followthevoice/Downloads/imkollective/bageur/frontend
 pnpm run build
 npx cap sync android
 cd android

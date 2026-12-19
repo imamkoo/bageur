@@ -18,12 +18,12 @@ export default defineConfig({
         'icons/icon-192.png',
         'icons/icon-512.png',
         'icons/maskable-512.png',
-        'assets/images/logos/logo-gemma449.png',
+        'assets/images/logos/logo-bageur.png',
       ],
       manifest: {
-        name: 'GEMMA449 — Gerakan Menulis Al-Qur\'an Sumedang',
-        short_name: 'GEMMA449',
-        description: 'GEMMA449 — Gerakan Menulis Al-Qur\'an Sumedang. Pendaftaran mushaf dan kontribusi nyata untuk Kabupaten Sumedang.',
+        name: 'BAGEUR — Gerakan Menulis Al-Qur\'an Bandung',
+        short_name: 'BAGEUR',
+        description: 'BAGEUR — Gerakan Menulis Al-Qur\'an Bandung. Pendaftaran mushaf dan kontribusi nyata untuk Kota Bandung.',
         lang: 'id',
         start_url: '/',
         scope: '/',
@@ -60,7 +60,7 @@ export default defineConfig({
             urlPattern: ({ url }) => /\/api\/(districts|batches|universities)/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'gemma449-catalog',
+              cacheName: 'bageur-catalog',
               expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 7 },
               cacheableResponse: { statuses: [0, 200] },
             },
@@ -71,7 +71,7 @@ export default defineConfig({
             urlPattern: ({ url }) => /\/api\/price-categories/.test(url.pathname),
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'gemma449-prices',
+              cacheName: 'bageur-prices',
               networkTimeoutSeconds: 3,
               expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 },
               cacheableResponse: { statuses: [0, 200] },
@@ -81,7 +81,7 @@ export default defineConfig({
             urlPattern: ({ url }) => /\/api\/school-options(\/?$|\?)/.test(url.pathname + url.search),
             handler: 'NetworkFirst',
             options: {
-              cacheName: 'gemma449-schools',
+              cacheName: 'bageur-schools',
               networkTimeoutSeconds: 4,
               expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 },
               cacheableResponse: { statuses: [0, 200] },
@@ -91,7 +91,7 @@ export default defineConfig({
             urlPattern: /\/assets\/images\/.*\.(png|svg|webp|jpg|jpeg)$/,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'gemma449-images',
+              cacheName: 'bageur-images',
               expiration: { maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30 },
               cacheableResponse: { statuses: [0, 200] },
             },

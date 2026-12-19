@@ -97,7 +97,7 @@ function institutionNamePlaceholder(institutionType: InstitutionType): string {
     case 'MASJID':
       return 'Contoh: Masjid Al-Azhar Kebayoran'
     case 'KOMUNITAS':
-      return 'Contoh: Komunitas Literasi Sumedang'
+      return 'Contoh: Komunitas Literasi Bandung'
     case 'UMUM':
       return 'Contoh: Yayasan / perusahaan / instansi'
     default:
@@ -676,7 +676,7 @@ export function BookingPage() {
               className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(234,179,8,0.24),transparent_68%)] blur-2xl"
             />
             <img
-              src="/assets/images/logos/logo-gemma449.png"
+              src="/assets/images/logos/logo-bageur.png"
               alt=""
               width={512}
               height={512}
@@ -687,7 +687,7 @@ export function BookingPage() {
             />
             <div className="relative z-10 flex items-center justify-between text-[10px] font-black uppercase tracking-[0.18em] text-white/75">
               <p>Area Pendaftaran</p>
-              <p>GEMMA449</p>
+              <p>BAGEUR</p>
             </div>
             <div className="relative z-10 mt-10 max-w-[700px]">
               <p className="mb-4 w-fit rounded-full bg-white/10 px-4 py-2 text-sm font-black text-white">Langkah 1 dari 2</p>

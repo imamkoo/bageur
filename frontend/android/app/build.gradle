@@ -16,14 +16,14 @@ def hasReleaseSigning = (
 )
 
 android {
-    namespace = "id.followtheline.gemma449"
+    namespace = "id.followtheline.bageur"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "id.followtheline.gemma449"
+        applicationId "id.followtheline.bageur"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 18
-        versionName "1.3.14"
+        versionCode 1
+        versionName "1.0.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

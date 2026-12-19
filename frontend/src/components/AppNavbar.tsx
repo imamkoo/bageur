@@ -49,7 +49,7 @@ export function AppNavbar() {
       >
         <Link
           to="/"
-          aria-label="GEMMA449 — Beranda"
+          aria-label="BAGEUR — Beranda"
           className="group flex items-center gap-3 rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
         >
           <SealEmblem
@@ -59,10 +59,10 @@ export function AppNavbar() {
           />
           <span className="flex flex-col">
             <span className="text-[15px] font-black leading-none tracking-[-0.03em] text-white sm:text-base">
-              GEMMA<span className="text-gold">449</span>
+              BAGEUR
             </span>
             <span className="mt-1 hidden text-[8px] font-black uppercase leading-none tracking-[0.2em] text-white/75 sm:block">
-              Gerakan Menulis Al-Qur'an · Sumedang
+              Gerakan Menulis Al-Qur'an · Bandung
             </span>
           </span>
         </Link>

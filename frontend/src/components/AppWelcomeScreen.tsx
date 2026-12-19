@@ -28,7 +28,7 @@ export function AppWelcomeScreen({ onEnterHome, onCheckCode }: AppWelcomeScreenP
         transition={{ duration: shouldReduceMotion ? 0 : 0.45, ease: [0.16, 1, 0.3, 1] }}
         className="relative flex items-center justify-center"
       >
-        <SealEmblem size={120} eager glow={false} alt="GEMMA449" />
+        <SealEmblem size={120} eager glow={false} alt="BAGEUR" />
       </m.div>
 
       {/* Dua tombol aksi (Daftar & Cek Kode) ala shadcn/ui, muncul perlahan. */}

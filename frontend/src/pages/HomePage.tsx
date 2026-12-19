@@ -95,7 +95,7 @@ export function HomePage() {
                 className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[linear-gradient(90deg,transparent,rgba(255,255,255,0.5),transparent)]"
               />
               <img
-                src="/assets/images/logos/logo-gemma449.png"
+                src="/assets/images/logos/logo-bageur.png"
                 alt=""
                 width={512}
                 height={512}
@@ -181,10 +181,10 @@ export function HomePage() {
             <SealEmblem size={48} />
             <div>
               <p className="text-sm font-black tracking-[-0.03em] text-ink">
-                GEMMA<span className="text-gold-deep">449</span>
+                BAGEUR
               </p>
               <p className="mt-1 text-[9px] font-black uppercase tracking-[0.18em] text-ink/70">
-                Gerakan Menulis Al-Qur'an · Sumedang
+                Gerakan Menulis Al-Qur'an · Bandung
               </p>
             </div>
           </div>

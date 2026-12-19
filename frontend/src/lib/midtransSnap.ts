@@ -1,4 +1,4 @@
-const SCRIPT_ATTR = 'data-gemma449-midtrans-snap'
+const SCRIPT_ATTR = 'data-bageur-midtrans-snap'
 
 const SNAP_SANDBOX = 'https://app.sandbox.midtrans.com/snap/snap.js'
 const SNAP_PRODUCTION = 'https://app.midtrans.com/snap/snap.js'

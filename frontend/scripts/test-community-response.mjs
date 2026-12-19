@@ -4,9 +4,9 @@ import { normalizeCommunityResponse } from '../src/lib/community-view.mjs'
 
 test('keeps the raw paginator shape from /api/communities (data, meta, period)', () => {
   const payload = {
-    data: [{ id: 1, name: 'Komunitas A', base_district: { id: 1, name: 'Sumedang Utara' } }],
+    data: [{ id: 1, name: 'Komunitas A', base_district: { id: 1, name: 'Bandung Utara' } }],
     meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
-    period: { id: 1, name: 'GEMMA449', status: 'open' },
+    period: { id: 1, name: 'BAGEUR', status: 'open' },
   }
 
   assert.deepEqual(normalizeCommunityResponse(payload), payload)
@@ -16,11 +16,11 @@ test('keeps the period so the open badge and registration state are not lost', (
   const { period, data } = normalizeCommunityResponse({
     data: [],
     meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 },
-    period: { id: 1, name: 'GEMMA449', status: 'open' },
+    period: { id: 1, name: 'BAGEUR', status: 'open' },
   })
 
   assert.equal(period?.status, 'open')
-  assert.equal(period?.name, 'GEMMA449')
+  assert.equal(period?.name, 'BAGEUR')
   assert.deepEqual(data, [])
 })
 
@@ -31,7 +31,7 @@ test('handles an envelope-wrapped payload {success, data: paginator}', () => {
     data: {
       data: [{ id: 7, name: 'Komunitas B' }],
       meta: { current_page: 2, last_page: 3, per_page: 25, total: 61 },
-      period: { id: 1, name: 'GEMMA449', status: 'open' },
+      period: { id: 1, name: 'BAGEUR', status: 'open' },
     },
   })
 

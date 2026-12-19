@@ -63,7 +63,7 @@ test('constructs a community booking payload with community_id and period_id', (
     district_id: '3171010',
     education_level: 'UMUM',
     nik: '3171010101010001',
-    address: 'Jl. Merdeka No. 1, Sumedang',
+    address: 'Jl. Merdeka No. 1, Bandung',
     email: 'ahmad@example.com',
     community_id: 42,
     period_id: 7,
@@ -77,7 +77,7 @@ test('constructs a community booking payload with community_id and period_id', (
     district_id: 3171010,
     education_level: 'UMUM',
     nik: '3171010101010001',
-    address: 'Jl. Merdeka No. 1, Sumedang',
+    address: 'Jl. Merdeka No. 1, Bandung',
     email: 'ahmad@example.com',
     community_id: 42,
     period_id: 7,
@@ -90,7 +90,7 @@ test('omits community fields for non-community bookings', () => {
     phone_number: '081234567891',
     edition: 'reguler',
     institution_type: 'SEKOLAH',
-    school_name: 'SMA 1 Sumedang',
+    school_name: 'SMA 1 Bandung',
     district_id: '3171010',
     education_level: 'SMA',
     community_id: 42,
@@ -99,5 +99,5 @@ test('omits community fields for non-community bookings', () => {
 
   assert.equal(payload.community_id, undefined)
   assert.equal(payload.period_id, undefined)
-  assert.equal(payload.school_name, 'SMA 1 Sumedang')
+  assert.equal(payload.school_name, 'SMA 1 Bandung')
 })

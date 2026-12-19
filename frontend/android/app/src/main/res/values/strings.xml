@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">GEMMA449</string>
-    <string name="title_activity_main">GEMMA449</string>
-    <string name="package_name">id.followtheline.gemma449</string>
-    <string name="custom_url_scheme">id.followtheline.gemma449</string>
+    <string name="app_name">BAGEUR</string>
+    <string name="title_activity_main">BAGEUR</string>
+    <string name="package_name">id.followtheline.bageur</string>
+    <string name="custom_url_scheme">id.followtheline.bageur</string>
 </resources>

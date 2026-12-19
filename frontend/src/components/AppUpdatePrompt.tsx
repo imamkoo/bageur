@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { getAppVersion, type ApiAppVersion } from '../lib/api'
 import { isNewerVersion } from '../lib/app-version.mjs'
 
-const DISMISS_KEY = 'gemma449:apk-update-dismissed'
+const DISMISS_KEY = 'bageur:apk-update-dismissed'
 
 export function AppUpdatePrompt() {
   const [release, setRelease] = useState<ApiAppVersion | null>(null)

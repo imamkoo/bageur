@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'id.followtheline.gemma449',
-  appName: 'GEMMA449',
+  appId: 'id.followtheline.bageur',
+  appName: 'BAGEUR',
   webDir: 'dist',
   plugins: {
     CapacitorHttp: {

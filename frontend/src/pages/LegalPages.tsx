@@ -534,8 +534,8 @@ function getPrivacySections(platformName: string): LegalSection[] {
    EXPORT KOMPONEN HALAMAN
    ========================================================================== */
 export function TermsPage({
-  platformName = 'GEMMA449',
-  platformSubtitle = "Gerakan Menulis Al-Qur'an · Sumedang",
+  platformName = 'BAGEUR',
+  platformSubtitle = "Gerakan Menulis Al-Qur'an · Bandung",
 }: {
   platformName?: string
   platformSubtitle?: string
@@ -559,8 +559,8 @@ export function TermsPage({
 }
 
 export function PrivacyPage({
-  platformName = 'GEMMA449',
-  platformSubtitle = "Gerakan Menulis Al-Qur'an · Sumedang",
+  platformName = 'BAGEUR',
+  platformSubtitle = "Gerakan Menulis Al-Qur'an · Bandung",
 }: {
   platformName?: string
   platformSubtitle?: string

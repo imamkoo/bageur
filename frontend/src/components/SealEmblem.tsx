@@ -25,7 +25,7 @@ export function SealEmblem({
         />
       ) : null}
       <img
-        src="/assets/images/logos/logo-gemma449.png"
+        src="/assets/images/logos/logo-bageur.png"
         alt={alt}
         width={size}
         height={size}

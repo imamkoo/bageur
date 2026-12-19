@@ -31,8 +31,8 @@ const portraitSplash = {
   'drawable-port-xxxhdpi': { width: 1280, height: 1920 },
 }
 
-test('production API points to the GEMMA449 API and Capacitor HTTP is enabled', () => {
-  assert.match(apiEnv.toString(), /^VITE_API_URL=https:\/\/gemma449\.followtheline\.id\/api$/m)
+test('production API points to the BAGEUR API and Capacitor HTTP is enabled', () => {
+  assert.match(apiEnv.toString(), /^VITE_API_URL=https:\/\/bageur\.followtheline\.id\/api$/m)
   assert.match(capacitorConfig.toString(), /CapacitorHttp:\s*\{\s*enabled:\s*true/s)
 })
 

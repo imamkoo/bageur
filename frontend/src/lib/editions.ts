@@ -1,11 +1,11 @@
 // `kampung` dipertahankan di tipe ini hanya untuk menampilkan batch historis
-// (data lama/administrasi). Paket publik GEMMA449 kini Reguler dan VIP saja.
+// (data lama/administrasi). Paket publik BAGEUR kini Reguler dan VIP saja.
 export type Edition = 'kampung' | 'reguler' | 'vip'
 
 const regulerBenefits = [
   'Surat Yasin Follow the Line',
   'Amplop berisi 1 halaman Al-Qur’an yang akan ditulis (A4 hitam-putih)',
-  'Piagam Penghargaan Resmi Partisipasi GEMMA449',
+  'Piagam Penghargaan Resmi Partisipasi BAGEUR',
   'Pensil, penghapus, dan rautan',
 ]
 

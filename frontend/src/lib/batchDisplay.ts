@@ -1,6 +1,6 @@
 import type { Batch } from '../types/batch'
 
-export const GLOBAL_BATCH_LOCATION_LABEL = 'Sumedang'
+export const GLOBAL_BATCH_LOCATION_LABEL = 'Bandung'
 
 const ROMAN_NUMERALS: Array<[number, string]> = [
   [1000, 'M'],

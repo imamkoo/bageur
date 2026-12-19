@@ -1,7 +1,7 @@
 import { normalizeCommunityResponse } from './community-view.mjs'
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api').replace(/\/$/, '')
-const lastRegistrationKey = 'gemma449:last-registration'
+const lastRegistrationKey = 'bageur:last-registration'
 
 const GENERIC_REQUEST_ERROR = 'Permintaan belum dapat diproses. Silakan coba lagi.'
 const SERVER_ERROR = 'Layanan sedang mengalami kendala. Silakan coba beberapa saat lagi.'
