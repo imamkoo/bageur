@@ -4,6 +4,6 @@
     kota: bandung
     display_name: BAGEUR
     features: []
-    data_imports: []
+    data_imports: [bandung]
 
 Sampai program dijalankan, tambahkan database/data/ kota setempat di repo program.

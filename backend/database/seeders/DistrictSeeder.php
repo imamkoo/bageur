@@ -11,10 +11,45 @@ class DistrictSeeder extends Seeder
 {
     public function run(): void
     {
-        // ID Provinsi DKI Jakarta di data BPS API EMSIFA
+        // Utamakan snapshot lokal (database/data/*/districts.json) agar seed
+        // deterministik dan tidak butuh jaringan.
+        $files = glob(database_path('data/*/districts.json')) ?: [];
+
+        if ($files !== []) {
+            $total = 0;
+
+            foreach ($files as $file) {
+                $rows = json_decode((string) file_get_contents($file), true);
+
+                foreach (is_array($rows) ? $rows : [] as $row) {
+                    $code = trim((string) ($row['id'] ?? ''));
+                    $name = trim((string) ($row['name'] ?? ''));
+
+                    if ($code === '' || $name === '') {
+                        continue;
+                    }
+
+                    District::firstOrCreate(
+                        ['code' => $code], // ID BPS sebagai identifier unik (Smart Code)
+                        [
+                            'name' => ucwords(strtolower($name)),
+                            'slug' => Str::slug($name),
+                            'photo' => null,
+                        ]
+                    );
+                    $total++;
+                }
+            }
+
+            $this->command?->info("Kecamatan dari data lokal: {$total} baris.");
+
+            return;
+        }
+
+        // Fallback lama: DKI Jakarta via API EMSIFA (program tanpa data lokal).
         $provinceId = '31';
 
-        $this->command->info('Mengambil data Kota/Kabupaten di DKI Jakarta...');
+        $this->command?->info('Mengambil data Kota/Kabupaten di DKI Jakarta...');
 
         // TAMBAHKAN withoutVerifying() di sini
         $regenciesResponse = Http::withoutVerifying()->get("https://emsifa.github.io/api-wilayah-indonesia/api/regencies/{$provinceId}.json");
