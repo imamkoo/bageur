@@ -122,31 +122,36 @@ class DocrootLayoutTests(unittest.TestCase):
 
 
 class DeploymentWiringTests(unittest.TestCase):
-    """Mengunci kaitan antara uploader, workflow, dan runbook."""
+    """Mengunci kaitan antara uploader, konfigurasi CircleCI, dan runbook."""
 
-    def test_workflow_fails_fast_when_endpoint_is_not_installed(self):
+    CONFIG = SCRIPTS.parents[1] / ".circleci" / "config.yml"
+
+    def test_deploy_job_fails_fast_when_endpoint_is_not_installed(self):
         """Deploy harus berhenti sebelum build bila endpoint belum siap."""
-        workflow = (SCRIPTS.parents[1] / ".github" / "workflows" / "deploy-cpanel.yml").read_text()
+        config = self.CONFIG.read_text()
 
-        self.assertIn("Preflight deploy endpoint", workflow)
+        self.assertIn("Preflight endpoint reachability", config)
         # Endpoint yang tidak terpasang mengembalikan 404 — jangan diteruskan.
-        self.assertIn('"$get_code" = "405"', workflow)
-        self.assertIn('"$post_code" = "403"', workflow)
+        self.assertIn('"$G" != "405"', config)
+        self.assertIn('"$P" != "403"', config)
         # Preflight harus muncul sebelum langkah build yang mahal.
         self.assertLess(
-            workflow.index("Preflight deploy endpoint"),
-            workflow.index("Install Composer dependencies"),
+            config.index("Preflight endpoint reachability"),
+            config.index("Build backend arsip + upload HMAC"),
         )
 
-    def test_workflow_only_runs_when_server_is_marked_ready(self):
-        workflow = (SCRIPTS.parents[1] / ".github" / "workflows" / "deploy-cpanel.yml").read_text()
-        # `secrets` tidak sah di `jobs.<id>.if`; itu pernah mematikan seluruh workflow.
-        self.assertIn("vars.CPANEL_DEPLOY_READY == 'true'", workflow)
+    def test_deploy_job_is_gated_by_secret_preflight(self):
+        config = self.CONFIG.read_text()
+        # Tanpa secret, deploy harus berhenti sebelum menyentuh server.
+        self.assertIn("Preflight deploy secret", config)
+        self.assertIn("CPANEL_DEPLOY_SECRET", config)
+        self.assertLess(
+            config.index("Preflight deploy secret"),
+            config.index("Build backend arsip + upload HMAC"),
+        )
 
     def test_uploader_endpoint_matches_the_documented_install_path(self):
-        """URL di uploader, workflow, dan runbook harus sama persis."""
-        import re
-
+        """URL di uploader, konfigurasi CircleCI, dan runbook harus sama persis."""
         from upload_chunks import DEFAULT_ENDPOINT
 
         self.assertEqual(
@@ -154,10 +159,9 @@ class DeploymentWiringTests(unittest.TestCase):
             "https://bageur.followtheline.id/api/public/cpanel-deploy.php",
         )
 
-        workflow = (SCRIPTS.parents[1] / ".github" / "workflows" / "deploy-cpanel.yml").read_text()
-        documented = re.search(r"vars\.CPANEL_DEPLOY_ENDPOINT \|\| '([^']+)'", workflow)
-        self.assertIsNotNone(documented, "workflow harus punya default endpoint")
-        self.assertEqual(documented.group(1), DEFAULT_ENDPOINT)
+        config = self.CONFIG.read_text()
+        self.assertIn(f"CPANEL_DEPLOY_ENDPOINT: {DEFAULT_ENDPOINT}", config)
+        self.assertIn("CPANEL_PUBLIC_URL: https://bageur.followtheline.id", config)
 
         docs = (SCRIPTS.parents[1] / "backend" / "docs" / "CPANEL-DEPLOY-ARCHIVE.md").read_text()
         self.assertIn("/api/public/cpanel-deploy.php", docs)

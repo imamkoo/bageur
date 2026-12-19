@@ -1,0 +1,72 @@
+# BEGIN cPanel-generated php ini directives
+<IfModule php8_module>
+   php_value error_log "/home/permatat/logs/php.error.log"
+   php_flag log_errors On
+</IfModule>
+<IfModule lsapi_module>
+   php_value error_log "/home/permatat/logs/php.error.log"
+   php_flag log_errors On
+</IfModule>
+# END cPanel-generated php ini directives
+
+# Pilih PHP 8.4 untuk file PHP
+<IfModule mime_module>
+  AddHandler application/x-httpd-ea-php84 .php .php8 .phtml
+</IfModule>
+
+Options -MultiViews -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # --- Aset Laravel/Filament (fisik ada di api/public) ---
+    RewriteRule ^css/(.*)$           api/public/css/$1   [L]
+    RewriteRule ^js/(.*)$            api/public/js/$1    [L]
+    RewriteRule ^fonts/filament/(.*)$ api/public/fonts/filament/$1 [L]
+    RewriteRule ^storage/(.*)$       api/public/storage/$1 [L]
+
+    # --- Shim deploy/migrasi di api/public (dikecualikan dari rewrite) ---
+    # Tanpa ini `^api(/.*)?$` mengirim shim ke Laravel -> 404.
+    RewriteRule ^api/public/cpanel-deploy\.php$ - [L]
+
+    # --- Tolak berkas rahasia & helper deploy lama di dalam api/ ---
+    RewriteRule ^api/(public/)?deploy- [F,L]
+    RewriteRule ^api/(\.env(\..*)?|\.git/.*|composer\.(json|lock)|artisan)$ [F,L]
+
+    # --- Rute Laravel ---
+    RewriteRule ^api(/.*)?$      api/public/index.php [L,QSA]
+    RewriteRule ^admin(/.*)?$    api/public/index.php [L,QSA]
+    RewriteRule ^livewire(/.*)?$ api/public/index.php [L,QSA]
+    RewriteRule ^livewire-[a-zA-Z0-9]+(/.*)?$ api/public/index.php [L,QSA]
+    RewriteRule ^up$             api/public/index.php [L,QSA]
+
+    # --- Berkas/folder yang benar-benar ada dilayani langsung ---
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # --- Aset SPA yang tidak ada tetap 404 ---
+    RewriteCond %{REQUEST_URI} \.[a-zA-Z0-9]{1,8}$
+    RewriteRule ^ - [L,R=404]
+
+    # --- Fallback SPA ---
+    RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set X-Frame-Options "DENY"
+
+    <FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+    </FilesMatch>
+</IfModule>
+
+# php -- BEGIN cPanel-generated handler, do not edit
+# Set the “ea-php84” package as the default “PHP” programming language.
+<IfModule mime_module>
+  AddHandler application/x-httpd-ea-php84 .php .php8 .phtml
+</IfModule>
+# php -- END cPanel-generated handler, do not edit
