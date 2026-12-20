@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const projectRoot = resolve(__dirname, '..')
-const source = resolve(__dirname, 'assets/bageur-badge.svg')
+const badgeSource = resolve(__dirname, 'assets/bageur-badge.svg')
+const sealSource = resolve(__dirname, 'assets/bageur-seal.svg')
 const iconsDir = resolve(projectRoot, 'public/icons')
 const publicDir = resolve(projectRoot, 'public')
 const logosDir = resolve(publicDir, 'assets/images/logos')
@@ -20,7 +21,8 @@ const logosDir = resolve(publicDir, 'assets/images/logos')
 const background = '#FFF8EF'
 const pngOptions = { compressionLevel: 9, palette: true, quality: 92, effort: 10 }
 
-async function badge(size, ratio, { opaque = true } = {}) {
+async function badge(size, ratio, { opaque = true, mark = 'badge' } = {}) {
+  const source = mark === 'seal' ? sealSource : badgeSource
   const inner = Math.round(size * ratio)
   const rendered = await sharp(source, { density: 300 })
     .resize(inner, inner, { fit: 'contain' })
@@ -61,7 +63,11 @@ async function main() {
 
   // iOS tidak mendukung transparansi pada apple-touch-icon.
   await writeIcon(180, 0.9, resolve(publicDir, 'apple-touch-icon.png'))
-  await writeIcon(32, 0.98, resolve(publicDir, 'favicon-32.png'))
+
+  // Favicon tab: seal (tanpa wordmark) dengan latar transparan agar bentuk
+  // lingkarannya terlihat, bukan kotak krem.
+  await writeIcon(32, 1, resolve(publicDir, 'favicon-32.png'), { opaque: false, mark: 'seal' })
+  await writeIcon(192, 1, resolve(publicDir, 'favicon-192.png'), { opaque: false, mark: 'seal' })
 
   // Logo yang dipakai di UI (navbar/hero/kartu). Transparan agar bisa
   // ditempel di latar krem maupun gelap; pemakaian membungkusnya rounded-full.

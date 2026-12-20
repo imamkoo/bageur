@@ -14,6 +14,7 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: [
         'favicon-32.png',
+        'favicon-192.png',
         'apple-touch-icon.png',
         'icons/icon-192.png',
         'icons/icon-512.png',

@@ -201,7 +201,7 @@ export function HomeHero({ districtCount }: HomeHeroProps) {
             className="mt-7 grid max-w-[770px] gap-6 border-t border-white/10 pt-6 sm:grid-cols-[1fr_auto] sm:items-end"
           >
             <p className="max-w-[52ch] text-base font-medium leading-7 text-white/75 sm:text-lg sm:leading-8">
-              Amankan kuota partisipasi Anda, lengkapi paket menulis untuk Hari Jadi Kota Bandung, dan pantau status partisipasi Anda secara langsung.
+              Amankan kuota partisipasi Anda, lengkapi paket menulis untuk Kota Bandung, dan pantau status partisipasi Anda secara langsung.
             </p>
             <Magnetic>
               <Link
