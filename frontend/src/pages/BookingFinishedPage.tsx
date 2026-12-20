@@ -220,7 +220,7 @@ export function BookingFinishedPage() {
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link
               to={paymentIdentity ? `/booking/details?code=${encodeURIComponent(paymentIdentity)}` : '/booking/details'}
-              className={`rounded-full px-7 py-4 text-base font-black !text-white transition duration-300 hover:!text-white ${primaryActionClass}`}
+              className={`rounded-full px-7 py-4 text-center text-base font-black !text-white transition duration-300 hover:!text-white ${primaryActionClass}`}
             >
               Lacak Kode
             </Link>

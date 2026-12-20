@@ -409,3 +409,17 @@ it('matches a Midtrans notification to a rotated Midtrans order id', function ()
 
     expect($registration->fresh()->payment_status)->toBe('success');
 });
+
+it('returns a clear configuration error when Midtrans keys are missing', function () {
+    $registration = makeMidtransPendingRegistration();
+
+    config()->set('midtrans.server_key', '');
+    config()->set('midtrans.client_key', '');
+
+    $this->postJson('/api/midtrans/snap-token', [
+        'registration_code' => $registration->registration_code,
+    ])
+        ->assertStatus(503)
+        ->assertJsonPath('success', false)
+        ->assertJsonPath('message', 'Konfigurasi pembayaran (Midtrans) belum lengkap. Hubungi panitia.');
+});

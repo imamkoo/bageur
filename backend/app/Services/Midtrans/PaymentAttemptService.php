@@ -3,6 +3,7 @@
 namespace App\Services\Midtrans;
 
 use App\Contracts\CreatesSnapPaymentToken;
+use App\Exceptions\MidtransConfigurationException;
 use App\Exceptions\PaymentAttemptBlockedException;
 use App\Exceptions\SnapOrderAlreadyTakenException;
 use App\Models\Registration;
@@ -111,6 +112,10 @@ final class PaymentAttemptService
             $token = $this->snapTokenService->createTokenForRegistration($registration);
         } catch (SnapOrderAlreadyTakenException $exception) {
             return $this->replaceOrder($registration, $orderId, $exception);
+        } catch (MidtransConfigurationException $exception) {
+            report($exception);
+
+            throw new PaymentAttemptBlockedException($exception->getMessage(), 503, $exception);
         } catch (Throwable $exception) {
             report($exception);
 

@@ -16,6 +16,7 @@ final class SnapTokenService implements CreatesSnapPaymentToken
     public function createTokenForRegistration(Registration $registration): string
     {
         MidtransConfigurator::apply();
+        MidtransConfigurator::assertConfigured();
 
         $payload = $this->buildSnapPayload($registration);
         $url = Config::getSnapBaseUrl().'/transactions';
