@@ -30,8 +30,8 @@ class AppDownloadController extends Controller
             return redirect()->away($signedUrl);
         }
 
-        // Fallback: URL langsung dari release GitHub (butuh login untuk repo
-        // privat) atau URL APK yang dikonfigurasi lewat ANDROID_APP_APK_URL.
+        // Fallback: URL langsung dari release GitHub (repo publik) atau URL
+        // APK yang dikonfigurasi lewat ANDROID_APP_APK_URL.
         return redirect()->away($release['fallback_apk_url']);
     }
 

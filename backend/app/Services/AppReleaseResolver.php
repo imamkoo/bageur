@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -61,24 +62,22 @@ class AppReleaseResolver
      */
     private function fromGitHub(): ?array
     {
-        $token = trim((string) config('android-app.github_token'));
         $repo = trim((string) config('android-app.github_repo'));
 
-        if ($token === '' || $repo === '') {
+        if ($repo === '') {
             return null;
         }
 
-        try {
-            $response = Http::withToken($token)
-                ->accept('application/vnd.github+json')
-                ->withHeaders(['X-GitHub-Api-Version' => '2022-11-28'])
-                ->timeout(5)
-                ->get("https://api.github.com/repos/{$repo}/releases/latest");
-        } catch (Throwable) {
-            return null;
+        $token = trim((string) config('android-app.github_token'));
+        $response = $this->githubRequest($repo, $token);
+
+        // Repo publik tetap bisa dibaca tanpa token (mis. token belum di-set
+        // atau kedaluwarsa) selama rate limit GitHub mencukupi.
+        if (($response === null || ! $response->successful()) && $token !== '') {
+            $response = $this->githubRequest($repo, '');
         }
 
-        if (! $response->successful()) {
+        if ($response === null || ! $response->successful()) {
             return null;
         }
 
@@ -99,6 +98,23 @@ class AppReleaseResolver
             'asset_api_url' => $asset['api_url'],
             'fallback_apk_url' => $asset['browser_url'],
         ];
+    }
+
+    private function githubRequest(string $repo, string $token): ?Response
+    {
+        $request = Http::accept('application/vnd.github+json')
+            ->withHeaders(['X-GitHub-Api-Version' => '2022-11-28'])
+            ->timeout(5);
+
+        if ($token !== '') {
+            $request = $request->withToken($token);
+        }
+
+        try {
+            return $request->get("https://api.github.com/repos/{$repo}/releases/latest");
+        } catch (Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -150,7 +166,7 @@ class AppReleaseResolver
 
             $candidate = ['browser_url' => $browserUrl, 'api_url' => $apiUrl];
 
-            if ($name === "JEJAKA500-{$version}.apk") {
+            if ($name === "BAGEUR-{$version}.apk") {
                 return $candidate;
             }
 
