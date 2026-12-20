@@ -140,7 +140,7 @@ export function HomePage() {
                     <div className="relative flex h-full min-h-[320px] flex-col justify-between overflow-hidden rounded-[28px] border border-dashed border-black/15 bg-white/40 p-6 backdrop-blur-xl">
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(20,71,26,0.07)_1px,transparent_0)] [background-size:20px_20px] opacity-40"
+                        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(28,25,23,0.07)_1px,transparent_0)] [background-size:20px_20px] opacity-40"
                       />
                       <div className="relative flex items-start justify-between gap-4">
                         <p className="text-sm font-black uppercase tracking-[0.16em] text-gold-deep">

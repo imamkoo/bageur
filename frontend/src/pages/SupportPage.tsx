@@ -19,7 +19,7 @@ const SUPPORT_EMAIL = 'support@followtheline.id'
 const inputClass =
   'mt-1.5 w-full rounded-2xl border border-black/[0.1] bg-white px-4 py-3 text-sm font-medium text-ink shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)] transition placeholder:text-ink/35 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15'
 const labelClass = 'text-xs font-black uppercase tracking-[0.14em] text-ink/60'
-const errorClass = 'mt-1.5 text-xs font-semibold text-brand'
+const errorClass = 'mt-1.5 text-xs font-semibold text-[#b91c1c]'
 
 export function SupportPage() {
   const [values, setValues] = useState<SupportFormValues>(initialSupportFormValues)
@@ -214,7 +214,7 @@ export function SupportPage() {
                     aria-invalid={Boolean(errors.registration_code)}
                     aria-describedby={errors.registration_code ? 'support-registration-code-error' : undefined}
                     className={inputClass}
-                    placeholder="Contoh: G449-3171-..."
+                    placeholder="Contoh: BAGEUR-3273-..."
                   />
                   {errors.registration_code ? (
                     <p id="support-registration-code-error" className={errorClass}>

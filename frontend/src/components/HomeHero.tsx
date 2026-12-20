@@ -145,7 +145,7 @@ export function HomeHero({ districtCount }: HomeHeroProps) {
 
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(115%_90%_at_18%_55%,rgba(20,71,26,0.9)_0%,rgba(20,71,26,0.55)_42%,rgba(20,71,26,0.08)_68%,transparent_82%)]"
+          className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(115%_90%_at_18%_55%,rgba(28,25,23,0.9)_0%,rgba(28,25,23,0.55)_42%,rgba(28,25,23,0.08)_68%,transparent_82%)]"
         />
 
         <m.div
@@ -201,7 +201,7 @@ export function HomeHero({ districtCount }: HomeHeroProps) {
             className="mt-7 grid max-w-[770px] gap-6 border-t border-white/10 pt-6 sm:grid-cols-[1fr_auto] sm:items-end"
           >
             <p className="max-w-[52ch] text-base font-medium leading-7 text-white/75 sm:text-lg sm:leading-8">
-              Amankan kuota partisipasi Anda, lengkapi paket menulis untuk Hari Jadi Kab. Bandung ke-449, dan pantau status partisipasi Anda secara langsung.
+              Amankan kuota partisipasi Anda, lengkapi paket menulis untuk Hari Jadi Kota Bandung, dan pantau status partisipasi Anda secara langsung.
             </p>
             <Magnetic>
               <Link

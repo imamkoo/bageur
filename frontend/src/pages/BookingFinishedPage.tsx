@@ -125,25 +125,25 @@ export function BookingFinishedPage() {
   const primaryActionClass = registration?.status === 'success'
     ? 'bg-emerald-600 shadow-[0_18px_48px_rgba(5,150,105,0.18)] hover:bg-emerald-700'
     : registration?.status === 'failed'
-      ? 'bg-[#ea580c] shadow-[0_18px_48px_rgba(30,41,59,0.16)] hover:bg-black'
-      : 'bg-[#f59e0b] shadow-[0_18px_48px_rgba(194,65,12,0.2)] hover:bg-[#9a3412]'
+      ? 'bg-[#c2410c] shadow-[0_18px_48px_rgba(41,37,36,0.16)] hover:bg-black'
+      : 'bg-[#c2410c] shadow-[0_18px_48px_rgba(194,65,12,0.2)] hover:bg-[#9a3412]'
 
   return (
     <>
       <AppNavbar />
-      <main className="min-h-[calc(100vh-73px)] bg-[#f8fafc] px-5 py-8">
-        <section className="mx-auto grid w-full max-w-[1040px] gap-6 rounded-[36px] border border-black/6 bg-white/96 p-6 shadow-[0_24px_80px_rgba(30,41,59,0.07)] sm:p-8 lg:p-10">
+      <main className="min-h-[calc(100vh-73px)] bg-[#fdfaf5] px-5 py-8">
+        <section className="mx-auto grid w-full max-w-[1040px] gap-6 rounded-[36px] border border-black/6 bg-white/96 p-6 shadow-[0_24px_80px_rgba(41,37,36,0.07)] sm:p-8 lg:p-10">
           <div
-            className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl font-black text-white ${registration ? statusUi?.iconClass : 'bg-[#f59e0b]'}`}
+            className={`flex h-14 w-14 items-center justify-center rounded-full text-2xl font-black text-white ${registration ? statusUi?.iconClass : 'bg-[#c2410c]'}`}
           >
             ✓
           </div>
           <div>
-            <p className="text-sm font-black uppercase tracking-[0.16em] text-[#f59e0b]">Pendaftaran tersimpan</p>
-            <h1 className="mt-4 max-w-[760px] text-[40px] font-black leading-[0.95] tracking-[-0.06em] text-[#1e293b] sm:text-[64px]">
+            <p className="text-sm font-black uppercase tracking-[0.16em] text-[#92400e]">Pendaftaran tersimpan</p>
+            <h1 className="mt-4 max-w-[760px] text-[40px] font-black leading-[0.95] tracking-[-0.06em] text-[#292524] sm:text-[64px]">
               Kode pendaftaran sudah dibuat.
             </h1>
-            <p className="mt-5 max-w-[640px] text-base font-medium leading-7 text-[#1e293b]/70 sm:text-lg sm:leading-8">
+            <p className="mt-5 max-w-[640px] text-base font-medium leading-7 text-[#292524]/70 sm:text-lg sm:leading-8">
               Simpan kode pendaftaran Anda dengan aman. Kode ini digunakan untuk memeriksa status pembayaran kapan saja melalui halaman lacak status.
             </p>
           </div>
@@ -153,8 +153,8 @@ export function BookingFinishedPage() {
               <div className="rounded-[30px] border border-black/6 bg-[#ffffff] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] sm:p-6">
                 <div className="flex flex-col gap-3 border-b border-black/8 pb-5 sm:flex-row sm:items-end sm:justify-between">
                   <div>
-                    <p className="text-xs font-black uppercase tracking-[0.16em] text-[#1e293b]/70">Kode Pendaftaran</p>
-                    <p className="mt-3 break-words text-2xl font-black leading-8 tracking-[-0.03em] text-[#1e293b]">
+                    <p className="text-xs font-black uppercase tracking-[0.16em] text-[#292524]/70">Kode Pendaftaran</p>
+                    <p className="mt-3 break-words text-2xl font-black leading-8 tracking-[-0.03em] text-[#292524]">
                       {display.code ?? display.paymentReference ?? 'Menunggu kode pendaftaran'}
                     </p>
                   </div>
@@ -173,8 +173,8 @@ export function BookingFinishedPage() {
                 </div>
                 {registration.address ? (
                   <div className="mt-5 rounded-[22px] border border-[#f59e0b]/14 bg-[#fff7ed] p-4">
-                    <p className="text-xs font-black uppercase tracking-[0.16em] text-[#f59e0b]">Cek Alamat Pengiriman</p>
-                    <p className="mt-2 text-sm font-semibold leading-6 text-[#1e293b]/72">
+                    <p className="text-xs font-black uppercase tracking-[0.16em] text-[#92400e]">Cek Alamat Pengiriman</p>
+                    <p className="mt-2 text-sm font-semibold leading-6 text-[#292524]/72">
                       Pastikan alamat di atas sudah benar dan lengkap untuk pengiriman. Bila ada kekeliruan, segera hubungi layanan bantuan sambil menyertakan kode pendaftaran ini.
                     </p>
                   </div>
@@ -211,9 +211,9 @@ export function BookingFinishedPage() {
               </div>
             </div>
           ) : (
-            <div className="rounded-[28px] border border-[#f59e0b]/10 bg-[#fff7ed] p-6 text-[#1e293b]">
+            <div className="rounded-[28px] border border-[#f59e0b]/10 bg-[#fff7ed] p-6 text-[#292524]">
               <p className="font-black">Belum ada data pendaftaran di perangkat ini.</p>
-              <p className="mt-2 text-sm font-medium text-[#1e293b]/70">Silakan daftar terlebih dahulu untuk melihat bukti dan kode pendaftaran Anda.</p>
+              <p className="mt-2 text-sm font-medium text-[#292524]/70">Silakan daftar terlebih dahulu untuk melihat bukti dan kode pendaftaran Anda.</p>
             </div>
           )}
 
@@ -226,7 +226,7 @@ export function BookingFinishedPage() {
             </Link>
             <Link
               to="/"
-              className="rounded-full border border-black/10 bg-white px-6 py-4 text-center font-black text-[#1e293b] shadow-[0_16px_42px_rgba(30,41,59,0.06)] transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
+              className="rounded-full border border-black/10 bg-white px-6 py-4 text-center font-black text-[#292524] shadow-[0_16px_42px_rgba(41,37,36,0.06)] transition hover:border-[#f59e0b] hover:text-[#92400e]"
             >
               Kembali ke Beranda
             </Link>
@@ -244,9 +244,9 @@ type InfoProps = {
 
 function Info({ label, value }: InfoProps) {
   return (
-    <div className="rounded-[20px] border border-black/6 bg-white/92 p-4 shadow-[0_10px_24px_rgba(30,41,59,0.04)]">
-      <p className="text-xs font-black uppercase tracking-[0.12em] text-[#1e293b]/70">{label}</p>
-      <p className="mt-2 break-words font-black text-[#1e293b]">{value}</p>
+    <div className="rounded-[20px] border border-black/6 bg-white/92 p-4 shadow-[0_10px_24px_rgba(41,37,36,0.04)]">
+      <p className="text-xs font-black uppercase tracking-[0.12em] text-[#292524]/70">{label}</p>
+      <p className="mt-2 break-words font-black text-[#292524]">{value}</p>
     </div>
   )
 }

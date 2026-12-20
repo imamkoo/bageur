@@ -97,9 +97,9 @@ export function SearchableSchoolSelect({
   const shownRegular = filteredRegular.length
 
   return (
-    <div ref={rootRef} className="relative flex flex-col gap-2 font-bold text-[#1e293b]">
+    <div ref={rootRef} className="relative flex flex-col gap-2 font-bold text-[#292524]">
       <span id={`${id}-label`}>{label}</span>
-      <p className="-mt-1 text-xs font-semibold leading-5 text-[#1e293b]/70">{helperText}</p>
+      <p className="-mt-1 text-xs font-semibold leading-5 text-[#292524]/70">{helperText}</p>
 
       <button
         type="button"
@@ -114,9 +114,9 @@ export function SearchableSchoolSelect({
             setIsOpen((open) => !open)
           }
         }}
-        className="flex min-h-[52px] w-full items-center rounded-full border border-black/15 bg-white px-5 py-3 text-left font-semibold outline-none transition focus:border-[#f59e0b] focus:ring-4 focus:ring-[#f59e0b]/10 disabled:cursor-not-allowed disabled:bg-black/[0.04] disabled:text-[#1e293b]/70 aria-[invalid=true]:border-[#f59e0b]"
+        className="flex min-h-[52px] w-full items-center rounded-full border border-black/15 bg-white px-5 py-3 text-left font-semibold outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 disabled:cursor-not-allowed disabled:bg-black/[0.04] disabled:text-[#292524]/70 aria-[invalid=true]:border-[#dc2626]"
       >
-        <span className={selectedLabel ? 'text-[#1e293b]' : 'text-[#1e293b]/70'}>{selectedLabel || placeholder}</span>
+        <span className={selectedLabel ? 'text-[#292524]' : 'text-[#292524]/70'}>{selectedLabel || placeholder}</span>
       </button>
 
       {isOpen && !disabled ? (
@@ -143,10 +143,10 @@ export function SearchableSchoolSelect({
                   setIsOpen(false)
                 }
               }}
-              className="w-full rounded-full border border-black/12 px-4 py-3 text-sm font-semibold outline-none focus:border-[#f59e0b] focus:ring-2 focus:ring-[#f59e0b]/15"
+              className="w-full rounded-full border border-black/12 px-4 py-3 text-sm font-semibold outline-none focus:border-[#c2410c] focus:ring-2 focus:ring-[#f59e0b]/15"
             />
             {totalRegular > 0 ? (
-              <p className="mt-2 px-1 text-xs font-semibold text-[#1e293b]/70">
+              <p className="mt-2 px-1 text-xs font-semibold text-[#292524]/70">
                 {remote
                   ? `Menampilkan ${shownRegular} hasil${searchQuery.trim() ? ` untuk “${searchQuery.trim()}”` : ''}`
                   : `Menampilkan ${shownRegular} dari ${totalRegular} ${entityLabel}${searchQuery.trim() ? ` untuk “${searchQuery.trim()}”` : ''}`}
@@ -156,7 +156,7 @@ export function SearchableSchoolSelect({
 
           <ul className="max-h-[min(280px,40vh)] overflow-y-auto overscroll-contain py-1">
             {filteredRegular.length === 0 ? (
-              <li className="px-4 py-3 text-sm font-semibold text-[#1e293b]/70">
+              <li className="px-4 py-3 text-sm font-semibold text-[#292524]/70">
                 {emptyText ??
                   (totalRegular === 0
                     ? `Belum ada entri ${entityLabel} untuk disaring. Pilih Lainnya di bawah jika nama tidak tercantum.`
@@ -170,7 +170,7 @@ export function SearchableSchoolSelect({
                     role="option"
                     aria-selected={value === option.value}
                     onClick={() => choose(option.value)}
-                    className={`flex w-full px-4 py-3 text-left text-sm font-semibold transition hover:bg-[#fff7ed] ${value === option.value ? 'bg-[#fff7ed] text-[#f59e0b]' : 'text-[#1e293b]'}`}
+                    className={`flex w-full px-4 py-3 text-left text-sm font-semibold transition hover:bg-[#fff7ed] ${value === option.value ? 'bg-[#fff7ed] text-[#92400e]' : 'text-[#292524]'}`}
                   >
                     {option.label}
                   </button>
@@ -180,13 +180,13 @@ export function SearchableSchoolSelect({
           </ul>
 
           {showCustomPinned && customOption ? (
-            <div className="border-t border-black/10 bg-[#f8fafc] p-2">
+            <div className="border-t border-black/10 bg-[#fdfaf5] p-2">
               <button
                 type="button"
                 role="option"
                 aria-selected={value === customOption.value}
                 onClick={() => choose(customOption.value)}
-                className={`w-full rounded-2xl px-4 py-3 text-left text-sm font-black transition hover:bg-white ${value === customOption.value ? 'bg-white text-[#f59e0b] ring-2 ring-[#f59e0b]/25' : 'text-[#1e293b]'}`}
+                className={`w-full rounded-2xl px-4 py-3 text-left text-sm font-black transition hover:bg-white ${value === customOption.value ? 'bg-white text-[#92400e] ring-2 ring-[#f59e0b]/25' : 'text-[#292524]'}`}
               >
                 {customOption.label}
               </button>
@@ -195,7 +195,7 @@ export function SearchableSchoolSelect({
         </div>
       ) : null}
 
-      {error ? <span className="text-sm font-bold text-[#f59e0b]">{error}</span> : null}
+      {error ? <span className="text-sm font-bold text-[#b91c1c]">{error}</span> : null}
     </div>
   )
 }

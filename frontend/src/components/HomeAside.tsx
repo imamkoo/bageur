@@ -23,7 +23,7 @@ export function HomeAside() {
             loading="lazy"
             decoding="async"
           />
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,_rgba(194,65,12,0.05)_0%,_rgba(30,41,59,0.88)_100%)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,_rgba(194,65,12,0.05)_0%,_rgba(41,37,36,0.88)_100%)]" />
           <div
             aria-hidden="true"
             className="absolute inset-0 bg-[radial-gradient(circle_at_82%_18%,rgba(234,179,8,0.24),transparent_46%)]"

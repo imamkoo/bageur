@@ -33,10 +33,10 @@ export function MidtransPayButton({
 
   const baseClass =
     variant === 'primary'
-      ? 'rounded-full bg-[#f59e0b] px-5 py-4 text-center font-black !text-white shadow-[0_14px_32px_rgba(194,65,12,0.24)] transition hover:bg-[#9a3412] hover:!text-white active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60'
+      ? 'rounded-full bg-[#c2410c] px-5 py-4 text-center font-black !text-white shadow-[0_14px_32px_rgba(194,65,12,0.24)] transition hover:bg-[#9a3412] hover:!text-white active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60'
       : 'rounded-full border border-white/18 bg-white/14 px-5 py-4 text-center font-black !text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.12)] transition hover:bg-white/22 hover:!text-white active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60'
 
-  const errorClass = variant === 'primary' ? 'text-[#1e293b]/80' : 'text-white/80'
+  const errorClass = variant === 'primary' ? 'text-[#292524]/80' : 'text-white/80'
 
   async function handlePay() {
     setError('')

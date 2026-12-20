@@ -131,7 +131,7 @@ export function PwaUpdatePrompt() {
     >
       <div
         aria-busy={isUpdating}
-        className="pointer-events-auto relative w-full max-w-md overflow-hidden rounded-2xl border border-black/10 bg-[#ea580c] px-4 py-3 text-white shadow-[0_20px_60px_rgba(0,0,0,0.25)] sm:max-w-lg"
+        className="pointer-events-auto relative w-full max-w-md overflow-hidden rounded-2xl border border-black/10 bg-[#c2410c] px-4 py-3 text-white shadow-[0_20px_60px_rgba(0,0,0,0.25)] sm:max-w-lg"
       >
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
           <div className="flex min-w-0 items-start gap-3">
@@ -170,7 +170,7 @@ export function PwaUpdatePrompt() {
                 disabled={isUpdating}
                 aria-busy={isUpdating}
                 onClick={handlePrimaryAction}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#f59e0b] px-3 py-1.5 text-xs font-black text-white transition hover:bg-[#9a3412] disabled:cursor-wait disabled:opacity-70"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#c2410c] px-3 py-1.5 text-xs font-black text-white transition hover:bg-[#9a3412] disabled:cursor-wait disabled:opacity-70"
               >
                 {isUpdating ? <Spinner /> : null}
                 {isUpdating

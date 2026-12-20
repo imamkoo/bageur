@@ -668,7 +668,7 @@ export function BookingPage() {
   return (
     <>
       <AppNavbar />
-      <main className="min-h-[calc(100vh-73px)] bg-[#f8fafc] px-5 py-6">
+      <main className="min-h-[calc(100vh-73px)] bg-[#fdfaf5] px-5 py-6">
         <section className="mx-auto w-full max-w-[920px]">
           <header className="relative overflow-hidden rounded-[32px] bg-primary p-5 text-white shadow-[0_30px_80px_-52px_rgba(0,0,0,0.8)] sm:p-7 lg:p-8">
             <div
@@ -701,7 +701,7 @@ export function BookingPage() {
           </header>
 
           {error ? (
-            <p className="mt-6 rounded-2xl bg-[#fff7ed] px-5 py-4 text-sm font-bold text-[#f59e0b]">
+            <p className="mt-6 rounded-2xl bg-[#fff7ed] px-5 py-4 text-sm font-bold text-[#92400e]">
               Data pendaftaran belum dapat dimuat. {error}
             </p>
           ) : null}
@@ -709,7 +709,7 @@ export function BookingPage() {
           {!campaignGate.canRegister ? (
             <p
               role="status"
-              className="mt-6 rounded-2xl border border-[#f59e0b]/20 bg-[#fff7ed] px-5 py-4 text-sm font-bold leading-6 text-[#f59e0b]"
+              className="mt-6 rounded-2xl border border-[#f59e0b]/20 bg-[#fff7ed] px-5 py-4 text-sm font-bold leading-6 text-[#92400e]"
             >
               {campaignGate.notice ?? 'Pendaftaran telah ditutup. Silakan kembali saat pendaftaran dibuka.'}
             </p>
@@ -723,7 +723,7 @@ export function BookingPage() {
                   onChangeEdition={() => setIsEditionModalOpen(true)}
                 />
               ) : (
-                <div className="grid gap-4 rounded-[26px] bg-[#ea580c] p-5 text-white sm:grid-cols-[1fr_auto] sm:items-center">
+                <div className="grid gap-4 rounded-[26px] bg-[#c2410c] p-5 text-white sm:grid-cols-[1fr_auto] sm:items-center">
                   <div>
                     <p className="text-sm font-black uppercase tracking-[0.16em] text-white/75">Jalur Pilihan</p>
                     <h2 className="mt-2 text-[28px] font-black leading-[0.95] tracking-[-0.05em]">{selectedEdition.title}</h2>
@@ -732,7 +732,7 @@ export function BookingPage() {
                   </div>
                   <div className="flex flex-col gap-3 sm:items-end">
                     <p className="text-[28px] font-black tracking-[-0.05em]">{formatRupiah(basePrice)}</p>
-                    <button type="button" onClick={() => setIsEditionModalOpen(true)} className="rounded-full bg-white px-5 py-3 text-sm font-black text-[#f59e0b] transition hover:bg-[#fff7ed]">
+                    <button type="button" onClick={() => setIsEditionModalOpen(true)} className="rounded-full bg-white px-5 py-3 text-sm font-black text-[#92400e] transition hover:bg-[#fff7ed]">
                       Ubah Kategori
                     </button>
                   </div>
@@ -740,8 +740,8 @@ export function BookingPage() {
               )}
 
               <div className="mt-7">
-                <p className="text-sm font-black uppercase tracking-[0.16em] text-[#f59e0b]">Data Profil</p>
-                <h3 className="mt-3 text-[30px] font-black leading-[36px] tracking-[-0.05em] text-[#1e293b] sm:text-[40px] sm:leading-[46px]">
+                <p className="text-sm font-black uppercase tracking-[0.16em] text-[#92400e]">Data Profil</p>
+                <h3 className="mt-3 text-[30px] font-black leading-[36px] tracking-[-0.05em] text-[#292524] sm:text-[40px] sm:leading-[46px]">
                   Lengkapi identitas peserta.
                 </h3>
               </div>
@@ -767,8 +767,8 @@ export function BookingPage() {
                       customOptionValue={customSchoolValue}
                       onChange={(next) => updateValue('school_name', next)}
                     />
-                    {schoolLoadError ? <p className="rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold leading-6 text-[#f59e0b]">{schoolLoadError}</p> : null}
-                    {schoolCatalogHint ? <p className="rounded-2xl bg-[#f8fafc] p-4 text-sm font-semibold leading-6 text-[#1e293b]/70">{schoolCatalogHint}</p> : null}
+                    {schoolLoadError ? <p className="rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold leading-6 text-[#92400e]">{schoolLoadError}</p> : null}
+                    {schoolCatalogHint ? <p className="rounded-2xl bg-[#fdfaf5] p-4 text-sm font-semibold leading-6 text-[#292524]/70">{schoolCatalogHint}</p> : null}
                     {values.school_name === customSchoolValue ? (
                       <div className="flex flex-col gap-3">
                         <Field label="Nama Instansi Spesifik" name="custom_school_name" value={values.custom_school_name} error={errors.custom_school_name} placeholder="Tuliskan nama instansi atau sekolah Anda" onChange={updateValue} />
@@ -776,15 +776,15 @@ export function BookingPage() {
                           <div className="rounded-[20px] border border-[#f59e0b]/25 bg-[#fff7ed]/70 p-4">
                             <div className="flex items-start justify-between gap-3">
                               <div>
-                                <p className="text-xs font-black uppercase tracking-[0.18em] text-[#f59e0b]">Saran Penulisan</p>
-                                <p className="mt-1 text-sm font-semibold leading-6 text-[#1e293b]">
+                                <p className="text-xs font-black uppercase tracking-[0.18em] text-[#92400e]">Saran Penulisan</p>
+                                <p className="mt-1 text-sm font-semibold leading-6 text-[#292524]">
                                   Apakah maksud Anda salah satu sekolah berikut? Pilih agar peserta dari sekolah yang sama otomatis tergabung dalam satu gelombang.
                                 </p>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => setDidYouMeanDismissed(true)}
-                                className="shrink-0 rounded-full border border-black/10 px-3 py-2 text-[11px] font-black uppercase tracking-[0.14em] text-[#1e293b]/70 transition hover:border-[#f59e0b] hover:text-[#f59e0b]"
+                                className="shrink-0 rounded-full border border-black/10 px-3 py-2 text-[11px] font-black uppercase tracking-[0.14em] text-[#292524]/70 transition hover:border-[#f59e0b] hover:text-[#92400e]"
                               >
                                 Nama Saya Benar
                               </button>
@@ -795,7 +795,7 @@ export function BookingPage() {
                                   key={`${match.value}-${match.score ?? ''}`}
                                   type="button"
                                   onClick={() => adoptSchoolSuggestion(match.value)}
-                                  className="rounded-full border border-[#f59e0b]/40 bg-white px-4 py-2 text-sm font-bold text-[#f59e0b] transition hover:bg-[#f59e0b] hover:text-white"
+                                  className="rounded-full border border-[#f59e0b]/40 bg-white px-4 py-2 text-sm font-bold text-[#92400e] transition hover:bg-[#c2410c] hover:text-white"
                                 >
                                   {match.label}
                                 </button>
@@ -832,7 +832,7 @@ export function BookingPage() {
                       onChange={updateMosqueSelection}
                     />
                     {mosqueLoadError ? (
-                      <p className="rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold leading-6 text-[#f59e0b]">
+                      <p className="rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold leading-6 text-[#92400e]">
                         {mosqueLoadError}
                       </p>
                     ) : null}
@@ -882,11 +882,11 @@ export function BookingPage() {
                   <div className="mt-2 rounded-[26px] border border-[#f59e0b]/30 bg-[#fff7ed]/60 p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs font-black uppercase tracking-[0.16em] text-[#f59e0b]">Data Identitas Pribadi</p>
-                        <h4 className="mt-2 text-[22px] font-black leading-tight tracking-[-0.04em] text-[#1e293b] sm:text-[26px]">
+                        <p className="text-xs font-black uppercase tracking-[0.16em] text-[#92400e]">Data Identitas Pribadi</p>
+                        <h4 className="mt-2 text-[22px] font-black leading-tight tracking-[-0.04em] text-[#292524] sm:text-[26px]">
                           Verifikasi identitas peserta non-sekolah.
                         </h4>
-                        <p className="mt-2 text-sm font-semibold leading-6 text-[#1e293b]/70">
+                        <p className="mt-2 text-sm font-semibold leading-6 text-[#292524]/70">
                           Data ini diperlukan karena Anda mendaftar sebagai {institutionPersonalDocsLabel(values.institution_type)}, sehingga verifikasi tidak melalui institusi sekolah formal.
                         </p>
                       </div>
@@ -917,25 +917,25 @@ export function BookingPage() {
                     </div>
 
                     <div className="mt-5 rounded-[22px] border border-[#f59e0b]/20 bg-white p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.7)]">
-                      <p className="text-xs font-black uppercase tracking-[0.16em] text-[#f59e0b]">Periksa Alamat Pengiriman</p>
-                      <p className="mt-2 text-sm font-semibold leading-6 text-[#1e293b]/70">
+                      <p className="text-xs font-black uppercase tracking-[0.16em] text-[#92400e]">Periksa Alamat Pengiriman</p>
+                      <p className="mt-2 text-sm font-semibold leading-6 text-[#292524]/70">
                         Alamat ini akan dipakai untuk pengiriman. Periksa kembali nama jalan, RT/RW, kelurahan, kecamatan, kota, dan kode pos sebelum melanjutkan.
                       </p>
 
                       <div className="mt-4 rounded-[18px] bg-[#ffffff] p-4">
-                        <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#1e293b]/70">Alamat yang akan disimpan</p>
-                        <p className={`mt-2 text-sm font-semibold leading-6 ${trimmedAddress ? 'text-[#1e293b]' : 'text-[#1e293b]/70'}`}>
+                        <p className="text-[11px] font-black uppercase tracking-[0.14em] text-[#292524]/70">Alamat yang akan disimpan</p>
+                        <p className={`mt-2 text-sm font-semibold leading-6 ${trimmedAddress ? 'text-[#292524]' : 'text-[#292524]/70'}`}>
                           {trimmedAddress || 'Alamat lengkap Anda akan muncul di sini setelah diisi.'}
                         </p>
                       </div>
 
-                      <ul className="mt-4 grid gap-2 text-sm font-semibold leading-6 text-[#1e293b]/72">
+                      <ul className="mt-4 grid gap-2 text-sm font-semibold leading-6 text-[#292524]/72">
                         <li>Nama penerima dan detail lokasi harus cukup jelas untuk kurir.</li>
                         <li>Gunakan alamat yang benar-benar aktif untuk menerima pengiriman.</li>
                         <li>Jika ada kesalahan penulisan setelah formulir dikirim, segera hubungi layanan bantuan dengan kode pendaftaran.</li>
                       </ul>
 
-                      <label className="mt-4 flex items-start gap-3 rounded-[18px] border border-black/8 bg-[#fff7ed] p-4 text-sm font-bold leading-6 text-[#1e293b]">
+                      <label className="mt-4 flex items-start gap-3 rounded-[18px] border border-black/8 bg-[#fff7ed] p-4 text-sm font-bold leading-6 text-[#292524]">
                         <input
                           type="checkbox"
                           checked={hasConfirmedAddressReview}
@@ -944,25 +944,25 @@ export function BookingPage() {
                         />
                         <span>Saya sudah memeriksa alamat pengiriman dan memastikan data yang saya tulis lengkap serta benar.</span>
                       </label>
-                      {errors.address_confirmation ? <p className="mt-3 text-sm font-bold text-[#f59e0b]">{errors.address_confirmation}</p> : null}
+                      {errors.address_confirmation ? <p className="mt-3 text-sm font-bold text-[#92400e]">{errors.address_confirmation}</p> : null}
                     </div>
                   </div>
                 ) : null}
               </div>
 
-              <button type="submit" disabled={isSubmitting || !campaignGate.canRegister} className="mt-8 flex w-full justify-center rounded-full bg-[#f59e0b] px-6 py-4 font-black text-white transition hover:bg-[#ea580c] disabled:cursor-not-allowed disabled:opacity-60">
+              <button type="submit" disabled={isSubmitting || !campaignGate.canRegister} className="mt-8 flex w-full justify-center rounded-full bg-[#c2410c] px-6 py-4 font-black text-white transition hover:bg-[#9a3412] disabled:cursor-not-allowed disabled:opacity-60">
                 {isSubmitting ? 'Memproses pendaftaran...' : 'Konfirmasi Pendaftaran'}
               </button>
-              {submitMessage ? <p className="mt-4 rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold leading-6 text-[#f59e0b]">{submitMessage}</p> : null}
-              {Object.keys(errors).length > 0 ? <p className="mt-4 rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold leading-6 text-[#f59e0b]">Ada isian yang perlu diperiksa. Periksa kembali kolom yang ditandai merah.</p> : null}
+              {submitMessage ? <p className="mt-4 rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold leading-6 text-[#92400e]">{submitMessage}</p> : null}
+              {Object.keys(errors).length > 0 ? <p className="mt-4 rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold leading-6 text-[#92400e]">Ada isian yang perlu diperiksa. Periksa kembali kolom yang ditandai merah.</p> : null}
             </form>
           ) : (
             <section className="mt-6 rounded-[38px] border border-black/10 bg-white p-6 text-center shadow-[0_24px_90px_rgba(0,0,0,0.06)] sm:p-8">
-              <p className="text-sm font-black uppercase tracking-[0.16em] text-[#f59e0b]">Tahap Awal</p>
-              <h2 className="mx-auto mt-3 max-w-[620px] text-[36px] font-black leading-[0.96] tracking-[-0.055em] text-[#1e293b] sm:text-[54px]">
+              <p className="text-sm font-black uppercase tracking-[0.16em] text-[#92400e]">Tahap Awal</p>
+              <h2 className="mx-auto mt-3 max-w-[620px] text-[36px] font-black leading-[0.96] tracking-[-0.055em] text-[#292524] sm:text-[54px]">
                 Pilih jalur partisipasi untuk melanjutkan.
               </h2>
-              <button type="button" onClick={() => setIsEditionModalOpen(true)} className="mt-8 rounded-full bg-[#f59e0b] px-7 py-4 font-black text-white transition hover:bg-[#ea580c]">
+              <button type="button" onClick={() => setIsEditionModalOpen(true)} className="mt-8 rounded-full bg-[#c2410c] px-7 py-4 font-black text-white transition hover:bg-[#9a3412]">
                 Buka Katalog Kategori
               </button>
             </section>
@@ -972,19 +972,19 @@ export function BookingPage() {
 
       {/* Modal Kategori */}
       {isEditionModalOpen ? (
-        <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#ea580c]/70 px-5 py-8 backdrop-blur-md lg:items-center">
+        <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#c2410c]/70 px-5 py-8 backdrop-blur-md lg:items-center">
           <section className="w-full max-w-[1080px] rounded-[32px] bg-white p-5 shadow-[0_30px_120px_rgba(0,0,0,0.28)] sm:p-7">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <p className="text-sm font-black uppercase tracking-[0.16em] text-[#f59e0b]">Pilih Kategori</p>
-                <h2 className="mt-3 text-[34px] font-black leading-[0.96] tracking-[-0.06em] text-[#1e293b] sm:text-[50px]">
+                <p className="text-sm font-black uppercase tracking-[0.16em] text-[#92400e]">Pilih Kategori</p>
+                <h2 className="mt-3 text-[34px] font-black leading-[0.96] tracking-[-0.06em] text-[#292524] sm:text-[50px]">
                   Tentukan Pilihan Anda
                 </h2>
-                <p className="mt-4 max-w-[560px] text-base font-medium leading-7 text-[#1e293b]/70">
+                <p className="mt-4 max-w-[560px] text-base font-medium leading-7 text-[#292524]/70">
                   Tentukan pilihan Anda untuk memastikan kuota tersedia.
                 </p>
               </div>
-              <button type="button" onClick={() => setIsEditionModalOpen(false)} className="rounded-full border border-black/10 px-5 py-3 text-sm font-black text-[#1e293b] transition hover:border-[#f59e0b] hover:text-[#f59e0b]">
+              <button type="button" onClick={() => setIsEditionModalOpen(false)} className="rounded-full border border-black/10 px-5 py-3 text-sm font-black text-[#292524] transition hover:border-[#f59e0b] hover:text-[#92400e]">
                 Tutup
               </button>
             </div>
@@ -992,7 +992,7 @@ export function BookingPage() {
             <div className={`mt-8 grid gap-4 md:grid-cols-2 ${editionChoices.length > 2 ? 'lg:grid-cols-3' : ''}`}>
               {isLoading ? (
                 <div className="col-span-full py-8 text-center">
-                   <p className="motion-safe:animate-pulse font-bold text-[#1e293b]/70">Memuat pilihan kategori...</p>
+                   <p className="motion-safe:animate-pulse font-bold text-[#292524]/70">Memuat pilihan kategori...</p>
                 </div>
               ) : (
                 editionChoices.map((option) => {
@@ -1008,36 +1008,36 @@ export function BookingPage() {
                       className={`group flex flex-col rounded-[26px] border p-5 text-left transition hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b] focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
                         isSelected
                           ? isVip
-                            ? 'border-[#b99642] bg-[#fbf7ee]'
+                            ? 'border-[#b45309] bg-[#fffbeb]'
                             : 'border-[#f59e0b] bg-[#fff7ed]'
                           : isVip
-                            ? 'border-[#d8c38f] bg-[#fdfaf3] hover:border-[#b99642]'
+                            ? 'border-[#fcd34d] bg-[#fffbf5] hover:border-[#b45309]'
                             : 'border-black/10 bg-white hover:border-[#f59e0b]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div>
-                          <p className={isVip ? 'font-serif text-[12px] font-medium uppercase tracking-[0.3em] text-[#8a6d2f]' : 'text-sm font-black uppercase tracking-[0.16em] text-[#f59e0b]'}>
+                          <p className={isVip ? 'font-serif text-[12px] font-medium uppercase tracking-[0.3em] text-[#92400e]' : 'text-sm font-black uppercase tracking-[0.16em] text-[#92400e]'}>
                             {option.title}
                           </p>
-                          <p className={isVip ? 'mt-4 font-serif text-[36px] font-medium tracking-[-0.02em] text-[#1a1712]' : 'mt-4 text-[34px] font-black tracking-[-0.06em] text-[#1e293b]'}>
+                          <p className={isVip ? 'mt-4 font-serif text-[36px] font-medium tracking-[-0.02em] text-[#1c1917]' : 'mt-4 text-[34px] font-black tracking-[-0.06em] text-[#292524]'}>
                             {formatRupiah(priceBySlug[option.value] ?? getBasePrice(toEdition(option.value)))}
                           </p>
                         </div>
                         <span className={`flex h-11 w-11 items-center justify-center rounded-full text-lg font-black transition ${
                           isVip
                             ? isSelected
-                              ? 'bg-[#b99642] text-white'
-                              : 'bg-[#1a1712] text-white group-hover:bg-[#b99642]'
+                              ? 'bg-[#b45309] text-white'
+                              : 'bg-[#1c1917] text-white group-hover:bg-[#b45309]'
                             : isSelected
-                              ? 'bg-[#f59e0b] text-white'
-                              : 'bg-[#ea580c] text-white group-hover:bg-[#f59e0b]'
+                              ? 'bg-[#c2410c] text-white'
+                              : 'bg-[#c2410c] text-white group-hover:bg-[#c2410c]'
                         }`}>
                           →
                         </span>
                       </div>
-                      <p className="mt-5 text-sm font-semibold leading-6 text-[#1e293b]/70">{option.description}</p>
-                      <EditionBenefitList edition={option.value} className="mt-5 border-t border-black/10 pt-4 text-[#1e293b]/75" />
+                      <p className="mt-5 text-sm font-semibold leading-6 text-[#292524]/70">{option.description}</p>
+                      <EditionBenefitList edition={option.value} className="mt-5 border-t border-black/10 pt-4 text-[#292524]/75" />
                     </button>
                   )
                 })
@@ -1089,30 +1089,30 @@ function VipInvitationPanel({
   return (
     <div
       data-testid="vip-invitation-panel"
-      className="relative overflow-hidden rounded-[26px] border border-[#c8a95b]/50 bg-[#fbf7ee] p-6 text-[#1a1712] shadow-[0_20px_70px_-46px_rgba(112,86,26,0.6)] sm:p-7"
+      className="relative overflow-hidden rounded-[26px] border border-[#d97706]/50 bg-[#fffbeb] p-6 text-[#1c1917] shadow-[0_20px_70px_-46px_rgba(112,86,26,0.6)] sm:p-7"
     >
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-6 top-4 border-t border-[#c8a95b]/25" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-6 top-4 border-t border-[#d97706]/25" />
       <div className="flex flex-wrap items-start justify-between gap-6 sm:flex-nowrap">
         <div className="max-w-[520px]">
-          <p className="font-serif text-[11px] font-medium uppercase tracking-[0.34em] text-[#8a6d2f]">{invitation.kicker}</p>
+          <p className="font-serif text-[11px] font-medium uppercase tracking-[0.34em] text-[#92400e]">{invitation.kicker}</p>
           <h2 className="mt-4 font-serif text-[38px] font-medium leading-[0.95] tracking-[-0.02em] sm:text-[48px]">{invitation.title}</h2>
-          <p className="mt-4 text-sm font-semibold leading-6 text-[#4b4234]">{invitation.description}</p>
+          <p className="mt-4 text-sm font-semibold leading-6 text-[#44403c]">{invitation.description}</p>
         </div>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
           <p className="font-serif text-[30px] font-medium tracking-[-0.02em]">{price}</p>
           <button
             type="button"
             onClick={onChangeEdition}
-            className="rounded-full border border-[#8a6d2f]/45 bg-transparent px-5 py-3 text-xs font-black uppercase tracking-[0.16em] text-[#6f5723] transition hover:border-[#8a6d2f] hover:bg-[#f4ecdc]"
+            className="rounded-full border border-[#92400e]/45 bg-transparent px-5 py-3 text-xs font-black uppercase tracking-[0.16em] text-[#78350f] transition hover:border-[#92400e] hover:bg-[#fef3c7]"
           >
             Ubah Kategori
           </button>
         </div>
       </div>
-      <div className="mt-6 grid gap-3 border-t border-[#c8a95b]/30 pt-5 text-xs font-bold uppercase tracking-[0.12em] text-[#6f5723] sm:grid-cols-3">
+      <div className="mt-6 grid gap-3 border-t border-[#d97706]/30 pt-5 text-xs font-bold uppercase tracking-[0.12em] text-[#78350f] sm:grid-cols-3">
         {invitation.notes.map((note) => (
           <p key={note} className="flex items-start gap-2">
-            <span aria-hidden="true" className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-[#b99642]" />
+            <span aria-hidden="true" className="mt-[6px] h-1 w-1 shrink-0 rounded-full bg-[#b45309]" />
             <span>{note}</span>
           </p>
         ))}
@@ -1269,7 +1269,7 @@ type FieldProps = {
 
 function Field({ label, name, value, placeholder, error, type = 'text', inputMode, maxLength, onChange }: FieldProps) {
   return (
-    <label className="flex flex-col gap-2 font-bold text-[#1e293b]">
+    <label className="flex flex-col gap-2 font-bold text-[#292524]">
       {label}
       <input
         name={name}
@@ -1280,9 +1280,9 @@ function Field({ label, name, value, placeholder, error, type = 'text', inputMod
         inputMode={inputMode}
         maxLength={maxLength}
         onChange={(event) => onChange(name, event.target.value)}
-        className="rounded-full border border-black/15 px-5 py-4 font-semibold outline-none transition focus:border-[#f59e0b] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#f59e0b]"
+        className="rounded-full border border-black/15 px-5 py-4 font-semibold outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
       />
-      {error ? <span className="text-sm font-bold text-[#f59e0b]">{error}</span> : null}
+      {error ? <span className="text-sm font-bold text-[#b91c1c]">{error}</span> : null}
     </label>
   )
 }
@@ -1300,7 +1300,7 @@ type TextareaProps = {
 
 function Textarea({ label, name, value, placeholder, error, rows = 3, maxLength, onChange }: TextareaProps) {
   return (
-    <label className="flex flex-col gap-2 font-bold text-[#1e293b]">
+    <label className="flex flex-col gap-2 font-bold text-[#292524]">
       {label}
       <textarea
         name={name}
@@ -1310,12 +1310,12 @@ function Textarea({ label, name, value, placeholder, error, rows = 3, maxLength,
         maxLength={maxLength}
         aria-invalid={Boolean(error)}
         onChange={(event) => onChange(name, event.target.value)}
-        className="rounded-[24px] border border-black/15 px-5 py-4 font-semibold outline-none transition focus:border-[#f59e0b] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#f59e0b]"
+        className="rounded-[24px] border border-black/15 px-5 py-4 font-semibold outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
       />
-      <span className="self-end text-xs font-semibold text-[#1e293b]/70">
+      <span className="self-end text-xs font-semibold text-[#292524]/70">
         {value.length}{maxLength ? ` / ${maxLength}` : ''}
       </span>
-      {error ? <span className="text-sm font-bold text-[#f59e0b]">{error}</span> : null}
+      {error ? <span className="text-sm font-bold text-[#b91c1c]">{error}</span> : null}
     </label>
   )
 }
@@ -1337,14 +1337,14 @@ type SelectProps = {
 
 function Select({ label, name, value, options, error, placeholder, onChange }: SelectProps) {
   return (
-    <label className="flex flex-col gap-2 font-bold text-[#1e293b]">
+    <label className="flex flex-col gap-2 font-bold text-[#292524]">
       {label}
       <select
         name={name}
         value={value}
         aria-invalid={Boolean(error)}
         onChange={(event) => onChange(name, event.target.value)}
-        className="rounded-full border border-black/15 bg-white px-5 py-4 font-semibold outline-none transition focus:border-[#f59e0b] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#f59e0b]"
+        className="rounded-full border border-black/15 bg-white px-5 py-4 font-semibold outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
       >
         {placeholder ? (
           <option value="" disabled>
@@ -1357,7 +1357,7 @@ function Select({ label, name, value, options, error, placeholder, onChange }: S
           </option>
         ))}
       </select>
-      {error ? <span className="text-sm font-bold text-[#f59e0b]">{error}</span> : null}
+      {error ? <span className="text-sm font-bold text-[#b91c1c]">{error}</span> : null}
     </label>
   )
 }

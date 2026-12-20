@@ -54,7 +54,7 @@ export function DistrictCarousel({ districts }: DistrictCarouselProps) {
                     loading="lazy"
                     decoding="async"
                   />
-                  <div className="absolute inset-0 bg-[linear-gradient(180deg,_rgba(20,71,26,0.28)_0%,_rgba(20,71,26,0.5)_44%,_rgba(20,71,26,0.96)_100%)]" />
+                  <div className="absolute inset-0 bg-[linear-gradient(180deg,_rgba(28,25,23,0.28)_0%,_rgba(28,25,23,0.5)_44%,_rgba(28,25,23,0.96)_100%)]" />
                   <div
                     aria-hidden="true"
                     className="absolute inset-0 bg-[radial-gradient(circle_at_78%_12%,rgba(234,179,8,0.18),transparent_44%)]"

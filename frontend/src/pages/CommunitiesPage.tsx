@@ -86,7 +86,7 @@ export function CommunitiesPage() {
           <div
             role="tablist"
             aria-label="Pilih edisi komunitas"
-            className="mt-6 flex w-fit gap-1 rounded-full border border-black/10 bg-white p-1 shadow-[0_16px_50px_rgba(30,41,59,0.06)]"
+            className="mt-6 flex w-fit gap-1 rounded-full border border-black/10 bg-white p-1 shadow-[0_16px_50px_rgba(41,37,36,0.06)]"
           >
             {communityEditions.map((value) => (
               <button
@@ -131,7 +131,7 @@ export function CommunitiesPage() {
             ) : null}
 
             {errorMessage ? (
-              <p className="rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold text-[#f59e0b]">{errorMessage}</p>
+              <p className="rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold text-[#92400e]">{errorMessage}</p>
             ) : null}
 
             {isLoading ? (
@@ -145,7 +145,7 @@ export function CommunitiesPage() {
                 {communities.map((community) => (
                   <li
                     key={community.id}
-                    className="rounded-[22px] border border-black/8 bg-white p-5 shadow-[0_12px_34px_rgba(30,41,59,0.05)]"
+                    className="rounded-[22px] border border-black/8 bg-white p-5 shadow-[0_12px_34px_rgba(41,37,36,0.05)]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>

@@ -63,7 +63,7 @@ export function BatchCard({ batch }: BatchCardProps) {
               aria-hidden="true"
               className="absolute inset-0 bg-[radial-gradient(circle_at_82%_8%,rgba(234,179,8,0.22),transparent_42%)]"
             />
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(20,71,26,0.42)_100%)]" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(28,25,23,0.42)_100%)]" />
             <span className="absolute bottom-4 right-4 flex h-10 w-10 translate-x-2 items-center justify-center rounded-full border border-white/20 bg-primary/55 text-white opacity-0 backdrop-blur-md transition duration-300 group-hover:translate-x-0 group-hover:opacity-100">
               <ArrowRight className="h-4 w-4" />
             </span>

@@ -1,33 +1,54 @@
 import type { SVGAttributes } from 'react';
 
 /**
- * Monogram BAGEUR — huruf "B" dari dua pita hangat (oranye–emas Bandung)
- * dengan detail halaman buka/senyum di counter bawah (Sunda: "bageur" = baik).
- * Path master: brand/bageur-monogram.svg.
+ * Seal BAGEUR — satu lingkaran dengan siluet Gedung Sate (ikon Kota Bandung).
+ * Versi ringkas dari badge, dipakai pada ukuran kecil (header, kartu auth).
+ * Path master: brand/bageur-seal.svg.
  */
 export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
     return (
-        <svg {...props} viewBox="0 0 40 42" xmlns="http://www.w3.org/2000/svg">
+        <svg {...props} viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
             <defs>
-                <linearGradient id="bageur-warm" x1="0" y1="0" x2="1" y2="1">
+                <linearGradient id="bageur-seal-ring" x1="0" y1="0" x2="1" y2="1">
                     <stop offset="0" stopColor="#F59E0B" />
                     <stop offset="1" stopColor="#EA580C" />
                 </linearGradient>
             </defs>
-            <path fill="url(#bageur-warm)" d="M8 3h5.5v36H8z" />
-            <path
-                fill="url(#bageur-warm)"
-                d="M13.5 3h11c6.2 0 10.5 3.6 10.5 9.2 0 3.4-1.6 6-4.3 7.4 2.1 1.5 3.3 3.9 3.3 6.9 0 6.4-4.4 10.5-11.3 10.5H13.5v-5.6h10.6c3.9 0 6.1-1.9 6.1-5.1 0-3.3-2.2-5.2-6.1-5.2H13.5v-5.6h10.1c3.5 0 5.5-1.6 5.5-4.3 0-2.7-2-4.2-5.5-4.2H13.5V3z"
-            />
-            <path
-                fill="#7C2D12"
-                d="M17 24.5c2.4-1.7 5.4-2.6 8.4-2.6 2.2 0 4.2.5 5.6 1.4v4.6c-1.5-1-3.4-1.5-5.6-1.5-3 0-6 .8-8.4 2.6v-4.5z"
-            />
-            <path
-                fill="#FDE68A"
-                opacity="0.85"
-                d="M18 26.4c2.1-1.3 4.7-2 7.3-2 1.7 0 3.2.3 4.4.9v1.6c-1.3-.6-2.8-.9-4.4-.9-2.6 0-5.2.6-7.3 1.9v-1.5z"
-            />
+            <circle cx="512" cy="512" r="500" fill="#FFF8EF" />
+            <circle cx="512" cy="512" r="492" fill="none" stroke="url(#bageur-seal-ring)" strokeWidth="36" />
+            <circle cx="512" cy="512" r="458" fill="none" stroke="#FDE68A" strokeWidth="6" opacity="0.9" />
+            <g transform="translate(512,512) scale(0.82) translate(-512,-340)">
+                <g fill="#7C2D12">
+                    <rect x="284" y="544" width="456" height="30" rx="14" />
+                    <rect x="306" y="474" width="412" height="74" rx="8" />
+                    <path d="M296 474 L366 412 H436 V474 Z" />
+                    <path d="M728 474 L658 412 H588 V474 Z" />
+                    <rect x="318" y="452" width="104" height="26" rx="6" />
+                    <rect x="602" y="452" width="104" height="26" rx="6" />
+                    <rect x="458" y="356" width="108" height="122" rx="6" />
+                    <rect x="436" y="334" width="152" height="28" rx="7" />
+                    <rect x="452" y="310" width="120" height="28" rx="6" />
+                    <path d="M512 244 L420 314 H604 Z" />
+                    <path d="M512 176 L458 246 H566 Z" />
+                    <rect x="408" y="304" width="208" height="16" rx="8" />
+                    <rect x="507" y="118" width="10" height="62" rx="5" />
+                    <circle cx="512" cy="150" r="11" />
+                    <circle cx="512" cy="126" r="8" />
+                    <circle cx="512" cy="106" r="6" />
+                    <g fill="#FFF8EF">
+                        <rect x="330" y="492" width="18" height="34" rx="9" />
+                        <rect x="360" y="492" width="18" height="34" rx="9" />
+                        <rect x="390" y="492" width="18" height="34" rx="9" />
+                        <rect x="616" y="492" width="18" height="34" rx="9" />
+                        <rect x="646" y="492" width="18" height="34" rx="9" />
+                        <rect x="676" y="492" width="18" height="34" rx="9" />
+                        <path d="M494 474 h36 v50 a18 18 0 0 1 -36 0 Z" />
+                        <rect x="482" y="376" width="14" height="30" rx="7" />
+                        <rect x="510" y="376" width="14" height="30" rx="7" />
+                        <rect x="538" y="376" width="14" height="30" rx="7" />
+                    </g>
+                </g>
+            </g>
         </svg>
     );
 }

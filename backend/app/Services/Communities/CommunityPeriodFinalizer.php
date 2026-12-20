@@ -266,7 +266,7 @@ final class CommunityPeriodFinalizer
                 $reservation = app(PageAllocationService::class)->claim($batch);
                 app(PageAllocationService::class)->assignTo($reservation, $registration);
 
-                $code = 'G449-COM-FINAL-'.$lockedAllocation->period_id.'-'.$lockedAllocation->generation.'-'.$registration->id;
+                $code = strtoupper((string) config('services.hub.program')).'-COM-FINAL-'.$lockedAllocation->period_id.'-'.$lockedAllocation->generation.'-'.$registration->id;
                 $registration->forceFill([
                     'batch_id' => $batch->id,
                     'allocation_group_id' => $group->id,

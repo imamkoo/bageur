@@ -2,36 +2,65 @@ import { readFile, readdir, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
 
-// Menghasilkan aset splash Android yang KONSISTEN di semua versi OS:
-//   - Android 12+ memakai "system splash screen": hanya ikon (segel) di
-//     tengah dengan latar krem (windowSplashScreenAnimatedIcon).
-//   - Android 11 ke bawah memakai android:windowBackground: agar tampilannya
-//     sama, splash.png di-generate sebagai krem + segel di tengah (BUKAN
-//     lockup bertulisan) sehingga semua perangkat terlihat seragam.
+// Menghasilkan aset brand Android dari badge BAGEUR:
+//   - launcher legacy (square + round) dan foreground adaptive icon
+//   - splash icon (Android 12+) dan splash.png per densitas (Android ≤11)
 //
-// Splash icon (splash_icon.png) dan launcher icon diusahakan pakai segel
-// yang sama supaya UI konsisten.
+// Badge adalah satu lingkaran krem ber-ring amber, jadi latar splash/ikon
+// memakai krem yang sama (#FFF8EF) agar tidak ada kartu putih dingin.
 
 const root = new URL('../', import.meta.url)
 const resourceRoot = new URL('android/app/src/main/res/', root)
-const logoPath = new URL('public/assets/images/logos/logo-bageur.png', root)
-const logo = await sharp(await readFile(logoPath)).resize(176, 176, { fit: 'contain' }).png().toBuffer()
+const badgePath = new URL('scripts/assets/bageur-badge.svg', root)
+const badgeSvg = await readFile(badgePath)
 
-// Segel untuk system splash: logo 176px di dalam kanvas transparan 288px.
-const splashIconLogo = await sharp(await readFile(logoPath))
-  .resize(184, 184, { fit: 'contain' })
-  .png()
-  .toBuffer()
+const CREAM = { r: 255, g: 248, b: 239, alpha: 1 }
+const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 }
 
-await sharp({
-  create: {
-    width: 288,
-    height: 288,
-    channels: 4,
-    background: { r: 0, g: 0, b: 0, alpha: 0 },
-  },
-})
-  .composite([{ input: splashIconLogo, left: 52, top: 52 }])
+async function badge(size, ratio, { opaque = false } = {}) {
+  const inner = Math.round(size * ratio)
+  const rendered = await sharp(badgeSvg).resize(inner, inner, { fit: 'contain' }).png().toBuffer()
+
+  return sharp({
+    create: {
+      width: size,
+      height: size,
+      channels: opaque ? 3 : 4,
+      background: opaque ? CREAM : TRANSPARENT,
+    },
+  })
+    .composite([{ input: rendered, gravity: 'centre' }])
+    .png()
+    .toBuffer()
+}
+
+const launcherSizes = {
+  'mipmap-mdpi': 48,
+  'mipmap-hdpi': 72,
+  'mipmap-xhdpi': 96,
+  'mipmap-xxhdpi': 144,
+  'mipmap-xxxhdpi': 192,
+}
+
+for (const [folder, size] of Object.entries(launcherSizes)) {
+  const directory = join(resourceRoot.pathname, folder)
+
+  // Ikon legacy: badge di atas krem, sudut membulat mengikuti launcher.
+  await sharp(await badge(size, 0.9, { opaque: true }))
+    .toFile(join(directory, 'ic_launcher.png'))
+
+  // Ikon bulat: badge hampir penuh, sudut transparan (mask launcher = bulat).
+  await sharp(await badge(size, 0.96))
+    .toFile(join(directory, 'ic_launcher_round.png'))
+
+  // Adaptive foreground: kanvas 108dp, badge 60% agar aman di safe zone 66dp.
+  await sharp(await badge(Math.round(size * 2.25), 0.6))
+    .toFile(join(directory, 'ic_launcher_foreground.png'))
+}
+
+// System splash Android 12+: badge 184px di dalam kanvas transparan 288px.
+await sharp(await badge(184, 1))
+  .extend({ top: 52, bottom: 52, left: 52, right: 52 })
   .png()
   .toFile(join(resourceRoot.pathname, 'drawable', 'splash_icon.png'))
 
@@ -54,18 +83,16 @@ for (const folder of folders) {
     height = metadata.height ?? height
   } catch {}
 
-  // Segel diambil dari logo agar sama persis dengan ikon di Android 12+.
-  // Ukuran = ~38% dari sisi terkecil kanvas (dibatasi agar rapi di semua
-  // ukuran/densitas), diletakkan di tengah.
+  // Badge ~38% dari sisi terkecil kanvas, dibatasi agar rapi di semua densitas.
   const sealSize = Math.max(144, Math.min(Math.round(Math.min(width, height) * 0.38), 520))
-  const seal = await sharp(logo).resize(sealSize, sealSize, { fit: 'contain' }).png().toBuffer()
+  const seal = await badge(sealSize, 1)
 
   await sharp({
     create: {
       width,
       height,
       channels: 4,
-      background: { r: 248, g: 250, b: 252, alpha: 1 },
+      background: CREAM,
     },
   })
     .composite([{ input: seal, gravity: 'centre' }])

@@ -76,7 +76,7 @@ export function StatsPanel({ stats, isLoading }: StatsPanelProps) {
           <div className="relative flex h-full flex-col overflow-hidden rounded-[28px] border border-white/70 bg-white/70 p-5 shadow-[0_30px_80px_-52px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-6">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(20,71,26,0.07)_1px,transparent_0)] [background-size:18px_18px] opacity-40"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgba(28,25,23,0.07)_1px,transparent_0)] [background-size:18px_18px] opacity-40"
             />
             <div
               aria-hidden="true"

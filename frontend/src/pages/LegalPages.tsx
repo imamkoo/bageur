@@ -45,7 +45,7 @@ function LegalDocView({
         >
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <p className="text-sm font-bold text-[#684c18]">
+              <p className="text-sm font-bold text-[#78350f]">
                 Ketentuan Resmi Penyelenggaraan
               </p>
               <h1 className="mt-2 text-2xl font-black tracking-[-0.03em] sm:text-3xl">
@@ -55,7 +55,7 @@ function LegalDocView({
                 Penyelenggara: <strong className="text-ink">PT PANDU IBU PERTIWI</strong> (Perseroan Perorangan, NIB: 2804250069219, Sertifikat AHU: AHU-074930.AH.01.30.Tahun 2024).
               </p>
             </div>
-            <span className="self-start rounded-full border border-gold-deep/30 bg-white/80 px-3 py-1 text-[11px] font-bold text-[#684c18] whitespace-nowrap">
+            <span className="self-start rounded-full border border-gold-deep/30 bg-white/80 px-3 py-1 text-[11px] font-bold text-[#78350f] whitespace-nowrap">
               Berlaku sejak {lastUpdated}
             </span>
           </div>
