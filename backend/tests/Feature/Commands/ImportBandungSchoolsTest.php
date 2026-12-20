@@ -1,0 +1,84 @@
+<?php
+
+use App\Models\District;
+use App\Models\SchoolSuggestion;
+use Illuminate\Support\Facades\Http;
+
+function bandungSchoolCsv(): string
+{
+    return <<<'CSV'
+id,kode_provinsi,nama_provinsi,bps_kode_kabupaten_kota,bps_nama_kabupaten_kota,bps_kode_kecamatan,bps_nama_kecamatan,bps_kode_desa_kelurahan,bps_desa_kelurahan,kemendagri_kode_kecamatan,kemendagri_nama_kecamatan,kemendagri_kode_desa_kelurahan,kemendagri_nama_desa_kelurahan,npsn,nama_sekolah,status_sekolah,alamat,latitude,longitude,no_telepon,semester_ajaran,tahun_ajaran,tahun
+1,32,JAWA BARAT,3273,KOTA BANDUNG,3273170,SUMUR BANDUNG,3273170001,BRAGA,32.73.19,SUMUR BANDUNG,32.73.19.1001,BRAGA,20245231,SDN 001 MERDEKA KOTA BANDUNG,NEGERI,JL. MERDEKA NO. 9,-6.9156,107.61,224231251,1,2020/2021,2020
+2,32,JAWA BARAT,3273,KOTA BANDUNG,3273250,SUKASARI,3273250003,GEGERKALONG,32.73.01,SUKASARI,32.73.01.1002,GEGERKALONG,20219185,SMP BINA DHARMA 3,SWASTA,JL GEGER KALONG HILIR NO. 18,-6.8696,107.5925,222013882,1,2020/2021,2020
+3,32,JAWA BARAT,3273,KOTA BANDUNG,3273110,CIBIRU,3273110005,PALASARI,32.73.25,CIBIRU,32.73.25.1001,PALASARI,20219186,SMP BANDUNG INSTITUT,SWASTA,JL. MANGLAYANG I NO. 7,-6.9123,107.7242,227802208,1,2020/2021,2020
+CSV;
+}
+
+it('imports bandung schools with location mapping to districts', function () {
+    Http::fake([
+        'https://opendata.bandung.go.id/*' => Http::response(bandungSchoolCsv(), 200),
+    ]);
+
+    $district = District::query()->create([
+        'name' => 'Sumur Bandung',
+        'code' => '3273170',
+    ]);
+
+    District::query()->create([
+        'name' => 'Sukasari',
+        'code' => '3273250',
+    ]);
+
+    District::query()->create([
+        'name' => 'Cibiru',
+        'code' => '3273110',
+    ]);
+
+    $this->artisan('school:import-bandung', [
+        '--jenjang' => 'SD,SMP',
+    ])->assertSuccessful();
+
+    $sd = SchoolSuggestion::query()
+        ->where('education_level', 'SD')
+        ->firstOrFail();
+
+    expect($sd->district_id)->toBe($district->id)
+        ->and($sd->name)->toBe('SDN 001 MERDEKA KOTA BANDUNG')
+        ->and($sd->npsn)->toBe('20245231')
+        ->and($sd->address)->toBe('JL. MERDEKA NO. 9')
+        ->and((string) $sd->latitude)->toStartWith('-6.9')
+        ->and((string) $sd->longitude)->toStartWith('107.6');
+
+    expect(SchoolSuggestion::query()->count())->toBe(3);
+});
+
+it('skips rows without a matching district', function () {
+    Http::fake([
+        'https://opendata.bandung.go.id/*' => Http::response(bandungSchoolCsv(), 200),
+    ]);
+
+    // Tidak ada kecamatan di DB -> semua dilewati.
+    $this->artisan('school:import-bandung', [
+        '--jenjang' => 'SD,SMP',
+    ])->assertSuccessful();
+
+    expect(SchoolSuggestion::query()->count())->toBe(0);
+});
+
+it('supports dry-run without writing', function () {
+    Http::fake([
+        'https://opendata.bandung.go.id/*' => Http::response(bandungSchoolCsv(), 200),
+    ]);
+
+    District::query()->create([
+        'name' => 'Sumur Bandung',
+        'code' => '3273170',
+    ]);
+
+    $this->artisan('school:import-bandung', [
+        '--jenjang' => 'SD,SMP',
+        '--dry-run' => true,
+    ])->assertSuccessful();
+
+    expect(SchoolSuggestion::query()->count())->toBe(0);
+});

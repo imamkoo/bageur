@@ -61,4 +61,24 @@ return [
         'pause_ms' => (int) env('SCHOOL_DIRECTORY_PAUSE_MS', 50),
     ],
 
+    // Sumber resmi Open Data Kota Bandung (per kecamatan, NPSN, koordinat).
+    'bandung_school_sources' => [
+        'SD' => env(
+            'OPEN_DATA_BANDUNG_SD_URL',
+            'https://opendata.bandung.go.id/api/bigdata/dinas_pendidikan/sekolah_dasar_di_kota_bandung?download=csv'
+        ),
+        'SMP' => env(
+            'OPEN_DATA_BANDUNG_SMP_URL',
+            'https://opendata.bandung.go.id/api/bigdata/dinas_pendidikan/sekolah_menengah_pertama_di_kota_bandung?download=csv'
+        ),
+    ],
+
+    // Daftar masjid resmi Kota Bandung (Open Data).
+    'bandung_mosque_source' => [
+        'url' => env(
+            'OPEN_DATA_BANDUNG_MASJID_URL',
+            'https://opendata.bandung.go.id/api/bigdata/sekretariat_daerah/daftar_masjid_di_kota_bandung?download=csv'
+        ),
+    ],
+
 ];

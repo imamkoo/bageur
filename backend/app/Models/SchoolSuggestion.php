@@ -12,8 +12,20 @@ class SchoolSuggestion extends Model
         'district_id',
         'education_level',
         'name',
+        'npsn',
+        'address',
+        'latitude',
+        'longitude',
         'school_name_normalized',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
+        ];
+    }
 
     protected static function booted(): void
     {

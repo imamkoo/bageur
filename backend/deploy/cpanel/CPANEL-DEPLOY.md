@@ -131,18 +131,21 @@ langkah 6–8.
 
 ## 6. Isi `.env` backend
 
-Salin `backend/deploy/cpanel/env.example` → `~/followtheline.id/gemma449/api/.env`
+Salin `backend/deploy/cpanel/env.example` → `~/followtheline.id/bageur/api/.env`
 lalu isi minimal:
 
 - `APP_KEY` — biarkan kosong, diisi di langkah 8 dengan `php artisan key:generate --force`
-- `APP_URL=https://gemma449.followtheline.id` — **tanpa** akhiran `/api`.
+- `APP_URL=https://bageur.followtheline.id` — **tanpa** akhiran `/api`.
   Bila memakai `/api`, `asset()` menghasilkan `/api/css/...` yang ditelan
   rewrite `^api` sehingga panel admin tampil tanpa CSS/JS
-- `CORS_ALLOWED_ORIGINS=https://gemma449.followtheline.id`
+- `CORS_ALLOWED_ORIGINS=https://bageur.followtheline.id`
 - `DB_HOST=localhost`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` — nama
-  lengkap dari cPanel (biasanya berawalan nama user, mis. `permatat_gemma449`);
+  lengkap dari cPanel (biasanya berawalan nama user, mis. `permatat_bageur`);
   user DB harus ditempel ke database itu dengan **ALL PRIVILEGES**
 - `ADMIN_EMAIL`, `ADMIN_PASSWORD` (min 12 karakter)
+- `ADMIN_NAME="Admin BAGEUR"` — jangan memakai nama program lain
+- (Opsional) `OPEN_DATA_BANDUNG_SD_URL`, `OPEN_DATA_BANDUNG_SMP_URL`,
+  `OPEN_DATA_BANDUNG_MASJID_URL` bila perlu override sumber Open Data Bandung
 - Midtrans: `MIDTRANS_NOTIFICATION_URL` dan `MIDTRANS_FINISH_REDIRECT_URL` sudah
   terisi default domain ini — **jangan dikosongkan**, tanpa itu webhook jatuh ke
   endpoint default Midtrans dan status pembayaran tidak pernah berubah
@@ -204,14 +207,30 @@ curl -s -o /dev/null -w 'GET  -> %{http_code}\n' https://gemma449.followtheline.
 curl -s -o /dev/null -w 'POST -> %{http_code}\n' -X POST https://gemma449.followtheline.id/api/public/cpanel-deploy.php   # harap 403
 ```
 
-## Katalog masjid
+## Katalog masjid & sekolah Bandung
 
-GEMMA449 **tidak** membawa snapshot DMI Jakarta milik jejaka500. Migrasi
-`import_dmi_mosques_dki` melewati impor bila snapshot tidak ada, sehingga
-deploy tetap sukses. Isi katalog masjid lewat menu **Masjid** di panel admin,
-atau jalankan `php artisan mosque:import --province=9 --dry-run` lebih dulu
-(perintah ini menarik seluruh Jawa Barat, jadi periksa hasil dry-run sebelum
-menulis).
+BAGEUR adalah program **Kota Bandung**. Data sekolah & masjid harus kota
+Bandung (bukan DKI Jakarta). Deploy awal membawa snapshot masjid DKI karena
+template dari JEJAKA500; setelah deploy pertama, jalankan sinkronisasi sekali:
+
+```bash
+cd ~/followtheline.id/bageur/api
+ea-php84 artisan mosque:import-bandung --dry-run   # cek rencana dulu
+ea-php84 artisan mosque:import-bandung            # bersihkan non-Bandung + impor DMI Jabar
+ea-php84 artisan school:import-bandung --dry-run  # cek rencana dulu
+ea-php84 artisan school:import-bandung            # isi SD/SMP dari Open Data Bandung
+```
+
+- `mosque:import-bandung` menghapus masjid `source=dmi` yang kota-nya **bukan**
+  Bandung (mis. DKI Jakarta), lalu mengimpor DMI Jawa Barat (`--province=9`)
+  yang menyebut "Bandung".
+- `school:import-bandung` membaca Open Data resmi Dinas Pendidikan Kota Bandung
+  (SD & SMP, berisi NPSN + koordinat) dan mengisi `school_suggestions` per
+  kecamatan.
+- Setelah itu, verifikasi: `ea-php84 artisan tinker --execute 'dump(App\Models\Mosque::where("city","like","%Bandung%")->count());'`
+
+> Catatan: jika `ea-php84` belum tersedia, gunakan `php` bila versi server
+> sudah ≥ 8.4.1 (cek dengan `php -v`).
 
 ## Penyelesaian masalah
 
