@@ -3,10 +3,10 @@
 export type Edition = 'kampung' | 'reguler' | 'vip'
 
 const regulerBenefits = [
-  'Surat Yasin Follow the Line',
-  'Amplop berisi 1 halaman Al-Qur’an yang akan ditulis (A4 hitam-putih)',
-  'Piagam Penghargaan Resmi Partisipasi BAGEUR',
+  'Surat Yasin dan terjemah (Follow the Line)',
+  'Satu lembar Al-Qur’an FTL yang akan ditulis berjamaah, satu orang satu halaman berbeda',
   'Pensil, penghapus, dan rautan',
+  'Piagam Penghargaan dari Pemerintah Daerah',
 ]
 
 const vipBenefits = [...regulerBenefits, 'Papan jalan (clipboard)']
