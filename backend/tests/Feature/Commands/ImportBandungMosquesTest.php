@@ -3,13 +3,11 @@
 use App\Models\Mosque;
 use Illuminate\Support\Facades\Http;
 
-// Reuse helper dari ImportDmiMosquesTest.php (didefinisikan di file terpisah,
-// pemanggilan berurutan dalam sesi Pest yang sama). Untuk keamanan, definisikan
-// ulang bila belum ada.
-if (! function_exists('dmiImportHtml')) {
-    function dmiImportHtml(string $name = 'Masjid Contoh', string $address = 'Jl. Contoh No. 1', int $total = 2, string $region = 'Sawah Besar, Jakarta Pusat, DKI Jakarta'): string
-    {
-        return <<<HTML
+// Helper unik (hindari tabrakan dengan dmiImportHtml di ImportDmiMosquesTest.php,
+// karena kedua file dimuat dalam proses Pest yang sama).
+function bandungDmiImportHtml(string $name = 'Masjid Contoh', string $address = 'Jl. Contoh No. 1', int $total = 2, string $region = 'Sawah Besar, Jakarta Pusat, DKI Jakarta'): string
+{
+    return <<<HTML
 <html>
 <body>
 <p>Menampilkan 1 dari {$total} masjid</p>
@@ -27,7 +25,6 @@ if (! function_exists('dmiImportHtml')) {
 </body>
 </html>
 HTML;
-    }
 }
 
 it('removes non-bandung dmi mosques before importing', function () {
@@ -43,7 +40,7 @@ it('removes non-bandung dmi mosques before importing', function () {
 
     Http::fake([
         'https://dmi.or.id/*' => Http::response(
-            dmiImportHtml('Masjid Bandung', 'Jl. Merdeka', 1, 'Sumur Bandung, Bandung, Jawa Barat'),
+            bandungDmiImportHtml('Masjid Bandung', 'Jl. Merdeka', 1, 'Sumur Bandung, Bandung, Jawa Barat'),
             200
         ),
     ]);
@@ -72,7 +69,7 @@ it('dry-run does not modify database', function () {
 
     Http::fake([
         'https://dmi.or.id/*' => Http::response(
-            dmiImportHtml('Masjid Bandung', 'Jl. Merdeka', 1, 'Sumur Bandung, Bandung, Jawa Barat'),
+            bandungDmiImportHtml('Masjid Bandung', 'Jl. Merdeka', 1, 'Sumur Bandung, Bandung, Jawa Barat'),
             200
         ),
     ]);
