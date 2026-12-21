@@ -113,6 +113,13 @@ class ImportBandungSchools extends Command
             // Coba dari API Data Sekolah Indonesia (apiindonesia.id) bila key ada.
             $apiRows = $this->fetchFromIndonesiaSchoolApi($level);
 
+            // apiindonesia.id tidak memuat data Kota Bandung (3273) untuk
+            // beberapa jenjang. Bila kosong, ambil dari API nasional
+            // api-sekolah-indonesia (tanpa key, tabel klien per kota).
+            if ($apiRows === null) {
+                $apiRows = $this->fetchFromNationalSchoolApi($level);
+            }
+
             if ($apiRows === null) {
                 $this->warn("Sumber untuk jenjang {$level} tidak ditemukan. Dilewati.");
 
@@ -304,6 +311,96 @@ class ImportBandungSchools extends Command
             $totalPages = (int) ($meta['total_pages'] ?? 0);
 
             if ($page >= $totalPages) {
+                break;
+            }
+
+            $page++;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Ambil sekolah jenjang tertentu dari API nasional api-sekolah-indonesia
+     * (tanpa key) untuk Kota Bandung. API ini memakai kode wilayah yang tidak
+     * konsisten (mis. 026000 untuk Bandung), sehingga kota difilter klien
+     * berdasarkan `kabupaten_kota` dan jenjang via `bentuk`.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    private function fetchFromNationalSchoolApi(string $level): ?array
+    {
+        $bentuk = match ($level) {
+            'SD' => 'SD',
+            'SMP' => 'SMP',
+            'SMA', 'SMK' => 'SMA',
+            default => null,
+        };
+
+        if ($bentuk === null) {
+            return null;
+        }
+
+        $rows = [];
+        $page = 1;
+        $maxPages = 60; // ~1 Kota Bandung per halaman × 100
+
+        while ($page <= $maxPages) {
+            try {
+                $response = Http::withoutVerifying()
+                    ->timeout(30)
+                    ->retry(2, 1000)
+                    ->get('https://api-sekolah-indonesia.vercel.app/sekolah/'.strtolower($bentuk), [
+                        'provinsi' => '020000', // Jawa Barat
+                        'perPage' => 100,
+                        'page' => $page,
+                    ]);
+            } catch (Throwable $exception) {
+                $this->error("Gagal menghubungi api-sekolah-indonesia: {$exception->getMessage()}");
+
+                return null;
+            }
+
+            if (! $response->successful()) {
+                $this->error("api-sekolah-indonesia HTTP {$response->status()}.");
+
+                return null;
+            }
+
+            $payload = $response->json() ?? [];
+            $items = $payload['dataSekolah'] ?? [];
+
+            if (! is_array($items) || $items === []) {
+                break;
+            }
+
+            $foundOnPage = false;
+
+            foreach ($items as $item) {
+                if (! is_array($item)) {
+                    continue;
+                }
+
+                if (($item['kabupaten_kota'] ?? '') !== 'Kota Bandung') {
+                    continue;
+                }
+
+                $foundOnPage = true;
+
+                $districtName = trim((string) preg_replace('/^Kec\.\s*/iu', '', (string) ($item['kecamatan'] ?? '')));
+
+                $rows[] = [
+                    'npsn' => $item['npsn'] ?? null,
+                    'name' => $item['sekolah'] ?? null,
+                    'address' => $item['alamat_jalan'] ?? null,
+                    'lat' => isset($item['lintang']) ? $this->coordinate($item['lintang']) : null,
+                    'lng' => isset($item['bujur']) ? $this->coordinate($item['bujur']) : null,
+                    'district_name' => $districtName !== '' ? $districtName : null,
+                ];
+            }
+
+            // Henti lebih awal bila satu halaman penuh tidak memuat Bandung.
+            if (! $foundOnPage) {
                 break;
             }
 

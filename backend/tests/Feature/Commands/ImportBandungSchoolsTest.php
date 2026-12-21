@@ -65,6 +65,70 @@ it('skips rows without a matching district', function () {
     expect(SchoolSuggestion::query()->count())->toBe(0);
 });
 
+it('falls back to national school api when indonesia school api is empty', function () {
+    config()->set('services.indonesia_school_api.key', '');
+    config()->set('services.indonesia_school_api.url', 'https://use.apiindonesia.id/api/v1/sekolah');
+
+    District::query()->create([
+        'name' => 'Lengkong',
+        'code' => '3273070',
+    ]);
+
+    $national = [
+        [
+            'kode_prop' => '020000',
+            'propinsi' => 'Prov. Jawa Barat',
+            'kode_kab_kota' => '026000',
+            'kabupaten_kota' => 'Kota Bandung',
+            'kode_kec' => '026007',
+            'kecamatan' => 'Kec. Lengkong',
+            'id' => 'X',
+            'npsn' => '20219800',
+            'sekolah' => 'SMA NEGERI 3 BANDUNG',
+            'bentuk' => 'SMA',
+            'status' => 'N',
+            'alamat_jalan' => 'Jl. Belitung No. 8',
+            'lintang' => '-6.9106',
+            'bujur' => '107.6183',
+        ],
+        [
+            'kode_prop' => '020000',
+            'propinsi' => 'Prov. Jawa Barat',
+            'kode_kab_kota' => '026000',
+            'kabupaten_kota' => 'Kabupaten Bogor',
+            'kode_kec' => '026009',
+            'kecamatan' => 'Kec. Contoh',
+            'id' => 'Y',
+            'npsn' => '99999999',
+            'sekolah' => 'SMA BUKAN BANDUNG',
+            'bentuk' => 'SMA',
+            'status' => 'N',
+            'alamat_jalan' => 'Jl. Contoh',
+            'lintang' => '-6.0000',
+            'bujur' => '106.0000',
+        ],
+    ];
+
+    Http::fake([
+        'api-sekolah-indonesia.vercel.app/*' => Http::response([
+            'status' => 'success',
+            'dataSekolah' => $national,
+        ], 200),
+    ]);
+
+    $this->artisan('school:import-bandung', [
+        '--jenjang' => 'SMA',
+    ])->assertSuccessful();
+
+    $sma = SchoolSuggestion::query()->where('education_level', 'SMA')->firstOrFail();
+
+    expect($sma->name)->toBe('SMA NEGERI 3 BANDUNG')
+        ->and($sma->npsn)->toBe('20219800')
+        ->and($sma->address)->toBe('Jl. Belitung No. 8')
+        ->and((string) $sma->latitude)->toStartWith('-6.9')
+        ->and(SchoolSuggestion::query()->where('education_level', 'SMA')->count())->toBe(1);
+});
+
 it('imports SMA from indonesia school api when configured', function () {
     config()->set('services.indonesia_school_api.key', 'test-key');
     config()->set('services.indonesia_school_api.url', 'https://use.apiindonesia.id/api/v1/sekolah');
