@@ -20,26 +20,45 @@ Options -MultiViews -Indexes
     RewriteEngine On
     RewriteBase /
 
-    # --- Aset Laravel/Filament (fisik ada di api/public) ---
-    RewriteRule ^css/(.*)$           api/public/css/$1   [L]
-    RewriteRule ^js/(.*)$            api/public/js/$1    [L]
-    RewriteRule ^fonts/filament/(.*)$ api/public/fonts/filament/$1 [L]
-    RewriteRule ^storage/(.*)$       api/public/storage/$1 [L]
-
-    # --- Shim deploy/migrasi di api/public (dikecualikan dari rewrite) ---
-    # Tanpa ini `^api(/.*)?$` mengirim shim ke Laravel -> 404.
+    # --- Kunci akses langsung ke helper deploy di dalam api/ ---
+    # Terukur 2026-11-20: `/api/public/robots.txt` dilayani sebagai BERKAS
+    # (ada `last-modified`, 24 byte), jadi `^api(/.*)?$` di bawah TIDAK
+    # menangkap `/api/public/...`. Akibatnya setiap `.php` di `api/public/`
+    # adalah endpoint publik — termasuk helper deploy lama. Itu alasannya
+    # handler asli dipindah ke `api/storage/` (di luar docroot).
+    #
+    # Satu-satunya berkas yang boleh dieksekusi di sana adalah shim yang
+    # menandatangani request, dan shim itu sendiri hanya memuat handler.
     RewriteRule ^api/public/cpanel-deploy\.php$ - [L]
-
-    # --- Tolak berkas rahasia & helper deploy lama di dalam api/ ---
     RewriteRule ^api/(public/)?deploy- [F,L]
+
+    # --- Tolak berkas rahasia di dalam api/ ---
     RewriteRule ^api/(\.env(\..*)?|\.git/.*|composer\.(json|lock)|artisan)$ [F,L]
 
     # --- Rute Laravel ---
-    RewriteRule ^api(/.*)?$      api/public/index.php [L,QSA]
-    RewriteRule ^admin(/.*)?$    api/public/index.php [L,QSA]
-    RewriteRule ^livewire(/.*)?$ api/public/index.php [L,QSA]
+    # Catatan terukur 2026-11-20: `/css/...`, `/js/...`, `/up`, `/admin/login`
+    # sudah berfungsi apa adanya (diverifikasi `content-type` CSS/JS asli, bukan
+    # fallback SPA). Aturan tambahan untuk aset top-level TIDAK diperlukan dan
+    # tidak ditambahkan — mengubah routing yang sudah bekerja berisiko mematikan
+    # situs tanpa manfaat.
+    #
+    # `^api(/.*)?$` juga menangkap `/api/public/...`, sehingga berkas apa pun di
+    # `api/public/` yang diminta lewat `/api/public/<nama>` dilayani Laravel dan
+    # bukan sebagai berkas fisik — kecuali ditangani `[F,L]` di atas.
+    #
+    # `^livewire-[a-zA-Z0-9]+` menangani Livewire 4, yang memindahkan SEMUA
+    # endpoint-nya ke prefix ber-hash dari `APP_KEY` (`/livewire-bf2eb73d/...`)
+    # alih-alih `/livewire/...` seperti Livewire 3. Tanpa aturan ini, path
+    # tersebut tidak cocok `^livewire(/.*)?$` (karakter setelah `livewire`
+    # adalah `-`, bukan `/`), lalu jatuh ke aturan aset-hilang `[R=404]`
+    # di bawah — akibatnya `livewire.min.js` 404 dan panel admin Filament
+    # tidak bisa submit apa pun. Terukur 2026-11-23 di JEJAKA500 (insiden
+    # Filament 4→5 yang di-revert); perbaikan ini wajib ada sebelum upgrade.
+    RewriteRule ^api(/.*)?$         api/public/index.php [L,QSA]
+    RewriteRule ^admin(/.*)?$       api/public/index.php [L,QSA]
+    RewriteRule ^livewire(/.*)?$    api/public/index.php [L,QSA]
     RewriteRule ^livewire-[a-zA-Z0-9]+(/.*)?$ api/public/index.php [L,QSA]
-    RewriteRule ^up$             api/public/index.php [L,QSA]
+    RewriteRule ^up$                api/public/index.php [L,QSA]
 
     # --- Berkas/folder yang benar-benar ada dilayani langsung ---
     RewriteCond %{REQUEST_FILENAME} -f [OR]
@@ -52,6 +71,21 @@ Options -MultiViews -Indexes
 
     # --- Fallback SPA ---
     RewriteRule ^ index.html [L]
+</IfModule>
+
+# --- Tolak berkas titik, kecuali tantangan ACME ---
+<IfModule mod_authz_core.c>
+    # Jangan membocorkan `.env`, `.git`, dan cadangan `.htaccess.bak.*`
+    <FilesMatch "^\.(env|git|htaccess\.bak|ftpquota)">
+        Require all denied
+    </FilesMatch>
+    <FilesMatch "^\.user\.ini$">
+        Require all denied
+    </FilesMatch>
+    # `/\.well-known/acme-challenge/` harus tetap terbuka untuk perpanjangan TLS.
+    <If "%{REQUEST_URI} =~ m#^/\.well-known/#">
+        Require all granted
+    </If>
 </IfModule>
 
 <IfModule mod_headers.c>
