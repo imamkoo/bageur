@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { countdownTone, formatCountdown, remainingMs } from '../src/lib/paymentCountdown.mjs';
+import {
+  countdownTone,
+  formatCountdown,
+  parseServerDate,
+  remainingMs,
+  resolveDeadline,
+} from '../src/lib/paymentCountdown.mjs';
 
 const NOW = Date.parse('2026-12-21T10:00:00+07:00');
 
@@ -29,4 +35,30 @@ test('countdownTone separates normal, urgent (<= 5 minutes) and expired', () => 
   assert.equal(countdownTone(5 * 60_000), 'urgent');
   assert.equal(countdownTone(1), 'urgent');
   assert.equal(countdownTone(0), 'expired');
+});
+
+test('parseServerDate treats timezone-less server datetimes as UTC', () => {
+  assert.equal(parseServerDate('2026-12-21 03:00:00'), Date.UTC(2026, 11, 21, 3, 0, 0));
+  assert.equal(parseServerDate('2026-12-21T03:00:00'), Date.UTC(2026, 11, 21, 3, 0, 0));
+  assert.equal(parseServerDate('2026-12-21T10:00:00+07:00'), Date.UTC(2026, 11, 21, 3, 0, 0));
+  assert.ok(Number.isNaN(parseServerDate(null)));
+});
+
+test('resolveDeadline prefers the explicit expiry and falls back to created_at + window', () => {
+  const created = '2026-12-21 03:00:00';
+
+  assert.equal(
+    resolveDeadline('2026-12-21 04:30:00', created),
+    new Date(Date.UTC(2026, 11, 21, 4, 30, 0)).toISOString(),
+  );
+  assert.equal(
+    resolveDeadline(null, created),
+    new Date(Date.UTC(2026, 11, 21, 4, 0, 0)).toISOString(),
+  );
+  assert.equal(
+    resolveDeadline(null, created, 30),
+    new Date(Date.UTC(2026, 11, 21, 3, 30, 0)).toISOString(),
+  );
+  assert.equal(resolveDeadline(null, null), null);
+  assert.equal(resolveDeadline('bukan-tanggal', 'bukan-tanggal'), null);
 });

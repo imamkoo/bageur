@@ -124,7 +124,7 @@ export function BookingFinishedPage() {
   const batchLabel = registration?.batch?.name
   const districtLabel = registration?.district?.name
   const pageLabel = registration?.page_number ? `Halaman ${registration.page_number}` : null
-  const countdown = usePaymentCountdown(registration?.payment_expires_at)
+  const countdown = usePaymentCountdown(registration?.payment_expires_at, registration?.created_at)
   const isPaymentExpired = registration?.status === 'pending' && countdown.expired
   const statusUi = registration
     ? (isPaymentExpired ? expiredPaymentUi : paymentStatusUi[registration.status])

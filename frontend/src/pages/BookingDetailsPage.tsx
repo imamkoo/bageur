@@ -288,7 +288,7 @@ type StatusResultCardProps = {
 }
 
 function StatusResultCard({ status, index, total, onAfterPayment }: StatusResultCardProps) {
-  const countdown = usePaymentCountdown(status.payment_expires_at)
+  const countdown = usePaymentCountdown(status.payment_expires_at, status.created_at)
   const isPaymentExpired = status.status === 'pending' && countdown.expired
   const statusUi = isPaymentExpired ? expiredPaymentUi : paymentStatusUi[status.status]
   const display = bookingDisplay(status)
