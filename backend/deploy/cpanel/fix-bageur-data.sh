@@ -37,11 +37,14 @@ echo "[i] PHP: $($PHP -v | head -1)"
 cd "$PROJECT"
 echo "[i] Bekerja di: $PWD"
 
-# --- 1. config cache ---
-echo "[1/4] Segarkan config cache (config:clear + config:cache)..."
+# --- 1. config cache + migrasi ---
+echo "[1/4] Segarkan config cache (config:clear + config:cache) & jalankan migrasi..."
 if [[ "$DRY_RUN" -eq 0 ]]; then
     $PHP artisan config:clear
     $PHP artisan config:cache
+    # Terapkan migrasi yang belum berjalan (mis. kolom npsn/address/lat/lng
+    # di school_suggestions) sebelum impor data.
+    $PHP artisan migrate --force
 fi
 
 # --- 2. Masjid Bandung ---
