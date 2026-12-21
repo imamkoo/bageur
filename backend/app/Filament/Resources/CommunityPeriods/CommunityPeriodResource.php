@@ -147,7 +147,7 @@ class CommunityPeriodResource extends Resource
                     ->visible(fn (?CommunityPeriod $record): bool => in_array($record?->status, ['closing', 'frozen'], true))
                     ->requiresConfirmation()
                     ->modalHeading('Finalisasi alokasi mushaf komunitas?')
-                    ->modalDescription('Seluruh pembayaran sukses akan dibekukan dan dialokasikan menjadi kelompok mushaf penuh atau fallback Umum.')
+                    ->modalDescription('Seluruh pembayaran sukses akan dibekukan dan dialokasikan menjadi kelompok mushaf penuh 603 atau fallback Umum.')
                     ->action(function (CommunityPeriod $record): void {
                         try {
                             app(CommunityPeriodFinalizer::class)->finalize($record, (int) auth()->id());

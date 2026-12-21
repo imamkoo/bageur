@@ -49,6 +49,8 @@ class RegistrationForm
                                 'failed' => 'Batal',
                             ])
                             ->default('pending')
+                            ->disabled()
+                            ->dehydrated(false)
                             ->required(),
                         TextInput::make('page_number')
                             ->label('Nomor Halaman')
