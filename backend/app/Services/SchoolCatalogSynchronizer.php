@@ -489,13 +489,15 @@ class SchoolCatalogSynchronizer
     }
 
     /**
-     * Slug nama kecamatan tanpa prefix umum ("Kec.", "Kecamatan").
+     * Kunci nama kecamatan tanpa prefix umum ("Kec.", "Kecamatan") dan tanpa
+     * tanda hubung, agar penulisan lama tetap cocok: "Ujungberung" dengan
+     * "Ujung Berung", atau "Bojong Loa Kidul" dengan "Bojongloa Kidul".
      */
     private function districtSlug(string $name): string
     {
-        $slug = Str::slug($name);
+        $slug = (string) preg_replace('/^(kec|kecamatan)-/', '', Str::slug($name));
 
-        return (string) preg_replace('/^(kec|kecamatan)-/', '', $slug);
+        return str_replace('-', '', $slug);
     }
 
     /**

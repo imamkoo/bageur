@@ -123,6 +123,23 @@ it('keeps paging until every reported row is fetched even if the api caps the pa
     expect(SchoolSuggestion::count())->toBe(5);
 });
 
+it('matches legacy district spellings that differ only by spacing', function () {
+    $ujung = District::create(['code' => '3273260', 'name' => 'Ujung Berung', 'slug' => 'ujung-berung']);
+    District::create(['code' => '3273160', 'name' => 'Bojongloa Kidul', 'slug' => 'bojongloa-kidul']);
+    Http::fake([
+        'api-sekolah-indonesia.vercel.app/sekolah/sd*' => Http::response(['dataSekolah' => [
+            ['npsn' => '10', 'sekolah' => 'SD UJUNG', 'bentuk' => 'SD', 'kabupaten_kota' => 'Kota Bandung', 'kecamatan' => 'Kec. Ujungberung'],
+            ['npsn' => '11', 'sekolah' => 'SD BOJONG', 'bentuk' => 'SD', 'kabupaten_kota' => 'Kota Bandung', 'kecamatan' => 'Kec. Bojong Loa Kidul'],
+        ], 'total_data' => 2], 200),
+        'api-sekolah-indonesia.vercel.app/*' => Http::response(['dataSekolah' => [], 'total_data' => 0], 200),
+    ]);
+
+    $this->artisan('school:sync')->assertSuccessful();
+
+    expect(SchoolSuggestion::count())->toBe(2)
+        ->and(SchoolSuggestion::where('name', 'SD UJUNG')->first()->district_id)->toBe($ujung->id);
+});
+
 it('prunes rows that are no longer in any source', function () {
     $district = District::create(['code' => '3273010', 'name' => 'Sukasari', 'slug' => 'sukasari']);
     SchoolSuggestion::create(['district_id' => $district->id, 'education_level' => 'SD', 'name' => 'SD HILANG']);
