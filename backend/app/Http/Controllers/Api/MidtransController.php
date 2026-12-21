@@ -79,7 +79,9 @@ class MidtransController extends Controller
      */
     public function syncStatus(Request $request, MidtransRegistrationSyncService $syncService): JsonResponse
     {
-        $registration = $this->findPaymentRegistration($request);
+        // Rekonsiliasi tetap boleh jalan setelah tenggat: pembayaran yang telat
+        // masuk harus bisa disinkronkan, bukan ditolak sebagai kedaluwarsa.
+        $registration = $this->findPaymentRegistration($request, rejectExpired: false);
         if ($registration instanceof JsonResponse) {
             return $registration;
         }
@@ -112,7 +114,7 @@ class MidtransController extends Controller
         ]);
     }
 
-    private function findPaymentRegistration(Request $request): Registration|JsonResponse
+    private function findPaymentRegistration(Request $request, bool $rejectExpired = true): Registration|JsonResponse
     {
         $validated = $request->validate([
             'registration_code' => ['required_without:payment_reference', 'string', 'max:255'],
@@ -127,7 +129,9 @@ class MidtransController extends Controller
         $registration = Registration::query()->where(function ($query) use ($code): void {
             $query->where('registration_code', $code)->orWhere('payment_order_id', $code)->orWhere('midtrans_order_id', $code);
         })->first();
-        if ($registration !== null && $registration->payment_expires_at?->isPast() && $registration->payment_status === 'pending') {
+        if ($rejectExpired && $registration !== null
+            && $registration->payment_status === 'pending'
+            && ($registration->paymentDeadline()?->isPast() ?? false)) {
             return response()->json(['success' => false, 'message' => 'Pesanan pembayaran sudah kedaluwarsa.'], 422);
         }
 
@@ -192,9 +196,8 @@ class MidtransController extends Controller
          * menandainya needs_review untuk periode yang sudah ditutup).
          */
         if ($newStatus !== 'success'
-            && $registration->payment_expires_at !== null
-            && $registration->payment_expires_at->isPast()
-            && $registration->payment_status === 'pending') {
+            && $registration->payment_status === 'pending'
+            && ($registration->paymentDeadline()?->isPast() ?? false)) {
             return response()->json(['success' => false, 'message' => 'Pesanan pembayaran sudah kedaluwarsa.'], 422);
         }
 

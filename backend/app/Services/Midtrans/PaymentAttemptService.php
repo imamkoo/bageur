@@ -65,6 +65,14 @@ final class PaymentAttemptService
         $registration->refresh();
         $this->assertPayable($registration);
 
+        $deadline = $registration->paymentDeadline();
+        if ($deadline !== null && $deadline->isPast()) {
+            throw new PaymentAttemptBlockedException(
+                'Batas waktu pembayaran sudah lewat. Silakan daftar ulang.',
+                422,
+            );
+        }
+
         if ($registration->payment_status === 'pending' && $registration->hasReusableSnapToken()) {
             $this->rememberOrderPointer($registration);
 
@@ -320,10 +328,11 @@ final class PaymentAttemptService
             (int) config('registration.unpaid_expiry_minutes', 60),
         )));
 
-        if ($registration->payment_expires_at !== null
-            && $registration->payment_expires_at->isFuture()
-            && $registration->payment_expires_at->lessThan($configured)) {
-            return $registration->payment_expires_at;
+        // Tenggat tetap pendaftaran selalu menang, termasuk saat sudah lewat:
+        // membuka ulang popup tidak boleh memperpanjang waktu bayar.
+        $deadline = $registration->paymentDeadline();
+        if ($deadline !== null && $deadline->lessThan($configured)) {
+            return $deadline;
         }
 
         return $configured;

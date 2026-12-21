@@ -113,13 +113,23 @@ final class SnapTokenService implements CreatesSnapPaymentToken
              * masa tahan kursi (`registration.unpaid_expiry_minutes`), sehingga
              * tidak ada order yang masih bisa dibayar setelah kursinya dilepas
              * job kedaluwarsa.
+             *
+             * Durasi dihitung dari sisa waktu ke tenggat pendaftaran: membuka
+             * ulang popup setelah cancel tidak memulai 60 menit dari awal.
              */
+            $windowMinutes = max(5, min(
+                (int) config('midtrans.snap_expiry_minutes', 60),
+                (int) config('registration.unpaid_expiry_minutes', 60),
+            ));
+
+            $deadline = $registration->paymentDeadline();
+            $remainingMinutes = $deadline !== null
+                ? max(1, (int) ceil(now()->diffInSeconds($deadline, false) / 60))
+                : $windowMinutes;
+
             $params['expiry'] = [
                 'unit' => 'minutes',
-                'duration' => max(5, min(
-                    (int) config('midtrans.snap_expiry_minutes', 60),
-                    (int) config('registration.unpaid_expiry_minutes', 60),
-                )),
+                'duration' => min($windowMinutes, $remainingMinutes),
             ];
         }
 

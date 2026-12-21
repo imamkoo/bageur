@@ -238,6 +238,10 @@ class RegistrationService
                 'base_price' => $context['base_price'],
                 'total_payment' => $context['base_price'],
                 'payment_status' => 'pending',
+                // Tenggat bayar tetap: kode pendaftaran dan popup Snap sama-sama
+                // kedaluwarsa setelah jendela ini, tidak diperpanjang saat popup
+                // dibuka ulang.
+                'payment_expires_at' => now()->addMinutes(max(5, (int) config('registration.unpaid_expiry_minutes', 60))),
                 'kampung_eligibility_confirmed_at' => $context['edition'] === self::KAMPUNG_EDITION ? now() : null,
                 'kampung_declaration_version' => $context['edition'] === self::KAMPUNG_EDITION ? self::KAMPUNG_DECLARATION_VERSION : null,
             ]);

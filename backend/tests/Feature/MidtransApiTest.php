@@ -121,6 +121,56 @@ it('returns snap token and client key for a pending registration', function () {
         ->and($registration->snap_token_expires_at)->not->toBeNull();
 });
 
+it('stores a payment deadline when a registration is created', function () {
+    $registration = makeMidtransPendingRegistration();
+
+    expect($registration->payment_expires_at)->not->toBeNull()
+        ->and($registration->payment_expires_at->lessThanOrEqualTo($registration->created_at->copy()->addMinutes(60)))->toBeTrue();
+});
+
+it('anchors the snap expiry to the registration window instead of restarting it', function () {
+    Queue::fake();
+
+    $registration = makeMidtransPendingRegistration();
+    $this->travel(30)->minutes();
+
+    $captured = null;
+    Http::fake([
+        '*/snap/v1/transactions' => function (Request $request) use (&$captured) {
+            $captured = $request->data();
+
+            return Http::response(['token' => 'anchored-snap-token'], 200);
+        },
+    ]);
+
+    $this->postJson('/api/midtrans/snap-token', [
+        'registration_code' => $registration->registration_code,
+    ])->assertSuccessful();
+
+    $expiry = $captured['expiry'] ?? null;
+
+    expect($expiry)->not->toBeNull()
+        ->and($expiry['unit'])->toBe('minutes')
+        ->and($expiry['duration'])->toBeLessThanOrEqual(30);
+});
+
+it('blocks a new snap token after the payment window has passed', function () {
+    Queue::fake();
+
+    $registration = makeMidtransPendingRegistration();
+    $this->travel(61)->minutes();
+
+    Http::fake();
+
+    $this->postJson('/api/midtrans/snap-token', [
+        'registration_code' => $registration->registration_code,
+    ])
+        ->assertStatus(422)
+        ->assertJsonPath('success', false);
+
+    Http::assertNothingSent();
+});
+
 it('rejects Midtrans notifications with an invalid signature', function () {
     $this->postJson('/api/midtrans/notification', [
         'order_id' => 'ANY',

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\SchoolNameNormalizer;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -128,6 +129,30 @@ class Registration extends Model
     public function paymentOrderId(): string
     {
         return $this->payment_order_id ?? $this->registration_code;
+    }
+
+    /**
+     * Tenggat pembayaran tetap untuk pendaftaran ini.
+     *
+     * Registrasi komunitas menyimpan tenggatnya sendiri di `payment_expires_at`.
+     * Registrasi biasa memakai jendela bayar (tahan kursi) dihitung dari
+     * `created_at`, sehingga membuka ulang popup Snap tidak pernah memperpanjang
+     * waktu bayar maupun masa berlaku kode pendaftaran.
+     */
+    public function paymentDeadline(): ?CarbonInterface
+    {
+        if ($this->payment_expires_at !== null) {
+            return $this->payment_expires_at;
+        }
+
+        if ($this->created_at === null) {
+            return null;
+        }
+
+        return $this->created_at->copy()->addMinutes(max(5, min(
+            (int) config('midtrans.snap_expiry_minutes', 60),
+            (int) config('registration.unpaid_expiry_minutes', 60),
+        )));
     }
 
     /**
