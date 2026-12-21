@@ -72,7 +72,17 @@ final class PaymentAttemptService
         }
 
         if ($registration->midtrans_order_id === null) {
-            return $this->createToken($registration, $registration->paymentOrderId());
+            // Order pertama memakai payment_order_id/registration_code jika sudah
+            // muat dalam batas 50 karakter Midtrans; bila terlalu panjang (mis.
+            // registration_code BAGEUR yang rumit), ganti dengan format ringkas
+            // (BAGEUR-R<id>-XXXXXXXX) agar tidak memicu HTTP 400
+            // "transaction_details.order_id is too long".
+            $orderId = $registration->paymentOrderId();
+            if (mb_strlen($orderId) > 50) {
+                $orderId = $this->newOrderId($registration);
+            }
+
+            return $this->createToken($registration, $orderId);
         }
 
         return $this->replaceOrder($registration, (string) $registration->midtrans_order_id);

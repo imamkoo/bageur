@@ -3,6 +3,7 @@
 use App\Contracts\CreatesSnapPaymentToken;
 use App\Models\District;
 use App\Models\Registration;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
@@ -26,6 +27,17 @@ function makeMidtransPendingRegistration(): Registration
     return Registration::query()
         ->where('registration_code', $registrationResponse->json('data.registration_code'))
         ->firstOrFail();
+}
+
+/**
+ * Extract the order id from a Midtrans reconciliation fake URL of the form
+ * `{base}/v2/{orderId}/status` (or `/expire`).
+ */
+function orderIdFromReconciliationUrl(Request $request): string
+{
+    $segments = explode('/', trim((string) parse_url($request->url(), PHP_URL_PATH), '/'));
+
+    return rawurldecode($segments[1] ?? '');
 }
 
 it('validates snap token request input', function () {
@@ -291,6 +303,8 @@ it('creates and stores a fresh snap token when the stored token has expired', fu
 });
 
 it('recovers from an existing Midtrans order id by expiring it and creating a new order', function () {
+    Queue::fake();
+
     $registration = makeMidtransPendingRegistration();
     $oldOrderId = $registration->paymentOrderId();
     $grossAmount = (string) $registration->total_payment;
@@ -301,22 +315,24 @@ it('recovers from an existing Midtrans order id by expiring it and creating a ne
                 'error_messages' => ['transaction_details.order_id has already been taken'],
             ], 400)
             ->push(['token' => 'fresh-snap-token'], 200),
-        '*/v2/*/status' => Http::sequence()
-            ->push([
-                'order_id' => $oldOrderId,
-                'transaction_status' => 'pending',
+        '*/v2/*/status' => function (Request $request) use ($grossAmount) {
+            static $call = 0;
+            $call++;
+
+            return Http::response([
+                'order_id' => orderIdFromReconciliationUrl($request),
+                'transaction_status' => $call === 1 ? 'pending' : 'expire',
                 'gross_amount' => $grossAmount,
-            ], 200)
-            ->push([
-                'order_id' => $oldOrderId,
+            ], 200);
+        },
+        '*/v2/*/expire' => function (Request $request) use ($grossAmount) {
+            return Http::response([
+                'order_id' => orderIdFromReconciliationUrl($request),
                 'transaction_status' => 'expire',
                 'gross_amount' => $grossAmount,
-            ], 200),
-        '*/v2/*/expire' => Http::response([
-            'order_id' => $oldOrderId,
-            'transaction_status' => 'expire',
-            'gross_amount' => $grossAmount,
-        ], 200),
+            ], 200);
+        },
+        '*/functions/v1/sync-event' => Http::response(['status' => 'applied'], 200),
     ]);
 
     $this->postJson('/api/midtrans/snap-token', [
@@ -343,8 +359,8 @@ it('does not create a new payment when the existing order is already paid', func
         '*/snap/v1/transactions' => Http::response([
             'error_messages' => ['transaction_details.order_id has already been taken'],
         ], 400),
-        '*/v2/*/status' => Http::response([
-            'order_id' => $oldOrderId,
+        '*/v2/*/status' => fn (Request $request) => Http::response([
+            'order_id' => orderIdFromReconciliationUrl($request),
             'transaction_status' => 'settlement',
             'gross_amount' => $grossAmount,
         ], 200),
