@@ -21,7 +21,7 @@ import {
   type SchoolNameMatch,
 } from '../lib/api'
 import { campaignGateState } from '../lib/campaign-gate.mjs'
-import { getEditionBenefits, getVipInvitation, isPublicEdition, toEdition } from '../lib/editions'
+import { editionDescriptions, getEditionBenefits, isPublicEdition, toEdition, type VipInvitation } from '../lib/editions'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
 import { formatRupiah, getBasePrice } from '../lib/payment'
 
@@ -154,12 +154,12 @@ const fallbackEditionChoices = [
   {
     value: 'reguler',
     title: 'Reguler',
-    description: 'Untuk peserta umum dengan alur pendaftaran standar.',
+    description: editionDescriptions.reguler,
   },
   {
     value: 'vip',
     title: 'VIP',
-    description: 'Untuk peserta prioritas dengan fasilitas akses khusus.',
+    description: editionDescriptions.vip,
   },
 ]
 
@@ -167,7 +167,7 @@ const customSchoolValue = '__custom_school__'
 
 export function BookingPage() {
   const navigate = useNavigate()
-  const { districts, isLoading, error, priceCategories, priceBySlug } = useHut500Data()
+  const { districts, isLoading, error, priceCategories, priceBySlug, contentBySlug } = useHut500Data()
   const [values, setValues] = useState<FormValues>(initialValues)
   const [errors, setErrors] = useState<FormErrors>({})
   const [hasSubmitted, setHasSubmitted] = useState(false)
@@ -238,18 +238,18 @@ export function BookingPage() {
 
     if (publicCategories.length > 0) {
       return publicCategories.map((c) => {
-        const fallback = fallbackEditionChoices.find((f) => f.value === c.slug)
+        const description = contentBySlug[toEdition(c.slug)].description
         return {
           value: c.slug,
           title: c.name,
-          description: fallback
-            ? `${fallback.description} Tarif pendaftaran: ${formatRupiah(c.amount)}.`
+          description: description
+            ? `${description} Tarif pendaftaran: ${formatRupiah(c.amount)}.`
             : `Tarif pendaftaran ${formatRupiah(c.amount)}.`,
         }
       })
     }
     return fallbackEditionChoices
-  }, [priceCategories])
+  }, [priceCategories, contentBySlug])
 
   const basePrice =
     priceBySlug[values.edition] ??
@@ -720,6 +720,7 @@ export function BookingPage() {
               {selectedEdition.value === 'vip' ? (
                 <VipInvitationPanel
                   price={formatRupiah(basePrice)}
+                  invitation={contentBySlug.vip.invitation}
                   onChangeEdition={() => setIsEditionModalOpen(true)}
                 />
               ) : (
@@ -728,7 +729,7 @@ export function BookingPage() {
                     <p className="text-sm font-black uppercase tracking-[0.16em] text-white/75">Jalur Pilihan</p>
                     <h2 className="mt-2 text-[28px] font-black leading-[0.95] tracking-[-0.05em]">{selectedEdition.title}</h2>
                     <p className="mt-3 text-sm font-semibold leading-6 text-white/75">{selectedEdition.description}</p>
-                    <EditionBenefitList edition={selectedEdition.value} className="mt-4 text-white/80" markerClassName="bg-white/70" />
+                    <EditionBenefitList edition={selectedEdition.value} benefits={contentBySlug[toEdition(selectedEdition.value)].benefits} className="mt-4 text-white/80" markerClassName="bg-white/70" />
                   </div>
                   <div className="flex flex-col gap-3 sm:items-end">
                     <p className="text-[28px] font-black tracking-[-0.05em]">{formatRupiah(basePrice)}</p>
@@ -1037,7 +1038,7 @@ export function BookingPage() {
                         </span>
                       </div>
                       <p className="mt-5 text-sm font-semibold leading-6 text-[#292524]/70">{option.description}</p>
-                      <EditionBenefitList edition={option.value} className="mt-5 border-t border-black/10 pt-4 text-[#292524]/75" />
+                      <EditionBenefitList edition={option.value} benefits={contentBySlug[toEdition(option.value)].benefits} className="mt-5 border-t border-black/10 pt-4 text-[#292524]/75" />
                     </button>
                   )
                 })
@@ -1052,14 +1053,16 @@ export function BookingPage() {
 
 function EditionBenefitList({
   edition,
+  benefits: providedBenefits,
   className = '',
   markerClassName = 'bg-[#f59e0b]',
 }: {
   edition: string
+  benefits?: string[]
   className?: string
   markerClassName?: string
 }) {
-  const benefits = getEditionBenefits(edition)
+  const benefits = providedBenefits ?? getEditionBenefits(edition)
   if (benefits.length === 0) return null
 
   return (
@@ -1079,13 +1082,13 @@ function EditionBenefitList({
 
 function VipInvitationPanel({
   price,
+  invitation,
   onChangeEdition,
 }: {
   price: string
+  invitation: VipInvitation
   onChangeEdition: () => void
 }) {
-  const invitation = getVipInvitation()
-
   return (
     <div
       data-testid="vip-invitation-panel"

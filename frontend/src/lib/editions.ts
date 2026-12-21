@@ -27,7 +27,14 @@ export const editionBenefits: Record<Edition, string[]> = {
   vip: vipBenefits,
 }
 
-export const vipInvitation = {
+export type VipInvitation = {
+  kicker: string
+  title: string
+  description: string
+  notes: string[]
+}
+
+export const vipInvitation: VipInvitation = {
   kicker: 'Paket VIP',
   title: 'VIP',
   description:
@@ -47,6 +54,72 @@ export const editionLabels: Record<Edition, string> = {
   kampung: 'Mushaf Kampung',
   reguler: 'Reguler',
   vip: 'VIP',
+}
+
+export const editionDescriptions: Record<Edition, string> = {
+  kampung: '',
+  reguler: 'Untuk peserta umum dengan alur pendaftaran standar.',
+  vip: 'Untuk peserta prioritas dengan fasilitas akses khusus.',
+}
+
+export type EditionContentSource = {
+  slug: string
+  description?: string | null
+  benefits?: string[] | null
+  invitation?: {
+    kicker?: string | null
+    title?: string | null
+    description?: string | null
+    notes?: string[] | null
+  } | null
+}
+
+export type EditionContent = {
+  description: string
+  benefits: string[]
+  invitation: VipInvitation
+}
+
+function cleanText(value: string | null | undefined): string | null {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : null
+}
+
+function cleanList(values: string[] | null | undefined): string[] | null {
+  const cleaned = (values ?? []).map((value) => value.trim()).filter(Boolean)
+  return cleaned.length > 0 ? cleaned : null
+}
+
+/**
+ * Gabungkan konten yang dikelola admin dengan copy bawaan. Kolom yang kosong
+ * atau hanya berisi spasi tetap memakai bawaan agar tampilan tidak pernah
+ * kehilangan teks.
+ */
+export function resolveEditionContent(source: EditionContentSource): EditionContent {
+  const edition = isEdition(source.slug) ? source.slug : 'reguler'
+  const invitation = source.invitation ?? {}
+
+  return {
+    description: cleanText(source.description) ?? editionDescriptions[edition],
+    benefits: cleanList(source.benefits) ?? editionBenefits[edition],
+    invitation: {
+      kicker: cleanText(invitation.kicker) ?? vipInvitation.kicker,
+      title: cleanText(invitation.title) ?? vipInvitation.title,
+      description: cleanText(invitation.description) ?? vipInvitation.description,
+      notes: cleanList(invitation.notes) ?? vipInvitation.notes,
+    },
+  }
+}
+
+export function buildEditionContent(
+  categories: EditionContentSource[],
+): Record<Edition, EditionContent> {
+  return Object.fromEntries(
+    (Object.keys(editionLabels) as Edition[]).map((slug) => [
+      slug,
+      resolveEditionContent(categories.find((category) => category.slug === slug) ?? { slug }),
+    ]),
+  ) as Record<Edition, EditionContent>
 }
 
 /**

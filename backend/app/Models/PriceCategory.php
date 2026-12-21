@@ -16,6 +16,8 @@ class PriceCategory extends Model
             'is_active' => 'boolean',
             'amount' => 'integer',
             'sort_order' => 'integer',
+            'benefits' => 'array',
+            'invitation' => 'array',
         ];
     }
 
@@ -25,6 +27,9 @@ class PriceCategory extends Model
         'amount',
         'is_active',
         'sort_order',
+        'description',
+        'benefits',
+        'invitation',
     ];
 
     /**
