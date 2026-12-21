@@ -156,6 +156,7 @@ export type Registration = {
     base_price: number
     total_payment: number
   }
+  payment_expires_at?: string | null
   created_at?: string
   updated_at?: string
 }

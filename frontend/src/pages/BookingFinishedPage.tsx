@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
 import { MidtransPayButton } from '../components/MidtransPayButton'
+import { ExpiredPaymentActions, PaymentDeadline } from '../components/PaymentDeadline'
 import { getLastRegistration, getRegistrationStatus, saveLastRegistration, type PaymentUiStatus, type Registration } from '../lib/api'
 import { bookingDisplay, getPaymentIdentity } from '../lib/community-view.mjs'
 import { getEditionLabel } from '../lib/editions'
 import { formatRupiah } from '../lib/payment'
-import { paymentStatusUi } from '../lib/paymentStatusUi'
+import { expiredPaymentUi, paymentStatusUi } from '../lib/paymentStatusUi'
+import { usePaymentCountdown } from '../hooks/usePaymentCountdown'
 
 const POLL_INTERVAL_MS = 15_000
 const POLL_MAX_ATTEMPTS = 20
@@ -75,6 +77,7 @@ export function BookingFinishedPage() {
           status: row.status,
           page_number: row.page_number,
           total_payment: row.total_payment,
+          payment_expires_at: row.payment_expires_at ?? raw.payment_expires_at,
           updated_at: row.updated_at,
         }
         saveLastRegistration(merged)
@@ -121,7 +124,11 @@ export function BookingFinishedPage() {
   const batchLabel = registration?.batch?.name
   const districtLabel = registration?.district?.name
   const pageLabel = registration?.page_number ? `Halaman ${registration.page_number}` : null
-  const statusUi = registration ? paymentStatusUi[registration.status] : null
+  const countdown = usePaymentCountdown(registration?.payment_expires_at)
+  const isPaymentExpired = registration?.status === 'pending' && countdown.expired
+  const statusUi = registration
+    ? (isPaymentExpired ? expiredPaymentUi : paymentStatusUi[registration.status])
+    : null
   const primaryActionClass = registration?.status === 'success'
     ? 'bg-emerald-600 shadow-[0_18px_48px_rgba(5,150,105,0.18)] hover:bg-emerald-700'
     : registration?.status === 'failed'
@@ -194,13 +201,20 @@ export function BookingFinishedPage() {
                 <div className="mt-6 border-t border-white/15 pt-6">
                   <p className="mb-3 text-xs font-black uppercase tracking-[0.14em] text-white/75">Pembayaran</p>
                   {registration.status === 'pending' && paymentIdentity ? (
-                    <MidtransPayButton
-                      paymentIdentity={paymentIdentity}
-                      onSyncedPaymentStatus={applyPaymentStatusToSession}
-                      onFlowEnd={() => void refreshRegistrationStatus()}
-                      label="Bayar sekarang"
-                      variant="onDark"
-                    />
+                    isPaymentExpired ? (
+                      <ExpiredPaymentActions />
+                    ) : (
+                      <>
+                        <PaymentDeadline label={countdown.label} tone={countdown.tone} />
+                        <MidtransPayButton
+                          paymentIdentity={paymentIdentity}
+                          onSyncedPaymentStatus={applyPaymentStatusToSession}
+                          onFlowEnd={() => void refreshRegistrationStatus()}
+                          label="Bayar sekarang"
+                          variant="onDark"
+                        />
+                      </>
+                    )
                   ) : (
                     <StatusAction status={registration.status} label={statusUi?.actionLabel ?? statusUi?.label ?? ''} />
                   )}

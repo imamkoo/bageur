@@ -12,6 +12,24 @@ type PaymentStatusUiConfig = {
   staticActionClass?: string
 }
 
+/**
+ * Tampilan saat jendela bayar 60 menit sudah lewat tetapi status backend masih
+ * `pending` (job pelepasan kursi berjalan tiap 10 menit). Begitu backend
+ * menandai `canceled`, tampilan `canceled` biasa yang dipakai.
+ */
+export const expiredPaymentUi: PaymentStatusUiConfig = {
+  label: 'Kedaluwarsa',
+  eyebrow: 'Waktu pembayaran habis',
+  badgeClass: 'bg-amber-50 text-amber-800 ring-1 ring-amber-200',
+  asideClass:
+    'border border-zinc-400/12 bg-gradient-to-br from-zinc-700 via-zinc-700 to-zinc-800 shadow-[0_20px_60px_rgba(63,63,70,0.18)]',
+  iconClass: 'bg-amber-600 shadow-[0_14px_36px_rgba(180,83,9,0.24)]',
+  bodyText:
+    'Batas waktu pembayaran 60 menit sudah lewat, sehingga kursi pendaftaran ini dilepas agar bisa dipakai peserta lain.',
+  actionNote:
+    'Daftar ulang untuk mendapatkan kursi baru, atau hubungi bantuan dengan menyertakan kode pendaftaran ini bila Anda sudah terlanjur membayar.',
+}
+
 export const paymentStatusUi: Record<PaymentUiStatus, PaymentStatusUiConfig> = {
   pending: {
     label: 'Menunggu pembayaran',

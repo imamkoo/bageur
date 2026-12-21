@@ -6,11 +6,13 @@ import { Swiper, SwiperSlide } from 'swiper/react'
 import { AppNavbar } from '../components/AppNavbar'
 import { MidtransPayButton } from '../components/MidtransPayButton'
 import { MobileAppNavigation } from '../components/MobileAppNavigation'
+import { ExpiredPaymentActions, PaymentDeadline } from '../components/PaymentDeadline'
 import { getLastRegistration, getRegistrationStatus, type RegistrationStatus } from '../lib/api'
 import { bookingDisplay } from '../lib/community-view.mjs'
 import { getEditionLabel } from '../lib/editions'
 import { formatRupiah } from '../lib/payment'
-import { paymentStatusUi } from '../lib/paymentStatusUi'
+import { expiredPaymentUi, paymentStatusUi } from '../lib/paymentStatusUi'
+import { usePaymentCountdown } from '../hooks/usePaymentCountdown'
 
 import 'swiper/css'
 import 'swiper/css/navigation'
@@ -286,7 +288,9 @@ type StatusResultCardProps = {
 }
 
 function StatusResultCard({ status, index, total, onAfterPayment }: StatusResultCardProps) {
-  const statusUi = paymentStatusUi[status.status]
+  const countdown = usePaymentCountdown(status.payment_expires_at)
+  const isPaymentExpired = status.status === 'pending' && countdown.expired
+  const statusUi = isPaymentExpired ? expiredPaymentUi : paymentStatusUi[status.status]
   const display = bookingDisplay(status)
   const codeTail = display.code
     ? extractCodeTail(display.code)
@@ -348,20 +352,29 @@ function StatusResultCard({ status, index, total, onAfterPayment }: StatusResult
             {status.status === 'pending' && display.canPay && display.paymentReference ? (
               <>
                 <p className="mb-3 text-xs font-black uppercase tracking-[0.14em] text-white/75">Pembayaran</p>
-                <MidtransPayButton
-                  paymentIdentity={display.paymentReference}
-                  onFlowEnd={onAfterPayment}
-                  label="Bayar sekarang"
-                  variant="onDark"
-                />
+                {isPaymentExpired ? (
+                  <ExpiredPaymentActions />
+                ) : (
+                  <>
+                    <PaymentDeadline label={countdown.label} tone={countdown.tone} />
+                    <MidtransPayButton
+                      paymentIdentity={display.paymentReference}
+                      onFlowEnd={onAfterPayment}
+                      label="Bayar sekarang"
+                      variant="onDark"
+                    />
+                  </>
+                )}
               </>
             ) : (
               <StatusAction status={status.status} label={statusUi.actionLabel ?? statusUi.label} />
             )}
             <p className="mt-3 text-xs font-semibold leading-5 text-white/75">
-              {status.status === 'pending'
-                ? 'Setelah menyelesaikan pembayaran di jendela yang terbuka, status "Lunas" biasanya muncul dalam beberapa detik. Tutup jendela bila sudah selesai, lalu segarkan halaman atau lacak ulang.'
-                : statusUi.actionNote}
+              {isPaymentExpired
+                ? expiredPaymentUi.actionNote
+                : status.status === 'pending'
+                  ? 'Setelah menyelesaikan pembayaran di jendela yang terbuka, status "Lunas" biasanya muncul dalam beberapa detik. Tutup jendela bila sudah selesai, lalu segarkan halaman atau lacak ulang.'
+                  : statusUi.actionNote}
             </p>
           </div>
         </aside>
