@@ -806,7 +806,7 @@ export function BookingPage() {
                 <Field label="Nomor WhatsApp" name="phone_number" value={values.phone_number} error={errors.phone_number} placeholder="Contoh: 081234567890" type="tel" onChange={updateValue} />
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Select label="Kecamatan Aktif" name="district_id" value={values.district_id} error={errors.district_id} placeholder={isLoading ? 'Memuat data...' : 'Pilih area pendaftaran'} options={districts.map((district) => ({ label: district.name, value: String(district.id) }))} onChange={updateValue} />
-                  <Select label="Jenis Institusi" name="institution_type" value={values.institution_type} error={errors.institution_type} options={institutionChoices.filter((choice) => allowedInstitutionTypes(values.edition).includes(choice.value)).map((choice) => ({ label: choice.label, value: choice.value }))} onChange={updateValue} />
+                  <Select label="Asal Peserta" name="institution_type" value={values.institution_type} error={errors.institution_type} options={institutionChoices.filter((choice) => allowedInstitutionTypes(values.edition).includes(choice.value)).map((choice) => ({ label: choice.label, value: choice.value }))} onChange={updateValue} />
                 </div>
                 {values.institution_type === 'SEKOLAH' ? (
                   <>
@@ -931,7 +931,7 @@ export function BookingPage() {
                     onChange={updateValue}
                   />
                 )}
-                <Field label="Alamat Email (Opsional)" name="email" value={values.email} error={errors.email} placeholder="Surat elektronik aktif" type="email" onChange={updateValue} />
+                <Field label="Alamat Email (Opsional)" name="email" value={values.email} error={errors.email} placeholder="email@anda.com" type="email" onChange={updateValue} />
 
                 {needsPersonalDocs ? (
                   <div className="mt-2 rounded-[26px] border border-[#f59e0b]/30 bg-[#fff7ed]/60 p-5">
