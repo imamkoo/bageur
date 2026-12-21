@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { photos } from '../assets/projectAssets'
 import { getBatches, getDistricts, getPriceCategories, type ApiBatch, type ApiDistrict, type ApiPriceCategory } from '../lib/api'
-import { defaultEditionPrices, type Edition } from '../lib/editions'
+import { buildEditionContent, defaultEditionPrices, type Edition, type EditionContent } from '../lib/editions'
 import { getBasePrice } from '../lib/payment'
 import type { Batch, District } from '../types/batch'
 
@@ -28,6 +28,7 @@ type Hut500DataState = {
   batches: Batch[]
   priceCategories: ApiPriceCategory[]
   priceBySlug: Record<string, number>
+  contentBySlug: Record<Edition, EditionContent>
   stats: Hut500PublicStats
   isLoading: boolean
   error: string
@@ -206,6 +207,7 @@ export function useHut500Data(): Hut500DataState {
       batches: apiBatches,
       priceCategories,
       priceBySlug,
+      contentBySlug: buildEditionContent(priceCategories),
       stats: apiBatches.length > 0 ? computeStats(apiBatches) : emptyStats,
       isLoading,
       error,

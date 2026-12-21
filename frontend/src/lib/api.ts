@@ -115,6 +115,14 @@ export type ApiPriceCategory = {
   slug: string
   name: string
   amount: number
+  description?: string | null
+  benefits?: string[] | null
+  invitation?: {
+    kicker?: string | null
+    title?: string | null
+    description?: string | null
+    notes?: string[] | null
+  } | null
 }
 
 export type RegistrationPayload = {

@@ -2,9 +2,12 @@
 
 namespace App\Filament\Resources\PriceCategories\Schemas;
 
+use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class PriceCategoryForm
@@ -21,6 +24,7 @@ class PriceCategoryForm
                         ->maxLength(32)
                         ->regex('/^[a-z0-9_]+$/')
                         ->helperText('Huruf kecil, angka, dan underscore. Harus unik.')
+                        ->live()
                         ->unique(table: 'price_categories', column: 'slug', ignoreRecord: true),
                     TextInput::make('name')
                         ->label('Nama tampilan')
@@ -40,6 +44,37 @@ class PriceCategoryForm
                     Toggle::make('is_active')
                         ->label('Aktif')
                         ->default(true),
+                ]),
+            Section::make('Konten paket')
+                ->description('Teks ini tampil di halaman pendaftaran publik. Harga tetap diambil dari kolom Harga.')
+                ->schema([
+                    Textarea::make('description')
+                        ->label('Deskripsi paket')
+                        ->rows(3)
+                        ->maxLength(1000),
+                    TagsInput::make('benefits')
+                        ->label('Manfaat ("Yang Anda dapatkan")')
+                        ->helperText('Satu entri per manfaat. Urutan mengikuti urutan entri.')
+                        ->reorderable(),
+                ]),
+            Section::make('Undangan VIP')
+                ->description('Hanya dipakai panel undangan pada paket VIP.')
+                ->visible(fn (Get $get): bool => $get('slug') === 'vip')
+                ->schema([
+                    TextInput::make('invitation.kicker')
+                        ->label('Kicker')
+                        ->maxLength(255),
+                    TextInput::make('invitation.title')
+                        ->label('Judul')
+                        ->maxLength(255),
+                    Textarea::make('invitation.description')
+                        ->label('Deskripsi undangan')
+                        ->rows(3)
+                        ->maxLength(1000),
+                    TagsInput::make('invitation.notes')
+                        ->label('Catatan undangan')
+                        ->helperText('Satu entri per catatan.')
+                        ->reorderable(),
                 ]),
         ]);
     }

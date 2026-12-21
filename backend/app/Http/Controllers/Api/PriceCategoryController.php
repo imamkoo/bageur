@@ -14,7 +14,7 @@ class PriceCategoryController extends Controller
             ->active()
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->get(['slug', 'name', 'amount']);
+            ->get(['slug', 'name', 'amount', 'description', 'benefits', 'invitation']);
 
         return response()->json([
             'success' => true,
