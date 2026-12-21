@@ -13,7 +13,7 @@
 #   - Secret READ via project env vars (SETTINGS > Environment Variables):
 #     CPANEL_DEPLOY_SECRET, CPANEL_DEPLOY_ENDPOINT, GITHUB_TOKEN,
 #     ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
-#     ANDROID_KEY_PASSWORD, DEPLOY_MAINTENANCE_TOKEN (opsional)
+#     ANDROID_KEY_PASSWORD, DEPLOY_MAINTENANCE_TOKEN
 #   - Deploy: hanya pada branch main, setelah job CI sukses (requires),
 #     memakai build_archive.py + upload_chunks.py di .github/scripts.
 #
@@ -202,6 +202,25 @@ jobs:
             python3 .github/scripts/build_archive.py backend "$TMP/bageur-backend.zip" "$TMP/manifest.json" "backend"
             CPANEL_DEPLOY_SECRET="$CPANEL_DEPLOY_SECRET" \
               python3 .github/scripts/upload_chunks.py "$TMP/manifest.json" "$CPANEL_DEPLOY_ENDPOINT"
+      - run:
+          name: Run pending migrations
+          command: |
+            set -euo pipefail
+            if [ -z "${DEPLOY_MAINTENANCE_TOKEN:-}" ]; then
+              echo "ERROR: DEPLOY_MAINTENANCE_TOKEN kosong; kode yang butuh skema baru akan ter-deploy rusak"
+              exit 1
+            fi
+            # Arsip tidak bisa menjalankan artisan, jadi migrasi diterapkan lewat
+            # endpoint bertoken. No-op bila tidak ada migrasi tertunda.
+            code=$(curl -s -o migrate.json -w '%{http_code}' --max-time 120 \
+              -X POST -H "X-Deploy-Maintenance-Token: ${DEPLOY_MAINTENANCE_TOKEN}" \
+              "${CPANEL_API_BASE_URL}/maintenance/migrate" || true)
+            head -c 600 migrate.json 2>/dev/null || true; echo
+            if [ "$code" = "200" ]; then
+              exit 0
+            fi
+            echo "ERROR: migrate gagal dengan HTTP ${code}: migrasi tertunda tidak diterapkan"
+            exit 1
       - run:
           name: Build frontend (web) + arsip + upload HMAC
           command: |
