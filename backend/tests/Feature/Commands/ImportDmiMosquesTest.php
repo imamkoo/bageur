@@ -135,6 +135,33 @@ HTML;
     expect(Mosque::query()->where('dmi_code', 'M-1')->count())->toBe(1);
 });
 
+it('restores a soft-deleted mosque sharing the same dmi_code instead of duplicate-inserting', function () {
+    $trashed = Mosque::query()->create([
+        'dmi_code' => 'M-1',
+        'name' => 'Masjid Lama',
+        'source' => 'dmi',
+    ]);
+
+    $trashed->delete();
+
+    Http::fake([
+        'https://dmi.or.id/*' => Http::response(dmiImportHtml(), 200),
+    ]);
+
+    $this->artisan('mosque:import', [
+        '--max-pages' => 1,
+        '--delay' => 0,
+    ])->assertSuccessful();
+
+    // Tidak boleh ada baris baru: indeks unik dmi_code tetap menghuni slot,
+    // jadi baris trashed harus dipulihkan, bukan di-insert ulang.
+    expect(Mosque::query()->where('dmi_code', 'M-1')->count())->toBe(1)
+        ->and(Mosque::query()->withTrashed()->where('dmi_code', 'M-1')->count())->toBe(1);
+
+    $mosque = Mosque::query()->where('dmi_code', 'M-1')->firstOrFail();
+    expect($mosque->name)->toBe('Masjid Contoh');
+});
+
 it('preserves admin active status and phone while resetting stale verification', function () {
     $existing = Mosque::query()->create([
         'dmi_code' => 'M-1',

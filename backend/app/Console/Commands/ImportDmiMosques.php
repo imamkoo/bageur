@@ -221,6 +221,23 @@ class ImportDmiMosques extends Command
             $mosque = Mosque::query()->where('dmi_code', $code)->first();
 
             if ($mosque === null) {
+                // Indeks unik dmi_code tetap memperhitungkan baris yang
+                // dihapus secara lunak (soft delete). Jika ada baris trashed
+                // dengan kode yang sama, pulihkan alih-alih menyisipkan
+                // ulang, karena INSERT akan bertabrakan dengan kunci unik
+                // (SQLSTATE 23000/1062).
+                $trashed = Mosque::query()
+                    ->withTrashed()
+                    ->where('dmi_code', $code)
+                    ->first();
+
+                if ($trashed !== null) {
+                    $trashed->restore();
+                    $mosque = $trashed;
+                }
+            }
+
+            if ($mosque === null) {
                 $mosque = $this->findDuplicate($name, $row['address'] ?? null);
             }
 
