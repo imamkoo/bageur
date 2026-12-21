@@ -217,16 +217,19 @@ template dari JEJAKA500; setelah deploy pertama, jalankan sinkronisasi sekali:
 cd ~/followtheline.id/bageur/api
 ea-php84 artisan mosque:import-bandung --dry-run   # cek rencana dulu
 ea-php84 artisan mosque:import-bandung            # bersihkan non-Bandung + impor DMI Jabar
-ea-php84 artisan school:import-bandung --dry-run  # cek rencana dulu
-ea-php84 artisan school:import-bandung            # isi SD/SMP dari Open Data Bandung
+ea-php84 artisan school:sync --dry-run  # cek rencana dulu
+ea-php84 artisan school:sync            # isi SD/SMP/SMA/SMK dari semua sumber
 ```
 
 - `mosque:import-bandung` menghapus masjid `source=dmi` yang kota-nya **bukan**
   Bandung (mis. DKI Jakarta), lalu mengimpor DMI Jawa Barat (`--province=9`)
   yang menyebut "Bandung".
-- `school:import-bandung` membaca Open Data resmi Dinas Pendidikan Kota Bandung
-  (SD & SMP, berisi NPSN + koordinat) dan mengisi `school_suggestions` per
-  kecamatan.
+- `school:sync` menggabungkan Open Data resmi Dinas Pendidikan Kota Bandung
+  (SD & SMP, berisi NPSN + koordinat) dengan API direktori nasional
+  (SD/SMP/SMA/SMK), memetakan MI/MTs/MA/SMK ke jenjang form, lalu upsert per
+  NPSN **tanpa menghapus data lama**. Tambahkan `--prune` bila ingin membuang
+  baris yang sudah tidak ada di sumber, dan `--refresh` untuk menimpa field
+  dengan nilai terbaru.
 - Setelah itu, verifikasi: `ea-php84 artisan tinker --execute 'dump(App\Models\Mosque::where("city","like","%Bandung%")->count());'`
 
 > Catatan: jika `ea-php84` belum tersedia, gunakan `php` bila versi server
