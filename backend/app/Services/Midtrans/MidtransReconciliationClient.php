@@ -56,12 +56,36 @@ final class MidtransReconciliationClient
             );
         }
 
-        if (! isset($body['order_id'])
-            || mb_strtoupper((string) $body['order_id']) !== mb_strtoupper($orderId)) {
+        if (! isset($body['order_id'])) {
+            $statusCode = isset($body['status_code']) ? (string) $body['status_code'] : '';
+            $statusMessage = isset($body['status_message']) && is_string($body['status_message'])
+                ? mb_strtolower($body['status_message'])
+                : '';
+
+            // Midtrans membalas HTTP 200 dengan status_code 404 saat order tidak
+            // ada di environment aktif (mis. transaksi lama dari sandbox).
+            if ($statusCode === '404'
+                || str_contains($statusMessage, "doesn't exist")
+                || str_contains($statusMessage, 'not found')) {
+                return new MidtransReconciliationResult(
+                    orderId: $orderId,
+                    status: 'not_found',
+                    errorMessage: 'Transaction not found on gateway'
+                );
+            }
+
             return new MidtransReconciliationResult(
                 orderId: $orderId,
                 status: 'error',
-                errorMessage: 'Gateway response order_id mismatch or missing'
+                errorMessage: 'Gateway response order_id missing'
+            );
+        }
+
+        if (mb_strtoupper((string) $body['order_id']) !== mb_strtoupper($orderId)) {
+            return new MidtransReconciliationResult(
+                orderId: $orderId,
+                status: 'error',
+                errorMessage: 'Gateway response order_id mismatch'
             );
         }
 
