@@ -114,13 +114,14 @@ class ImportBandungSchools extends Command
             $apiRows = $this->fetchFromIndonesiaSchoolApi($level);
 
             // apiindonesia.id tidak memuat data Kota Bandung (3273) untuk
-            // beberapa jenjang. Bila kosong, ambil dari API nasional
-            // api-sekolah-indonesia (tanpa key, tabel klien per kota).
-            if ($apiRows === null) {
+            // beberapa jenjang: respons sukses tapi data kosong ([]) atau
+            // gagal/tanpa key (null). Bila tidak ada baris, ambil dari API
+            // nasional api-sekolah-indonesia (tanpa key, filter klien per kota).
+            if (empty($apiRows)) {
                 $apiRows = $this->fetchFromNationalSchoolApi($level);
             }
 
-            if ($apiRows === null) {
+            if (empty($apiRows)) {
                 $this->warn("Sumber untuk jenjang {$level} tidak ditemukan. Dilewati.");
 
                 continue;

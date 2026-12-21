@@ -65,8 +65,8 @@ it('skips rows without a matching district', function () {
     expect(SchoolSuggestion::query()->count())->toBe(0);
 });
 
-it('falls back to national school api when indonesia school api is empty', function () {
-    config()->set('services.indonesia_school_api.key', '');
+it('falls back to national school api when indonesia school api returns empty data', function () {
+    config()->set('services.indonesia_school_api.key', 'test-key');
     config()->set('services.indonesia_school_api.url', 'https://use.apiindonesia.id/api/v1/sekolah');
 
     District::query()->create([
@@ -110,6 +110,12 @@ it('falls back to national school api when indonesia school api is empty', funct
     ];
 
     Http::fake([
+        // apiindonesia.id sukses tapi TANPA data Kota Bandung.
+        'use.apiindonesia.id/*' => Http::response([
+            'success' => true,
+            'data' => [],
+            'meta' => ['total' => 0, 'page' => 1, 'per_page' => 200, 'total_pages' => 0],
+        ], 200),
         'api-sekolah-indonesia.vercel.app/*' => Http::response([
             'status' => 'success',
             'dataSekolah' => $national,
