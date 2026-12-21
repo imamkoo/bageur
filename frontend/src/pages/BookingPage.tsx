@@ -279,7 +279,7 @@ export function BookingPage() {
         value: String(mosque.id),
       })),
       {
-        label: 'Lainnya / belum ada di daftar DMI',
+        label: 'Lainnya / belum ada di daftar',
         value: customSchoolValue,
       },
     ]
@@ -363,7 +363,7 @@ export function BookingPage() {
       void fetchMosques({
         query: query.length >= 2 ? query : undefined,
         districtId: values.district_id,
-        limit: 25,
+        limit: 500,
         signal: controller.signal,
       })
         .then((options) => {
@@ -810,7 +810,7 @@ export function BookingPage() {
                   <>
                     <SearchableSchoolSelect
                       key={mosqueFieldResetKey}
-                      label="Nama Masjid (data DMI)"
+                      label="Nama Masjid"
                       options={mosqueSelectOptions}
                       value={mosqueSelectValue}
                       placeholder={
@@ -824,9 +824,9 @@ export function BookingPage() {
                       disabled={!values.district_id}
                       customOptionValue={customSchoolValue}
                       entityLabel="masjid"
-                      helperText="Ketik nama masjid untuk mencari katalog DMI. Pilih 'Lainnya' jika masjid belum terdaftar."
+                      helperText="Ketik nama masjid untuk mencari katalog masjid. Pilih 'Lainnya' jika masjid belum terdaftar."
                       searchPlaceholder="Cari nama masjid…"
-                      emptyText="Belum ada masjid yang cocok di katalog DMI. Pilih 'Lainnya' lalu ketik nama masjid Anda."
+                      emptyText="Belum ada masjid yang cocok di katalog masjid. Pilih 'Lainnya' lalu ketik nama masjid Anda."
                       remote
                       onSearch={setMosqueSearchQuery}
                       onChange={updateMosqueSelection}

@@ -75,6 +75,21 @@ return [
         'local_json' => null,
     ],
 
+    // Katalog masjid: DMI sebagai sumber utama, SIMAS hanya untuk kecamatan
+    // yang tidak tercakup DMI (dipakai oleh gemma449/Kabupaten Sumedang).
+    'mosque_sources' => [
+        'dmi' => [
+            'province' => env('MOSQUE_DMI_PROVINCE', '9'),
+            'scope_cities' => ['Kota Bandung', 'Bandung'],
+            'district_aliases' => [],
+            'district_overrides' => [],
+            'delay_ms' => (int) env('MOSQUE_DMI_DELAY_MS', 250),
+            'retries' => (int) env('MOSQUE_DMI_RETRIES', 3),
+            'retry_delay_ms' => (int) env('MOSQUE_DMI_RETRY_DELAY_MS', 1000),
+            'timeout' => (int) env('MOSQUE_DMI_TIMEOUT', 30),
+        ],
+    ],
+
     // Daftar masjid resmi Kota Bandung (Open Data).
     'bandung_mosque_source' => [
         'url' => env(

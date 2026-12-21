@@ -18,7 +18,7 @@ class MosqueController extends Controller
             'q' => ['nullable', 'string', 'min:2', 'max:120'],
             'district_id' => ['nullable', 'integer', 'exists:districts,id'],
             'city' => ['nullable', 'string', 'max:120'],
-            'limit' => ['nullable', 'integer', 'min:1', 'max:25'],
+            'limit' => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 
         $query = Mosque::query()
