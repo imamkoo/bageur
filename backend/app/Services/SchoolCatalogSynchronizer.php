@@ -394,6 +394,8 @@ class SchoolCatalogSynchronizer
         foreach (self::NATIONAL_SEGMENTS as $level => $segment) {
             $page = 1;
             $total = 0;
+            $fetched = 0;
+            $seen = [];
 
             while ($page <= $maxPages) {
                 $response = Http::withoutVerifying()
@@ -417,11 +419,23 @@ class SchoolCatalogSynchronizer
                 }
 
                 $total = (int) ($payload['total_data'] ?? $total);
+                $fresh = 0;
 
                 foreach ($items as $item) {
                     if (! is_array($item)) {
                         continue;
                     }
+
+                    $identity = trim((string) ($item['npsn'] ?? ''))
+                        ?: trim((string) ($item['sekolah'] ?? '')).'|'.trim((string) ($item['kecamatan'] ?? ''));
+
+                    if (isset($seen[$identity])) {
+                        continue;
+                    }
+
+                    $seen[$identity] = true;
+                    $fresh++;
+                    $fetched++;
 
                     if (is_string($city) && $city !== '' && ! $this->sameLabel($item['kabupaten_kota'] ?? '', $city)) {
                         continue;
@@ -441,7 +455,8 @@ class SchoolCatalogSynchronizer
                     ];
                 }
 
-                if ($page * $perPage >= $total) {
+                // Halaman berulang (API mengabaikan parameter page) atau data habis.
+                if ($fresh === 0 || ($total > 0 && $fetched >= $total)) {
                     break;
                 }
 

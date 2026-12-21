@@ -99,6 +99,30 @@ it('reports rows whose district cannot be matched', function () {
     expect(SchoolSuggestion::count())->toBe(0);
 });
 
+it('keeps paging until every reported row is fetched even if the api caps the page size', function () {
+    District::create(['code' => '3273010', 'name' => 'Sukasari', 'slug' => 'sukasari']);
+    config(['services.school_sources.per_page' => 1000]);
+    Http::fake([
+        'api-sekolah-indonesia.vercel.app/sekolah/sd*' => Http::sequence()
+            ->push(['dataSekolah' => [
+                ['npsn' => '1', 'sekolah' => 'SD A', 'bentuk' => 'SD', 'kabupaten_kota' => 'Kota Bandung', 'kecamatan' => 'Kec. Sukasari'],
+                ['npsn' => '2', 'sekolah' => 'SD B', 'bentuk' => 'SD', 'kabupaten_kota' => 'Kota Bandung', 'kecamatan' => 'Kec. Sukasari'],
+            ], 'total_data' => 5], 200)
+            ->push(['dataSekolah' => [
+                ['npsn' => '3', 'sekolah' => 'SD C', 'bentuk' => 'SD', 'kabupaten_kota' => 'Kota Bandung', 'kecamatan' => 'Kec. Sukasari'],
+                ['npsn' => '4', 'sekolah' => 'SD D', 'bentuk' => 'SD', 'kabupaten_kota' => 'Kota Bandung', 'kecamatan' => 'Kec. Sukasari'],
+            ], 'total_data' => 5], 200)
+            ->push(['dataSekolah' => [
+                ['npsn' => '5', 'sekolah' => 'SD E', 'bentuk' => 'SD', 'kabupaten_kota' => 'Kota Bandung', 'kecamatan' => 'Kec. Sukasari'],
+            ], 'total_data' => 5], 200),
+        'api-sekolah-indonesia.vercel.app/*' => Http::response(['dataSekolah' => [], 'total_data' => 0], 200),
+    ]);
+
+    $this->artisan('school:sync')->assertSuccessful();
+
+    expect(SchoolSuggestion::count())->toBe(5);
+});
+
 it('prunes rows that are no longer in any source', function () {
     $district = District::create(['code' => '3273010', 'name' => 'Sukasari', 'slug' => 'sukasari']);
     SchoolSuggestion::create(['district_id' => $district->id, 'education_level' => 'SD', 'name' => 'SD HILANG']);
