@@ -1,0 +1,111 @@
+<?php
+
+use App\Models\District;
+use App\Models\SchoolSuggestion;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+function fakeBageurSchoolSources(array $overrides = []): void
+{
+    Http::fake(array_merge([
+        'opendata.bandung.go.id/*sekolah_dasar*' => Http::response(
+            "npsn,nama_sekolah,bps_kode_kecamatan,bps_nama_kecamatan,alamat,latitude,longitude\n"
+            ."111,SDN SUKASARI,3273010,SUKASARI,JL A,-6.8,107.5\n", 200),
+        'opendata.bandung.go.id/*sekolah_menengah_pertama*' => Http::response(
+            "npsn,nama_sekolah,bps_kode_kecamatan,bps_nama_kecamatan,alamat,latitude,longitude\n", 200),
+        'api-sekolah-indonesia.vercel.app/sekolah/sd*' => Http::response(['dataSekolah' => [[
+            'npsn' => '111', 'sekolah' => 'SD NEGERI SUKASARI', 'bentuk' => 'SD',
+            'kabupaten_kota' => 'Kota Bandung', 'kecamatan' => 'Kec. Sukasari',
+            'alamat_jalan' => 'JL B', 'lintang' => '-6.8', 'bujur' => '107.5',
+        ]], 'total_data' => 1], 200),
+        'api-sekolah-indonesia.vercel.app/sekolah/*' => Http::response(['dataSekolah' => [], 'total_data' => 0], 200),
+    ], $overrides));
+}
+
+it('merges sources and dedupes by npsn, keeping the official name', function () {
+    District::create(['code' => '3273010', 'name' => 'Sukasari', 'slug' => 'sukasari']);
+    fakeBageurSchoolSources();
+
+    $this->artisan('school:sync')->assertSuccessful();
+
+    expect(SchoolSuggestion::count())->toBe(1)
+        ->and(SchoolSuggestion::first()->name)->toBe('SDN SUKASARI')
+        ->and(SchoolSuggestion::first()->npsn)->toBe('111');
+});
+
+it('writes nothing on dry run', function () {
+    District::create(['code' => '3273010', 'name' => 'Sukasari', 'slug' => 'sukasari']);
+    fakeBageurSchoolSources();
+
+    $this->artisan('school:sync', ['--dry-run' => true])->assertSuccessful();
+
+    expect(SchoolSuggestion::count())->toBe(0);
+});
+
+it('keeps existing data when a source fails', function () {
+    $district = District::create(['code' => '3273010', 'name' => 'Sukasari', 'slug' => 'sukasari']);
+    SchoolSuggestion::create(['district_id' => $district->id, 'education_level' => 'SD', 'name' => 'SD LAMA']);
+    fakeBageurSchoolSources(['opendata.bandung.go.id/*sekolah_dasar*' => Http::response('', 500)]);
+
+    $this->artisan('school:sync')->assertSuccessful();
+
+    expect(SchoolSuggestion::where('name', 'SD LAMA')->exists())->toBeTrue();
+});
+
+it('fails when every source fails', function () {
+    District::create(['code' => '3273010', 'name' => 'Sukasari', 'slug' => 'sukasari']);
+    Http::fake(['*' => Http::response('', 500)]);
+
+    $this->artisan('school:sync')->assertFailed();
+});
+
+it('falls back to normalized name when npsn is missing', function () {
+    District::create(['code' => '3273010', 'name' => 'Sukasari', 'slug' => 'sukasari']);
+    fakeBageurSchoolSources([
+        'opendata.bandung.go.id/*sekolah_dasar*' => Http::response("npsn,nama_sekolah,bps_kode_kecamatan,bps_nama_kecamatan,alamat,latitude,longitude\n,SDN SUKASARI,3273010,SUKASARI,JL A,,\n", 200),
+    ]);
+
+    $this->artisan('school:sync')->assertSuccessful();
+
+    expect(SchoolSuggestion::count())->toBe(1)
+        ->and(SchoolSuggestion::first()->npsn)->toBe('111');
+});
+
+it('never creates a duplicate when the unique name is taken', function () {
+    $district = District::create(['code' => '3273010', 'name' => 'Sukasari', 'slug' => 'sukasari']);
+    SchoolSuggestion::create(['district_id' => $district->id, 'education_level' => 'SD', 'name' => 'SDN SUKASARI']);
+    fakeBageurSchoolSources([
+        'opendata.bandung.go.id/*sekolah_dasar*' => Http::response("npsn,nama_sekolah,bps_kode_kecamatan,bps_nama_kecamatan,alamat,latitude,longitude\n222,SDN SUKASARI,3273010,SUKASARI,JL A,,\n", 200),
+        'api-sekolah-indonesia.vercel.app/sekolah/sd*' => Http::response(['dataSekolah' => [], 'total_data' => 0], 200),
+    ]);
+
+    $this->artisan('school:sync', ['--refresh' => true])->assertSuccessful();
+
+    expect(SchoolSuggestion::count())->toBe(1)
+        ->and(SchoolSuggestion::first()->npsn)->toBe('222');
+});
+
+it('reports rows whose district cannot be matched', function () {
+    District::create(['code' => '3273010', 'name' => 'Sukasari', 'slug' => 'sukasari']);
+    fakeBageurSchoolSources([
+        'opendata.bandung.go.id/*sekolah_dasar*' => Http::response("npsn,nama_sekolah,bps_kode_kecamatan,bps_nama_kecamatan,alamat,latitude,longitude\n333,SD ANTAPANI,9999999,ANTAPANI,JL X,,\n", 200),
+        'api-sekolah-indonesia.vercel.app/sekolah/sd*' => Http::response(['dataSekolah' => [], 'total_data' => 0], 200),
+    ]);
+
+    $this->artisan('school:sync')->assertSuccessful();
+
+    expect(SchoolSuggestion::count())->toBe(0);
+});
+
+it('prunes rows that are no longer in any source', function () {
+    $district = District::create(['code' => '3273010', 'name' => 'Sukasari', 'slug' => 'sukasari']);
+    SchoolSuggestion::create(['district_id' => $district->id, 'education_level' => 'SD', 'name' => 'SD HILANG']);
+    fakeBageurSchoolSources();
+
+    $this->artisan('school:sync', ['--prune' => true])->assertSuccessful();
+
+    expect(SchoolSuggestion::where('name', 'SD HILANG')->exists())->toBeFalse()
+        ->and(SchoolSuggestion::count())->toBe(1);
+});

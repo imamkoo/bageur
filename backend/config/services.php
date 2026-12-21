@@ -61,6 +61,27 @@ return [
         'pause_ms' => (int) env('SCHOOL_DIRECTORY_PAUSE_MS', 50),
     ],
 
+    // Sumber katalog saran sekolah untuk `school:sync` (Open Data daerah,
+    // inventaris lokal, dan API direktori nasional digabung lalu dedupe NPSN).
+    'school_sources' => [
+        'province_code' => env('SCHOOL_SOURCES_PROVINSI_CODE', '020000'),
+        'city' => env('SCHOOL_SOURCES_CITY', 'Kota Bandung'),
+        'national_api_url' => env('SCHOOL_DIRECTORY_API_URL', 'https://api-sekolah-indonesia.vercel.app'),
+        'per_page' => (int) env('SCHOOL_DIRECTORY_PER_PAGE', 1000),
+        'max_pages' => (int) env('SCHOOL_SOURCES_MAX_PAGES', 50),
+        'open_data' => [
+            'SD' => env(
+                'OPEN_DATA_BANDUNG_SD_URL',
+                'https://opendata.bandung.go.id/api/bigdata/dinas_pendidikan/sekolah_dasar_di_kota_bandung?download=csv'
+            ),
+            'SMP' => env(
+                'OPEN_DATA_BANDUNG_SMP_URL',
+                'https://opendata.bandung.go.id/api/bigdata/dinas_pendidikan/sekolah_menengah_pertama_di_kota_bandung?download=csv'
+            ),
+        ],
+        'local_json' => null,
+    ],
+
     // Sumber resmi Open Data Kota Bandung (per kecamatan, NPSN, koordinat).
     'bandung_school_sources' => [
         'SD' => env(
