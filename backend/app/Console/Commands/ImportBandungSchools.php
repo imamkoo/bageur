@@ -344,7 +344,11 @@ class ImportBandungSchools extends Command
 
         $rows = [];
         $page = 1;
-        $maxPages = 60; // ~1 Kota Bandung per halaman × 100
+        // Data Bandung tersebar di beberapa halaman (mis. halaman 7-9 utk
+        // SMA). Jangan berhenti saat satu halaman kosong — pindai sampai
+        // batas aman, atau sampai beberapa halaman berturut-turut kosong.
+        $maxPages = 30;
+        $consecutiveEmpty = 0;
 
         while ($page <= $maxPages) {
             try {
@@ -372,10 +376,18 @@ class ImportBandungSchools extends Command
             $items = $payload['dataSekolah'] ?? [];
 
             if (! is_array($items) || $items === []) {
-                break;
+                $consecutiveEmpty++;
+
+                if ($consecutiveEmpty >= 3) {
+                    break;
+                }
+
+                $page++;
+
+                continue;
             }
 
-            $foundOnPage = false;
+            $consecutiveEmpty = 0;
 
             foreach ($items as $item) {
                 if (! is_array($item)) {
@@ -385,8 +397,6 @@ class ImportBandungSchools extends Command
                 if (($item['kabupaten_kota'] ?? '') !== 'Kota Bandung') {
                     continue;
                 }
-
-                $foundOnPage = true;
 
                 $districtName = trim((string) preg_replace('/^Kec\.\s*/iu', '', (string) ($item['kecamatan'] ?? '')));
 
@@ -398,11 +408,6 @@ class ImportBandungSchools extends Command
                     'lng' => isset($item['bujur']) ? $this->coordinate($item['bujur']) : null,
                     'district_name' => $districtName !== '' ? $districtName : null,
                 ];
-            }
-
-            // Henti lebih awal bila satu halaman penuh tidak memuat Bandung.
-            if (! $foundOnPage) {
-                break;
             }
 
             $page++;

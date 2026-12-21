@@ -116,10 +116,13 @@ it('falls back to national school api when indonesia school api returns empty da
             'data' => [],
             'meta' => ['total' => 0, 'page' => 1, 'per_page' => 200, 'total_pages' => 0],
         ], 200),
-        'api-sekolah-indonesia.vercel.app/*' => Http::response([
-            'status' => 'success',
-            'dataSekolah' => $national,
-        ], 200),
+        // Halaman 1 kosong (tidak ada Bandung); halaman 2 memuat Bandung;
+        // halaman berikutnya kosong & tidak gagal saat kehabisan respons.
+        'api-sekolah-indonesia.vercel.app/*' => Http::sequence()
+            ->dontFailWhenEmpty()
+            ->push(['status' => 'success', 'dataSekolah' => []], 200)
+            ->push(['status' => 'success', 'dataSekolah' => $national], 200)
+            ->push(['status' => 'success', 'dataSekolah' => []], 200),
     ]);
 
     $this->artisan('school:import-bandung', [
