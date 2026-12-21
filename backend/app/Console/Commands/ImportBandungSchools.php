@@ -17,14 +17,18 @@ use Throwable;
  * nasional (api-sekolah-indonesia) tidak menyediakan data Kota Bandung yang
  * lengkap, sedangkan Open Data Bandung resmi dan mencakup seluruh SD/SMP
  * (dengan koordinat) di 30 kecamatan.
+ *
+ * Untuk jenjang yang tidak ada di Open Data (mis. SMA), command ini dapat
+ * mengambil dari API Data Sekolah Indonesia (apiindonesia.id) bilamana
+ * `INDONESIA_SCHOOL_API_KEY` terisi.
  */
 class ImportBandungSchools extends Command
 {
     protected $signature = 'school:import-bandung
-        {--jenjang=SD,SMP : Jenjang yang diimpor (pisahkan koma)}
+        {--jenjang=SD,SMP,SMA : Jenjang yang diimpor (pisahkan koma)}
         {--dry-run : Unduh & parse tanpa menulis ke database}';
 
-    protected $description = 'Impor saran sekolah Kota Bandung dari Open Data resmi (SD & SMP).';
+    protected $description = 'Impor saran sekolah Kota Bandung dari Open Data resmi (SD/SMP) + apiindonesia.id (SMA).';
 
     /** @var array<string, int> */
     private array $districtByKecamCode = [];
@@ -50,36 +54,75 @@ class ImportBandungSchools extends Command
         foreach ($jenjang as $level) {
             $url = $sources[$level] ?? null;
 
-            if (! is_string($url) || $url === '') {
+            if (is_string($url) && $url !== '') {
+                $rows = $this->fetchCsv($url);
+
+                if ($rows === null) {
+                    $this->error("Gagal mengambil data {$level}: {$url}");
+
+                    return self::FAILURE;
+                }
+
+                $this->info("{$level}: {$this->humanCount(count($rows))} baris dari Open Data Bandung.");
+
+                foreach ($rows as $row) {
+                    if (! is_array($row)) {
+                        continue;
+                    }
+
+                    $bentuk = $this->inferJenjang($row, $level);
+
+                    if ($bentuk !== $level) {
+                        $skippedJenjang++;
+
+                        continue;
+                    }
+
+                    $districtId = $this->districtForRow($row);
+
+                    if ($districtId === null) {
+                        $skippedNoDistrict++;
+
+                        continue;
+                    }
+
+                    $name = trim((string) ($row['nama_sekolah'] ?? $row['nama_sekolah'] ?? ''));
+
+                    if ($name === '') {
+                        continue;
+                    }
+
+                    if (! $this->option('dry-run')) {
+                        SchoolSuggestion::firstOrCreate(
+                            [
+                                'district_id' => $districtId,
+                                'education_level' => $level,
+                                'name' => $name,
+                            ],
+                            $this->suggestionAttributes($row),
+                        );
+
+                        $created++;
+                    }
+                }
+
+                continue;
+            }
+
+            // Open Data Bandung tidak menyediakan jenjang ini (mis. SMA).
+            // Coba dari API Data Sekolah Indonesia (apiindonesia.id) bila key ada.
+            $apiRows = $this->fetchFromIndonesiaSchoolApi($level);
+
+            if ($apiRows === null) {
                 $this->warn("Sumber untuk jenjang {$level} tidak ditemukan. Dilewati.");
 
                 continue;
             }
 
-            $rows = $this->fetchCsv($url);
+            $this->info("{$level}: {$this->humanCount(count($apiRows))} baris dari apiindonesia.id.");
 
-            if ($rows === null) {
-                $this->error("Gagal mengambil data {$level}: {$url}");
-
-                return self::FAILURE;
-            }
-
-            $this->info("{$level}: {$this->humanCount(count($rows))} baris dari Open Data Bandung.");
-
-            foreach ($rows as $row) {
-                if (! is_array($row)) {
-                    continue;
-                }
-
-                $bentuk = $this->inferJenjang($row, $level);
-
-                if ($bentuk !== $level) {
-                    $skippedJenjang++;
-
-                    continue;
-                }
-
-                $districtId = $this->districtForRow($row);
+            foreach ($apiRows as $row) {
+                $districtId = $this->districtForApiRow($row);
 
                 if ($districtId === null) {
                     $skippedNoDistrict++;
@@ -87,7 +130,7 @@ class ImportBandungSchools extends Command
                     continue;
                 }
 
-                $name = trim((string) ($row['nama_sekolah'] ?? $row['nama_sekolah'] ?? ''));
+                $name = trim((string) ($row['name'] ?? ''));
 
                 if ($name === '') {
                     continue;
@@ -100,7 +143,7 @@ class ImportBandungSchools extends Command
                             'education_level' => $level,
                             'name' => $name,
                         ],
-                        $this->suggestionAttributes($row),
+                        $this->apiSuggestionAttributes($row),
                     );
 
                     $created++;
@@ -185,6 +228,116 @@ class ImportBandungSchools extends Command
         }
 
         return $expected;
+    }
+
+    /**
+     * Ambil sekolah jenjang tertentu dari API Data Sekolah Indonesia
+     * (apiindonesia.id) untuk Kota Bandung (regency_id 3273).
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    private function fetchFromIndonesiaSchoolApi(string $level): ?array
+    {
+        $config = config('services.indonesia_school_api', []);
+        $url = $config['url'] ?? '';
+        $key = $config['key'] ?? '';
+        $regencyId = $config['regency_id'] ?? '3273';
+
+        if ($url === '' || $key === '') {
+            $this->warn('INDONESIA_SCHOOL_API_KEY belum diisi — lewati sumber API untuk jenjang ini.');
+
+            return null;
+        }
+
+        $jenis = match ($level) {
+            'SD' => 'SD',
+            'SMP' => 'SMP',
+            'SMA', 'SMK' => 'SMA',
+            default => null,
+        };
+
+        if ($jenis === null) {
+            return null;
+        }
+
+        $rows = [];
+        $page = 1;
+
+        while (true) {
+            try {
+                $response = Http::withoutVerifying()
+                    ->withHeaders(['x-api-key' => $key])
+                    ->timeout(60)
+                    ->retry(2, 1000)
+                    ->get($url, [
+                        'kabupaten_id' => $regencyId,
+                        'jenis' => $jenis,
+                        'page' => $page,
+                        'per_page' => 200,
+                    ]);
+            } catch (Throwable $exception) {
+                $this->error("Gagal menghubungi apiindonesia.id: {$exception->getMessage()}");
+
+                return null;
+            }
+
+            if (! $response->successful()) {
+                $this->error("apiindonesia.id HTTP {$response->status()}.");
+
+                return null;
+            }
+
+            $payload = $response->json() ?? [];
+            $items = $payload['data'] ?? [];
+
+            if (! is_array($items) || $items === []) {
+                break;
+            }
+
+            foreach ($items as $item) {
+                if (is_array($item)) {
+                    $rows[] = $item;
+                }
+            }
+
+            $meta = $payload['meta'] ?? [];
+            $totalPages = (int) ($meta['total_pages'] ?? 0);
+
+            if ($page >= $totalPages) {
+                break;
+            }
+
+            $page++;
+        }
+
+        return $rows;
+    }
+
+    private function districtForApiRow(array $row): ?int
+    {
+        $districtId = $row['district_id'] ?? null;
+        $code = preg_replace('/\D/', '', (string) $districtId);
+
+        if ($code !== '' && isset($this->districtByKecamCode[$code])) {
+            return $this->districtByKecamCode[$code];
+        }
+
+        $nameKey = Str::slug((string) ($row['district_name'] ?? ''), '');
+
+        return $nameKey !== '' ? ($this->districtByKecamName[$nameKey] ?? null) : null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function apiSuggestionAttributes(array $row): array
+    {
+        return [
+            'npsn' => $this->nullIfEmpty($row['npsn'] ?? null),
+            'address' => $this->nullIfEmpty($row['address'] ?? null),
+            'latitude' => $this->coordinate($row['lat'] ?? null),
+            'longitude' => $this->coordinate($row['lng'] ?? null),
+        ];
     }
 
     /**

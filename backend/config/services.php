@@ -81,4 +81,12 @@ return [
         ),
     ],
 
+    // API Data Sekolah Indonesia (apiindonesia.id) — dipakai untuk jenjang
+    // yang tidak tersedia di Open Data Bandung (mis. SMA/SMK).
+    'indonesia_school_api' => [
+        'url' => env('INDONESIA_SCHOOL_API_URL', 'https://use.apiindonesia.id/api/v1/sekolah'),
+        'key' => env('INDONESIA_SCHOOL_API_KEY'),
+        'regency_id' => env('INDONESIA_SCHOOL_REGENCY_ID', '3273'), // Kota Bandung
+    ],
+
 ];

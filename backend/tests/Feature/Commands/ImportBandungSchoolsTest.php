@@ -65,6 +65,44 @@ it('skips rows without a matching district', function () {
     expect(SchoolSuggestion::query()->count())->toBe(0);
 });
 
+it('imports SMA from indonesia school api when configured', function () {
+    config()->set('services.indonesia_school_api.key', 'test-key');
+    config()->set('services.indonesia_school_api.url', 'https://use.apiindonesia.id/api/v1/sekolah');
+
+    Http::fake([
+        'use.apiindonesia.id/*' => Http::response([
+            'data' => [
+                [
+                    'npsn' => '20219557',
+                    'name' => 'SMA NEGERI 3 BANDUNG',
+                    'jenis' => 'SMA',
+                    'address' => 'Jl. Belitung No. 8',
+                    'district_id' => '3273190',
+                    'district_name' => 'Sumur Bandung',
+                    'lat' => -6.9106,
+                    'lng' => 107.6183,
+                ],
+            ],
+            'meta' => ['total' => 1, 'page' => 1, 'per_page' => 200, 'total_pages' => 1],
+        ], 200),
+    ]);
+
+    District::query()->create([
+        'name' => 'Sumur Bandung',
+        'code' => '3273190',
+    ]);
+
+    $this->artisan('school:import-bandung', [
+        '--jenjang' => 'SMA',
+    ])->assertSuccessful();
+
+    $sma = SchoolSuggestion::query()->where('education_level', 'SMA')->firstOrFail();
+
+    expect($sma->name)->toBe('SMA NEGERI 3 BANDUNG')
+        ->and($sma->npsn)->toBe('20219557')
+        ->and((string) $sma->latitude)->toStartWith('-6.9');
+});
+
 it('supports dry-run without writing', function () {
     Http::fake([
         'https://opendata.bandung.go.id/*' => Http::response(bandungSchoolCsv(), 200),
