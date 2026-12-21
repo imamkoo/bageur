@@ -47,7 +47,7 @@ class SchoolOptionController extends Controller
             ->where('district_id', $districtId)
             ->where('education_level', $educationLevel)
             ->orderBy('name')
-            ->limit(100)
+            ->limit(500)
             ->pluck('name')
             ->filter(fn (?string $name) => filled($name))
             ->unique(fn (string $name): string => mb_strtolower(trim($name)))

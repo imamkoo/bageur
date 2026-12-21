@@ -60,13 +60,12 @@ else
 fi
 
 # --- 3. Sekolah Bandung ---
-echo "[3/4] Impor saran sekolah Kota Bandung (SD/SMP dari Open Data; SMA dari apiindonesia.id)..."
+echo "[3/4] Sinkronisasi saran sekolah (Open Data Bandung + API nasional)..."
 
 if [[ "$DRY_RUN" -eq 1 ]]; then
-    $PHP artisan school:import-bandung --dry-run || true
+    $PHP artisan school:sync --dry-run || true
 else
-    $PHP artisan school:import-bandung --dry-run || true
-    $PHP artisan school:import-bandung
+    $PHP artisan school:sync
 fi
 
 # --- 4. Verifikasi ---

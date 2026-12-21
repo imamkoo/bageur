@@ -46,21 +46,14 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Direktori sekolah (referensi luar)
+    | Katalog saran sekolah (referensi luar)
     |--------------------------------------------------------------------------
     |
-    | Data diisi lewat SchoolSuggestionSeeder — sama seperti wilayah (EMSIFA)
-    | dan universitas (Hipolabs). Kode provinsi memakai format referensi
-    | Kemendikbud pada API tersebut (DKI Jakarta = 010000).
+    | Digunakan oleh command `school:sync` dan SchoolSuggestionSeeder. Kode
+    | provinsi memakai format referensi Kemendikbud pada API direktori
+    | nasional (Jawa Barat = 020000, DKI Jakarta = 010000).
     |
     */
-    'school_directory' => [
-        'url' => env('SCHOOL_DIRECTORY_API_URL', 'https://api-sekolah-indonesia.vercel.app'),
-        'provinsi_kode' => env('SCHOOL_DIRECTORY_PROVINSI_KODE', '010000'),
-        'per_page' => (int) env('SCHOOL_DIRECTORY_PER_PAGE', 100),
-        'pause_ms' => (int) env('SCHOOL_DIRECTORY_PAUSE_MS', 50),
-    ],
-
     // Sumber katalog saran sekolah untuk `school:sync` (Open Data daerah,
     // inventaris lokal, dan API direktori nasional digabung lalu dedupe NPSN).
     'school_sources' => [
@@ -82,32 +75,12 @@ return [
         'local_json' => null,
     ],
 
-    // Sumber resmi Open Data Kota Bandung (per kecamatan, NPSN, koordinat).
-    'bandung_school_sources' => [
-        'SD' => env(
-            'OPEN_DATA_BANDUNG_SD_URL',
-            'https://opendata.bandung.go.id/api/bigdata/dinas_pendidikan/sekolah_dasar_di_kota_bandung?download=csv'
-        ),
-        'SMP' => env(
-            'OPEN_DATA_BANDUNG_SMP_URL',
-            'https://opendata.bandung.go.id/api/bigdata/dinas_pendidikan/sekolah_menengah_pertama_di_kota_bandung?download=csv'
-        ),
-    ],
-
     // Daftar masjid resmi Kota Bandung (Open Data).
     'bandung_mosque_source' => [
         'url' => env(
             'OPEN_DATA_BANDUNG_MASJID_URL',
             'https://opendata.bandung.go.id/api/bigdata/sekretariat_daerah/daftar_masjid_di_kota_bandung?download=csv'
         ),
-    ],
-
-    // API Data Sekolah Indonesia (apiindonesia.id) — dipakai untuk jenjang
-    // yang tidak tersedia di Open Data Bandung (mis. SMA/SMK).
-    'indonesia_school_api' => [
-        'url' => env('INDONESIA_SCHOOL_API_URL', 'https://use.apiindonesia.id/api/v1/sekolah'),
-        'key' => env('INDONESIA_SCHOOL_API_KEY'),
-        'regency_id' => env('INDONESIA_SCHOOL_REGENCY_ID', '3273'), // Kota Bandung
     ],
 
 ];
