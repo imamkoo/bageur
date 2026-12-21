@@ -1,4 +1,4 @@
-const PUBLIC_EDITIONS = ['reguler', 'vip']
+const PUBLIC_EDITIONS = ['reguler', 'vip', 'uji_coba']
 
 export function validateBookingValues(values = {}) {
   const errors = {}
@@ -28,6 +28,10 @@ export function buildBookingPayload(input = {}) {
     institution_type: input.institution_type,
     district_id: Number(input.district_id),
     education_level: input.education_level,
+  }
+
+  if (input.edition_pin) {
+    payload.edition_pin = input.edition_pin
   }
 
   if (input.email) {

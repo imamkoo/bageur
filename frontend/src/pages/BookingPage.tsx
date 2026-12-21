@@ -12,6 +12,7 @@ import {
   getRegistrationCampaignStatus,
   getSchoolOptions,
   saveLastRegistration,
+  verifyPriceCategoryPin,
   type ApiCommunity,
   type ApiCommunityPeriod,
   type ApiMosque,
@@ -154,11 +155,13 @@ const fallbackEditionChoices = [
   {
     value: 'reguler',
     title: 'Reguler',
+    requiresPin: false,
     description: editionDescriptions.reguler,
   },
   {
     value: 'vip',
     title: 'VIP',
+    requiresPin: false,
     description: editionDescriptions.vip,
   },
 ]
@@ -176,6 +179,11 @@ export function BookingPage() {
   const [hasConfirmedAddressReview, setHasConfirmedAddressReview] = useState(false)
   const [hasChosenEdition, setHasChosenEdition] = useState(false)
   const [isEditionModalOpen, setIsEditionModalOpen] = useState(true)
+  const [pinEdition, setPinEdition] = useState<string | null>(null)
+  const [pinValue, setPinValue] = useState('')
+  const [pinError, setPinError] = useState('')
+  const [isVerifyingPin, setIsVerifyingPin] = useState(false)
+  const [unlockedEditions, setUnlockedEditions] = useState<Record<string, string>>({})
   const [schoolOptions, setSchoolOptions] = useState<ApiOption[]>([])
   const [isLoadingSchools, setIsLoadingSchools] = useState(false)
   const [schoolLoadError, setSchoolLoadError] = useState('')
@@ -242,6 +250,7 @@ export function BookingPage() {
         return {
           value: c.slug,
           title: c.name,
+          requiresPin: Boolean(c.requires_pin),
           description: description
             ? `${description} Tarif pendaftaran: ${formatRupiah(c.amount)}.`
             : `Tarif pendaftaran ${formatRupiah(c.amount)}.`,
@@ -445,6 +454,48 @@ export function BookingPage() {
     shouldFetchSchoolMatches,
   ])
 
+  function handleEditionClick(edition: string) {
+    const requiresPin = priceCategories.find((category) => category.slug === edition)?.requires_pin
+
+    if (requiresPin && !unlockedEditions[edition]) {
+      setPinEdition(edition)
+      setPinValue('')
+      setPinError('')
+      return
+    }
+
+    chooseEdition(edition)
+  }
+
+  async function submitEditionPin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (!pinEdition) {
+      return
+    }
+
+    const pin = pinValue.trim()
+    if (!pin) {
+      setPinError('Masukkan PIN terlebih dahulu.')
+      return
+    }
+
+    setIsVerifyingPin(true)
+    setPinError('')
+
+    try {
+      await verifyPriceCategoryPin(pinEdition, pin)
+      setUnlockedEditions((current) => ({ ...current, [pinEdition]: pin }))
+      const edition = pinEdition
+      setPinEdition(null)
+      chooseEdition(edition)
+    } catch (error) {
+      setPinError(error instanceof Error ? error.message : 'PIN belum dapat diverifikasi. Silakan coba lagi.')
+    } finally {
+      setIsVerifyingPin(false)
+    }
+  }
+
   function chooseEdition(edition: string) {
     const nextValues = { ...values, edition }
 
@@ -636,6 +687,7 @@ export function BookingPage() {
             ? Number(values.mosque_id)
             : undefined,
         edition: values.edition,
+        edition_pin: unlockedEditions[values.edition] || undefined,
         name: values.name.trim(),
         phone_number: normalizeIndonesianPhone(values.phone_number),
         ...(values.institution_type === 'KOMUNITAS'
@@ -999,12 +1051,13 @@ export function BookingPage() {
                 editionChoices.map((option) => {
                   const isSelected = values.edition === option.value
                   const isVip = option.value === 'vip'
+                  const isLocked = option.requiresPin && !unlockedEditions[option.value]
 
                   return (
                     <button
                       key={option.value}
                       type="button"
-                      onClick={() => chooseEdition(option.value)}
+                      onClick={() => handleEditionClick(option.value)}
                       aria-pressed={isSelected}
                       className={`group flex flex-col rounded-[26px] border p-5 text-left transition hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b] focus-visible:ring-offset-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
                         isSelected
@@ -1020,6 +1073,7 @@ export function BookingPage() {
                         <div>
                           <p className={isVip ? 'font-serif text-[12px] font-medium uppercase tracking-[0.3em] text-[#92400e]' : 'text-sm font-black uppercase tracking-[0.16em] text-[#92400e]'}>
                             {option.title}
+                            {isLocked ? <span className="ml-2 rounded-full bg-[#292524] px-2 py-0.5 text-[10px] font-black tracking-[0.08em] text-white">PIN</span> : null}
                           </p>
                           <p className={isVip ? 'mt-4 font-serif text-[36px] font-medium tracking-[-0.02em] text-[#1c1917]' : 'mt-4 text-[34px] font-black tracking-[-0.06em] text-[#292524]'}>
                             {formatRupiah(priceBySlug[option.value] ?? getBasePrice(toEdition(option.value)))}
@@ -1034,7 +1088,7 @@ export function BookingPage() {
                               ? 'bg-[#c2410c] text-white'
                               : 'bg-[#c2410c] text-white group-hover:bg-[#c2410c]'
                         }`}>
-                          →
+                          {isLocked ? '🔒' : '→'}
                         </span>
                       </div>
                       <p className="mt-5 text-sm font-semibold leading-6 text-[#292524]/70">{option.description}</p>
@@ -1045,6 +1099,62 @@ export function BookingPage() {
               )}
             </div>
           </section>
+        </div>
+      ) : null}
+
+      {/* Modal PIN kategori terbatas */}
+      {pinEdition ? (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#1c1917]/70 px-5 py-8 backdrop-blur-md"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pin-modal-title"
+        >
+          <form
+            onSubmit={submitEditionPin}
+            className="w-full max-w-[460px] rounded-[32px] bg-white p-6 shadow-[0_30px_120px_rgba(0,0,0,0.28)] sm:p-8"
+          >
+            <p className="text-sm font-black uppercase tracking-[0.16em] text-[#92400e]">Kategori Terbatas</p>
+            <h2 id="pin-modal-title" className="mt-3 text-[30px] font-black leading-[1] tracking-[-0.05em] text-[#292524]">
+              Masukkan PIN Uji Coba
+            </h2>
+            <p className="mt-3 text-sm font-semibold leading-6 text-[#292524]/70">
+              Kategori {priceCategories.find((category) => category.slug === pinEdition)?.name ?? 'ini'} hanya untuk peserta uji coba. PIN diberikan oleh panitia.
+            </p>
+            <label className="mt-6 flex flex-col gap-2 font-bold text-[#292524]">
+              PIN
+              <input
+                autoFocus
+                type="password"
+                value={pinValue}
+                onChange={(event) => setPinValue(event.target.value)}
+                maxLength={64}
+                autoComplete="one-time-code"
+                aria-invalid={Boolean(pinError)}
+                className="rounded-full border border-black/15 px-5 py-4 font-semibold tracking-[0.2em] outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
+              />
+            </label>
+            {pinError ? <p className="mt-3 text-sm font-bold text-[#b91c1c]">{pinError}</p> : null}
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <button
+                type="submit"
+                disabled={isVerifyingPin}
+                className="rounded-full bg-[#c2410c] px-6 py-4 font-black text-white transition hover:bg-[#9a3412] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isVerifyingPin ? 'Memeriksa PIN...' : 'Buka Kategori'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPinEdition(null)
+                  setPinError('')
+                }}
+                className="rounded-full border border-black/10 px-6 py-4 font-black text-[#292524] transition hover:border-[#f59e0b] hover:text-[#92400e]"
+              >
+                Batal
+              </button>
+            </div>
+          </form>
         </div>
       ) : null}
     </>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { photos } from '../assets/projectAssets'
 import { getBatches, getDistricts, getPriceCategories, type ApiBatch, type ApiDistrict, type ApiPriceCategory } from '../lib/api'
-import { buildEditionContent, defaultEditionPrices, type Edition, type EditionContent } from '../lib/editions'
+import { buildEditionContent, defaultEditionPrices, inferEditionFromBatch, type Edition, type EditionContent } from '../lib/editions'
 import { getBasePrice } from '../lib/payment'
 import type { Batch, District } from '../types/batch'
 
@@ -101,11 +101,6 @@ function resolveImage(photo: string | null | undefined, fallback: string) {
   return `/storage/${photo}`
 }
 
-function inferEdition(batch: ApiBatch): Edition {
-  if (batch.institution_type === 'KAMPUNG') return 'kampung'
-  return /\bvip\b/i.test(batch.name) ? 'vip' : 'reguler'
-}
-
 function mapDistrict(district: ApiDistrict, index: number): District {
   return {
     id: district.id,
@@ -119,7 +114,7 @@ function mapDistrict(district: ApiDistrict, index: number): District {
 }
 
 function mapBatch(batch: ApiBatch, index: number, priceBySlug: Record<string, number>): Batch {
-  const edition = inferEdition(batch)
+  const edition = inferEditionFromBatch(batch)
   const registrationsCount = batch.registrations_count ?? 0
   const basePrice = priceBySlug[edition] ?? getBasePrice(edition)
 
@@ -131,7 +126,9 @@ function mapBatch(batch: ApiBatch, index: number, priceBySlug: Record<string, nu
     educationLevel: batch.education_level,
     edition,
     basePrice,
-    districtName: batch.district?.name ?? 'VIP Global',
+    districtName:
+      batch.district?.name ??
+      (edition === 'uji_coba' ? 'Uji Coba Global' : edition === 'vip' ? 'VIP Global' : 'Lintas Kecamatan'),
     isGlobal: batch.district_id === null || batch.district_id === undefined,
     maxCapacity: batch.max_capacity,
     registrationsCount,

@@ -1,6 +1,6 @@
 // `kampung` dipertahankan di tipe ini hanya untuk menampilkan batch historis
 // (data lama/administrasi). Paket publik BAGEUR kini Reguler dan VIP saja.
-export type Edition = 'kampung' | 'reguler' | 'vip'
+export type Edition = 'kampung' | 'reguler' | 'vip' | 'uji_coba'
 
 const regulerBenefits = [
   'Surat Yasin Follow the Line',
@@ -25,6 +25,7 @@ export const editionBenefits: Record<Edition, string[]> = {
   ],
   reguler: regulerBenefits,
   vip: vipBenefits,
+  uji_coba: regulerBenefits,
 }
 
 export type VipInvitation = {
@@ -54,12 +55,14 @@ export const editionLabels: Record<Edition, string> = {
   kampung: 'Mushaf Kampung',
   reguler: 'Reguler',
   vip: 'VIP',
+  uji_coba: 'Mushaf Uji Coba',
 }
 
 export const editionDescriptions: Record<Edition, string> = {
   kampung: '',
   reguler: 'Untuk peserta umum dengan alur pendaftaran standar.',
   vip: 'Untuk peserta prioritas dengan fasilitas akses khusus.',
+  uji_coba: 'Kategori uji coba terbatas. Batch tersendiri dan memerlukan PIN dari panitia.',
 }
 
 export type EditionContentSource = {
@@ -126,7 +129,7 @@ export function buildEditionContent(
  * Edisi yang boleh dipilih untuk pendaftaran baru. `kampung` tetap ada di tipe
  * Edition hanya agar batch/registrasi historis tetap dapat ditampilkan.
  */
-export const publicEditions: Edition[] = ['reguler', 'vip']
+export const publicEditions: Edition[] = ['reguler', 'vip', 'uji_coba']
 
 export function isPublicEdition(value: unknown): value is Edition {
   return isEdition(value) && publicEditions.includes(value)
@@ -136,10 +139,29 @@ export const defaultEditionPrices: Record<Edition, number> = {
   kampung: 20_000,
   reguler: 35_000,
   vip: 50_000,
+  uji_coba: 35_000,
 }
 
 export function isEdition(value: unknown): value is Edition {
-  return value === 'kampung' || value === 'reguler' || value === 'vip'
+  return value === 'kampung' || value === 'reguler' || value === 'vip' || value === 'uji_coba'
+}
+
+/**
+ * Tebak edisi dari data batch publik. Nama batch global adalah penanda yang
+ * dipakai backend (Mushaf VIP / Mushaf Uji Coba), sedangkan batch Kampung
+ * ditandai lewat institution_type.
+ */
+export function inferEditionFromBatch(batch: {
+  institution_type?: string | null
+  name?: string | null
+}): Edition {
+  if (batch.institution_type === 'KAMPUNG') return 'kampung'
+
+  const name = batch.name ?? ''
+  if (/\buji coba\b/i.test(name)) return 'uji_coba'
+  if (/\bvip\b/i.test(name)) return 'vip'
+
+  return 'reguler'
 }
 
 export function toEdition(value: unknown): Edition {

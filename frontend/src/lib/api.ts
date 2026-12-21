@@ -115,6 +115,7 @@ export type ApiPriceCategory = {
   slug: string
   name: string
   amount: number
+  requires_pin?: boolean
   description?: string | null
   benefits?: string[] | null
   invitation?: {
@@ -130,6 +131,8 @@ export type RegistrationPayload = {
   education_level: EducationLevel
   institution_type: InstitutionType
   edition: string
+  /** PIN kategori terbatas (mis. Mushaf Uji Coba). */
+  edition_pin?: string
   name: string
   phone_number: string
   /** Wajib untuk non-komunitas; komunitas memakai identitas komunitas. */
@@ -468,6 +471,13 @@ export async function getPriceCategories(): Promise<ApiPriceCategory[]> {
   const response = await apiRequest<ApiPriceCategory[]>('/price-categories')
 
   return response.data
+}
+
+export async function verifyPriceCategoryPin(slug: string, pin: string): Promise<void> {
+  await apiRequest<null>(`/price-categories/${encodeURIComponent(slug)}/verify-pin`, {
+    method: 'POST',
+    body: JSON.stringify({ pin }),
+  })
 }
 
 export async function getRegistrationCampaignStatus(signal?: AbortSignal): Promise<RegistrationCampaignStatus> {

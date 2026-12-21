@@ -16,6 +16,12 @@ class Batch extends Model
 {
     use HasFactory, ResolvesSafeRouteBinding, SoftDeletes;
 
+    /** Awalan nama batch global Mushaf Uji Coba. */
+    public const TRIAL_PREFIX = 'Mushaf Uji Coba';
+
+    /** Awalan nama batch global VIP. */
+    public const VIP_PREFIX = 'Mushaf VIP';
+
     protected string $routeSlugColumn = 'slug';
 
     protected $fillable = [
@@ -197,7 +203,43 @@ class Batch extends Model
 
     public function isVipGlobal(): bool
     {
-        return $this->district_id === null && str_starts_with((string) $this->name, 'Mushaf VIP');
+        return $this->district_id === null && str_starts_with((string) $this->name, self::VIP_PREFIX);
+    }
+
+    public function isTrialGlobal(): bool
+    {
+        return $this->district_id === null && str_starts_with((string) $this->name, self::TRIAL_PREFIX);
+    }
+
+    /**
+     * Label batch global untuk dashboard. Batch lintas kecamatan lama tanpa
+     * awalan khusus tetap dianggap VIP Global agar tampilan lama tidak berubah.
+     */
+    public function globalLabel(): ?string
+    {
+        if ($this->district_id !== null) {
+            return null;
+        }
+
+        return $this->isTrialGlobal() ? 'Uji Coba Global' : 'VIP Global';
+    }
+
+    /**
+     * @param  Builder<Batch>  $query
+     * @return Builder<Batch>
+     */
+    public function scopeVipGlobal(Builder $query): Builder
+    {
+        return $query->whereNull('district_id')->where('name', 'like', self::VIP_PREFIX.'%');
+    }
+
+    /**
+     * @param  Builder<Batch>  $query
+     * @return Builder<Batch>
+     */
+    public function scopeTrialGlobal(Builder $query): Builder
+    {
+        return $query->whereNull('district_id')->where('name', 'like', self::TRIAL_PREFIX.'%');
     }
 
     protected function getActiveRegistrationsCountSubquery(Builder $query): string

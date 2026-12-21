@@ -24,6 +24,7 @@ Route::middleware('throttle:30,1,midtrans-snap')->post('/midtrans/snap-token', [
 Route::middleware('throttle:30,1,midtrans-sync')->post('/midtrans/sync-status', [MidtransController::class, 'syncStatus']);
 Route::post('/midtrans/notification', [MidtransController::class, 'notification']);
 Route::middleware('throttle:120,1,price-categories')->get('/price-categories', [PriceCategoryController::class, 'index']);
+Route::middleware('throttle:10,1,pin-verify')->post('/price-categories/{slug}/verify-pin', [PriceCategoryController::class, 'verifyPin']);
 Route::middleware('throttle:60,1,status-lookup')->get('/registrations/status', [RegistrationController::class, 'statusLookup']);
 Route::middleware('throttle:60,1,status-code')->get('/registrations/{registrationCode}/status', [RegistrationController::class, 'status']);
 Route::middleware('throttle:120,1,campaign-status')->get('/registration-campaign/status', [RegistrationCampaignController::class, 'status']);

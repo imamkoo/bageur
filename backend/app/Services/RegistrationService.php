@@ -41,6 +41,12 @@ class RegistrationService
      */
     public const KAMPUNG_EDITION = 'kampung';
 
+    /**
+     * Kategori terbatas dengan batch tersendiri, mirip VIP global tetapi
+     * dipakai untuk uji coba. Aksesnya dijaga PIN di level API.
+     */
+    public const TRIAL_EDITION = 'uji_coba';
+
     public const KAMPUNG_DECLARATION_VERSION = '2026-12-06';
 
     /**
@@ -166,6 +172,7 @@ class RegistrationService
 
                 $batch = match ($context['edition']) {
                     'vip' => self::resolveVipGlobalBatch(),
+                    self::TRIAL_EDITION => self::resolveTrialBatch(),
                     self::KAMPUNG_EDITION => self::resolveKampungBatch($context['district']),
                     default => self::resolveRegulerBatch(
                         $context['level'],
@@ -305,6 +312,40 @@ class RegistrationService
             'education_level' => null,
             'batch_number' => 'V'.$nextNumber,
             'name' => BatchName::vip('V'.$nextNumber),
+            'max_capacity' => self::BATCH_CAPACITY,
+            'is_full' => false,
+        ]);
+    }
+
+    /**
+     * Cari atau buat batch Mushaf Uji Coba. Batch ini global (lintas kecamatan)
+     * dan mencampur semua jenis institusi, tetapi terpisah total dari batch
+     * Reguler/VIP agar kursi uji coba tidak bercampur dengan kursi peserta umum.
+     */
+    private static function resolveTrialBatch(): Batch
+    {
+        $batch = Batch::query()
+            ->whereFullByOccupancy(false)
+            ->where('name', 'like', Batch::TRIAL_PREFIX.'%')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->first();
+
+        if ($batch) {
+            return $batch;
+        }
+
+        // withTrashed: slug batch unik termasuk baris soft-deleted, jadi nomor
+        // berikutnya harus melewati batch yang pernah dihapus.
+        $nextNumber = Batch::withTrashed()
+            ->where('name', 'like', Batch::TRIAL_PREFIX.'%')
+            ->count() + 1;
+
+        return Batch::create([
+            'district_id' => null,
+            'education_level' => null,
+            'batch_number' => 'U'.$nextNumber,
+            'name' => BatchName::ujiCoba('U'.$nextNumber),
             'max_capacity' => self::BATCH_CAPACITY,
             'is_full' => false,
         ]);

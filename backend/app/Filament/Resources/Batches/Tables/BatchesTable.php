@@ -47,14 +47,15 @@ class BatchesTable
                     }),
                 TextColumn::make('district.name')
                     ->label('Kecamatan')
-                    ->placeholder('VIP Global')
+                    ->placeholder(fn (Batch $record): string => $record->globalLabel() ?? '-')
                     ->sortable()
                     ->searchable(),
                 TextColumn::make('institution_type')
                     ->label('Jenis Institusi')
                     ->badge()
                     ->state(fn (Batch $record): string => $record->institution_type
-                        ?? ($record->district_id === null ? 'VIP Global' : 'SEKOLAH (lama)'))
+                        ?? $record->globalLabel()
+                        ?? 'SEKOLAH (lama)')
                     ->color(fn (Batch $record): string => match ($record->institution_type) {
                         'SEKOLAH' => 'primary',
                         'MASJID' => 'success',
@@ -74,7 +75,7 @@ class BatchesTable
                         'UMUM' => 'info',
                         default => 'gray',
                     })
-                    ->formatStateUsing(fn (?string $state): string => filled($state) ? (string) $state : 'VIP Global'),
+                    ->formatStateUsing(fn (?string $state, Batch $record): string => filled($state) ? (string) $state : ($record->globalLabel() ?? '-')),
                 TextColumn::make('registrations_count')
                     ->label('Terisi / Kapasitas')
                     ->state(fn (Batch $record): string => ($record->registrations_count ?? 0).' / '.$record->max_capacity)
@@ -186,7 +187,11 @@ class BatchesTable
                     }),
                 Filter::make('vip_global')
                     ->label('VIP Global (lintas kecamatan)')
-                    ->query(fn (Builder $query): Builder => $query->whereNull('district_id')->whereNull('education_level'))
+                    ->query(fn (Builder $query): Builder => $query->vipGlobal())
+                    ->toggle(),
+                Filter::make('trial_global')
+                    ->label('Uji Coba Global (lintas kecamatan)')
+                    ->query(fn (Builder $query): Builder => $query->trialGlobal())
                     ->toggle(),
                 TrashedFilter::make(),
             ])
@@ -207,7 +212,7 @@ class BatchesTable
     {
         return match (true) {
             $record->education_level === 'UMUM' => 'UMUM',
-            $record->education_level === null => 'VIP Global',
+            $record->education_level === null => $record->globalLabel() ?? 'VIP Global',
             default => 'Non-UMUM',
         };
     }

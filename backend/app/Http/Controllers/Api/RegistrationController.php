@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\RegistrationResource;
 use App\Http\Resources\Api\RegistrationStatusResource;
 use App\Models\Mosque;
+use App\Models\PriceCategory;
 use App\Models\Registration;
 use App\Services\Campaign\RegistrationCampaignService;
 use App\Services\Communities\CommunityRegistrationService;
@@ -76,6 +77,7 @@ class RegistrationController extends Controller
             'institution_type' => [$isKampungEdition ? 'required' : 'sometimes', 'string', Rule::in($allowedInstitutionTypes)],
             'mosque_id' => ['nullable', 'integer', Rule::exists('mosques', 'id')->where('is_active', true)],
             'edition' => ['required', 'string', 'max:32', Rule::exists('price_categories', 'slug')->where('is_active', true)],
+            'edition_pin' => ['sometimes', 'nullable', 'string', 'max:64'],
             'university_id' => ['nullable', 'integer', Rule::exists('universities', 'id')],
             'name' => 'required|string|max:255',
             'phone_number' => 'required|string|max:20',
@@ -108,6 +110,29 @@ class RegistrationController extends Controller
         }
 
         $validated = $validator->validated();
+
+        // Kategori terbatas (mis. Mushaf Uji Coba) wajib menyertakan PIN yang
+        // benar. Pemeriksaan ini ada di server, jadi PIN tidak bisa dilewati
+        // hanya dengan memanipulasi tampilan browser.
+        $editionCategory = PriceCategory::query()
+            ->where('slug', $validated['edition'])
+            ->first();
+
+        if ($editionCategory?->requires_pin) {
+            $pinMessage = match (true) {
+                ! $editionCategory->pinIsConfigured() => 'PIN belum diatur panitia.',
+                ! $editionCategory->verifyPin($validated['edition_pin'] ?? null) => 'PIN salah.',
+                default => null,
+            };
+
+            if ($pinMessage !== null) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Data pendaftaran tidak valid.',
+                    'errors' => ['edition_pin' => [$pinMessage]],
+                ], 422);
+            }
+        }
 
         // Pendaftaran komunitas hanya boleh lewat jalur komunitas (Reguler +
         // fitur aktif). Tanpa guard ini, flag nonaktif membuat permintaan jatuh

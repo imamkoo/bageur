@@ -44,6 +44,16 @@ class PriceCategoryForm
                     Toggle::make('is_active')
                         ->label('Aktif')
                         ->default(true),
+                    Toggle::make('requires_pin')
+                        ->label('Perlu PIN')
+                        ->helperText('Jika aktif, kategori hanya bisa dipilih setelah PIN benar.'),
+                    TextInput::make('access_pin')
+                        ->label('PIN akses')
+                        ->password()
+                        ->maxLength(64)
+                        ->formatStateUsing(fn (): ?string => null)
+                        ->dehydrated(fn (?string $state): bool => filled($state))
+                        ->helperText('Kosongkan jika tidak ingin mengubah. PIN disimpan sebagai hash dan tidak bisa dilihat lagi.'),
                 ]),
             Section::make('Konten paket')
                 ->description('Teks ini tampil di halaman pendaftaran publik. Harga tetap diambil dari kolom Harga.')

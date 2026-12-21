@@ -79,6 +79,11 @@ final class BatchName
         return self::join('Mushaf', 'VIP', self::wave($batchNumber));
     }
 
+    public static function ujiCoba(string $batchNumber): string
+    {
+        return self::join('Mushaf', 'Uji Coba', self::wave($batchNumber));
+    }
+
     /**
      * Ubah nomor batch internal ("12", "V2", "K1") menjadi angka Romawi.
      */

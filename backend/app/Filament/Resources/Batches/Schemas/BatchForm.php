@@ -18,7 +18,7 @@ class BatchForm
                 Select::make('district_id')
                     ->relationship('district', 'name')
                     ->label('Kecamatan')
-                    ->helperText('Boleh kosong hanya untuk batch VIP global lintas kecamatan. Beri nama batch dengan awalan "Mushaf VIP" (contoh: Mushaf VIP I).')
+                    ->helperText('Boleh kosong hanya untuk batch VIP global / Uji Coba global lintas kecamatan. Beri nama batch dengan awalan "Mushaf VIP" atau "Mushaf Uji Coba" (contoh: Mushaf VIP I, Mushaf Uji Coba I).')
                     ->searchable()
                     ->live()
                     ->afterStateUpdated(function (Set $set, ?string $state): void {
@@ -32,11 +32,11 @@ class BatchForm
                     ->required(),
                 TextInput::make('batch_number')
                     ->label('Nomor Batch')
-                    ->helperText('Gunakan prefix "V" untuk batch VIP global, mis. V1, V2.')
+                    ->helperText('Gunakan prefix "V" untuk batch VIP global dan "U" untuk batch Uji Coba global, mis. V1, U1.')
                     ->required(),
                 Select::make('education_level')
                     ->label('Tingkat Pendidikan')
-                    ->helperText('Wajib untuk batch kecamatan. Kosongkan untuk batch VIP global.')
+                    ->helperText('Wajib untuk batch kecamatan. Kosongkan untuk batch VIP / Uji Coba global.')
                     ->options([
                         'SD' => 'SD',
                         'SMP' => 'SMP',

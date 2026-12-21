@@ -48,10 +48,11 @@ test('community registrants with an open period pass community validation', () =
   assert.equal(errors.community_id, undefined)
 })
 
-test('public registration only accepts Reguler and VIP editions', () => {
+test('public registration accepts Reguler, VIP, and Uji Coba editions', () => {
   assert.equal(validateBookingValues({ edition: 'kampung' }).edition, 'Kategori pendaftaran tidak tersedia untuk pendaftaran baru.')
   assert.equal(validateBookingValues({ edition: 'reguler' }).edition, undefined)
   assert.equal(validateBookingValues({ edition: 'vip' }).edition, undefined)
+  assert.equal(validateBookingValues({ edition: 'uji_coba' }).edition, undefined)
 })
 
 test('constructs a community booking payload with community_id and period_id', () => {
@@ -100,4 +101,28 @@ test('omits community fields for non-community bookings', () => {
   assert.equal(payload.community_id, undefined)
   assert.equal(payload.period_id, undefined)
   assert.equal(payload.school_name, 'SMA 1 Bandung')
+})
+
+test('includes the trial pin in the booking payload', () => {
+  const payload = buildBookingPayload({
+    name: 'Uji Coba',
+    phone_number: '081234567891',
+    edition: 'uji_coba',
+    edition_pin: 'PIN123',
+    institution_type: 'UMUM',
+    district_id: '3171010',
+    education_level: 'UMUM',
+    school_name: 'Lembaga Uji',
+  })
+
+  assert.equal(payload.edition_pin, 'PIN123')
+})
+
+test('omits the trial pin when it is empty', () => {
+  const payload = buildBookingPayload({
+    edition: 'reguler',
+    edition_pin: '',
+  })
+
+  assert.equal(payload.edition_pin, undefined)
 })
