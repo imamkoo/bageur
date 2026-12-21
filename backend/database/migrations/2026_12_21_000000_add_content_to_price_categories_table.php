@@ -18,6 +18,15 @@ return new class extends Migration
         // Isi awal memakai copy yang berlaku saat ini agar tampilan tidak berubah
         // dan admin langsung punya konten untuk diedit.
         $defaults = [
+            'kampung' => [
+                'description' => 'Untuk warga kampung, dihimpun per kecamatan dalam satu mushaf bersama.',
+                'benefits' => [
+                    'Satu halaman Al-Qur’an yang akan ditulis (A3 berwarna)',
+                    'Pensil, penghapus, dan rautan',
+                    'Cover Al-Qur’an + finishing',
+                ],
+                'invitation' => null,
+            ],
             'reguler' => [
                 'description' => 'Untuk peserta umum dengan alur pendaftaran standar.',
                 'benefits' => [
