@@ -50,6 +50,7 @@ class PriceCategoryForm
                     TextInput::make('access_pin')
                         ->label('PIN akses')
                         ->password()
+                        ->revealable()
                         ->maxLength(64)
                         ->formatStateUsing(fn (): ?string => null)
                         ->dehydrated(fn (?string $state): bool => filled($state))

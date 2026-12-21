@@ -182,6 +182,7 @@ export function BookingPage() {
   const [pinEdition, setPinEdition] = useState<string | null>(null)
   const [pinValue, setPinValue] = useState('')
   const [pinError, setPinError] = useState('')
+  const [showPin, setShowPin] = useState(false)
   const [isVerifyingPin, setIsVerifyingPin] = useState(false)
   const [unlockedEditions, setUnlockedEditions] = useState<Record<string, string>>({})
   const [schoolOptions, setSchoolOptions] = useState<ApiOption[]>([])
@@ -461,6 +462,7 @@ export function BookingPage() {
       setPinEdition(edition)
       setPinValue('')
       setPinError('')
+      setShowPin(false)
       return
     }
 
@@ -1123,16 +1125,36 @@ export function BookingPage() {
             </p>
             <label className="mt-6 flex flex-col gap-2 font-bold text-[#292524]">
               PIN
-              <input
-                autoFocus
-                type="password"
-                value={pinValue}
-                onChange={(event) => setPinValue(event.target.value)}
-                maxLength={64}
-                autoComplete="one-time-code"
-                aria-invalid={Boolean(pinError)}
-                className="rounded-full border border-black/15 px-5 py-4 font-semibold tracking-[0.2em] outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
-              />
+              <div className="relative">
+                <input
+                  autoFocus
+                  type={showPin ? 'text' : 'password'}
+                  value={pinValue}
+                  onChange={(event) => setPinValue(event.target.value)}
+                  maxLength={64}
+                  autoComplete="one-time-code"
+                  aria-invalid={Boolean(pinError)}
+                  className="w-full rounded-full border border-black/15 py-4 pl-5 pr-14 font-semibold tracking-[0.2em] outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPin((current) => !current)}
+                  aria-label={showPin ? 'Sembunyikan PIN' : 'Tampilkan PIN'}
+                  aria-pressed={showPin}
+                  className="absolute right-2 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full text-[#292524]/55 transition hover:bg-black/5 hover:text-[#292524] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f59e0b]"
+                >
+                  {showPin ? (
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                      <path d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88" />
+                    </svg>
+                  ) : (
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
+                      <path d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  )}
+                </button>
+              </div>
             </label>
             {pinError ? <p className="mt-3 text-sm font-bold text-[#b91c1c]">{pinError}</p> : null}
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
