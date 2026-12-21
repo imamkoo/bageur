@@ -188,6 +188,8 @@ class ImportDmiMosques extends Command
         $updated = 0;
         $skipped = 0;
 
+        $seenCodes = [];
+
         foreach ($rows as $row) {
             if ($city !== '' && ! $this->rowMatchesCity($row, $city)) {
                 $skipped++;
@@ -203,6 +205,18 @@ class ImportDmiMosques extends Command
 
                 continue;
             }
+
+            // DMI dapat memuat kode yang sama lebih dari sekali dalam satu
+            // halaman. Di MySQL InnoDB, snapshot transaksi tidak melihat baris
+            // yang baru di-insert di transaksi yang sama, sehingga baris kedua
+            // akan memicu `Duplicate entry` pada kunci unik dmi_code.
+            if (isset($seenCodes[$code])) {
+                $skipped++;
+
+                continue;
+            }
+
+            $seenCodes[$code] = true;
 
             $mosque = Mosque::query()->where('dmi_code', $code)->first();
 

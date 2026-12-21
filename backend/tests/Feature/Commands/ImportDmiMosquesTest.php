@@ -96,6 +96,45 @@ it('does not assign a district from another city', function () {
     expect($mosque->district_name)->toBeNull();
 });
 
+it('deduplicates identical dmi_code rows within one page', function () {
+    $html = <<<'HTML'
+<html>
+<body>
+<p>Menampilkan 1 dari 2 masjid</p>
+<table class="masjid-dmi-table">
+    <tbody>
+        <tr>
+            <td>M-1</td>
+            <td>Masjid Satu</td>
+            <td>Jl. Satu No. 1</td>
+            <td>Sawah Besar, Jakarta Pusat, DKI Jakarta</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td>M-1</td>
+            <td>Masjid Satu (duplikat)</td>
+            <td>Jl. Satu No. 1</td>
+            <td>Sawah Besar, Jakarta Pusat, DKI Jakarta</td>
+            <td></td>
+        </tr>
+    </tbody>
+</table>
+</body>
+</html>
+HTML;
+
+    Http::fake([
+        'https://dmi.or.id/*' => Http::response($html, 200),
+    ]);
+
+    $this->artisan('mosque:import', [
+        '--max-pages' => 1,
+        '--delay' => 0,
+    ])->assertSuccessful();
+
+    expect(Mosque::query()->where('dmi_code', 'M-1')->count())->toBe(1);
+});
+
 it('preserves admin active status and phone while resetting stale verification', function () {
     $existing = Mosque::query()->create([
         'dmi_code' => 'M-1',
