@@ -77,7 +77,7 @@ const institutionChoices: { value: InstitutionType; label: string }[] = [
   { value: 'SEKOLAH', label: 'Sekolah' },
   { value: 'MASJID', label: 'Masjid' },
   { value: 'KOMUNITAS', label: 'Komunitas' },
-  { value: 'UMUM', label: 'Umum / Lembaga' },
+  { value: 'UMUM', label: 'Umum / Lembaga / Perguruan Tinggi' },
 ]
 
 function institutionNameLabel(institutionType: InstitutionType): string {
@@ -87,7 +87,9 @@ function institutionNameLabel(institutionType: InstitutionType): string {
     case 'KOMUNITAS':
       return 'Nama Komunitas'
     case 'UMUM':
-      return 'Nama Lembaga / Instansi'
+      return 'Nama Lembaga / Instansi / Perguruan Tinggi'
+    case 'SEKOLAH':
+      return 'Nama Sekolah'
     default:
       return 'Instansi / Perguruan Tinggi'
   }
@@ -100,9 +102,9 @@ function institutionNamePlaceholder(institutionType: InstitutionType): string {
     case 'KOMUNITAS':
       return 'Contoh: Komunitas Literasi Bandung'
     case 'UMUM':
-      return 'Contoh: Yayasan / perusahaan / instansi'
+      return 'Contoh: Universitas / yayasan / perusahaan'
     default:
-      return 'Cari sekolah atau instansi Anda'
+      return 'Cari sekolah Anda'
   }
 }
 
@@ -113,7 +115,7 @@ function institutionPersonalDocsLabel(institutionType: InstitutionType): string 
     case 'KOMUNITAS':
       return 'komunitas'
     case 'UMUM':
-      return 'lembaga atau instansi'
+      return 'lembaga, instansi, atau perguruan tinggi'
     default:
       return 'sekolah'
   }
@@ -810,10 +812,10 @@ export function BookingPage() {
                 </div>
                 {values.institution_type === 'SEKOLAH' ? (
                   <>
-                    <Select label="Jenjang / Kategori" name="education_level" value={values.education_level} error={errors.education_level} placeholder="Pilih jenjang pendidikan" options={['SD', 'SMP', 'SMA'].map((level) => ({ label: level, value: level }))} onChange={updateValue} />
+                    <Select label="Jenjang Pendidikan" name="education_level" value={values.education_level} error={errors.education_level} placeholder="Pilih jenjang pendidikan" options={['SD', 'SMP', 'SMA'].map((level) => ({ label: level, value: level }))} onChange={updateValue} />
                     <SearchableSchoolSelect
                       key={schoolFieldResetKey}
-                      label="Instansi / Perguruan Tinggi"
+                      label="Nama Sekolah"
                       options={canChooseSchool ? schoolSelectOptions : []}
                       value={values.school_name}
                       placeholder={schoolSelectPlaceholder(values, isLoadingSchools, schoolLoadError)}
