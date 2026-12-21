@@ -10,6 +10,7 @@ import { ExpiredPaymentActions, PaymentDeadline } from '../components/PaymentDea
 import { getLastRegistration, getRegistrationStatus, type RegistrationStatus } from '../lib/api'
 import { bookingDisplay } from '../lib/community-view.mjs'
 import { getEditionLabel } from '../lib/editions'
+import { isNotFoundError } from '../lib/lookupState.mjs'
 import { formatRupiah } from '../lib/payment'
 import { expiredPaymentUi, paymentStatusUi } from '../lib/paymentStatusUi'
 import { usePaymentCountdown } from '../hooks/usePaymentCountdown'
@@ -41,6 +42,7 @@ export function BookingDetailsPage() {
   const [statuses, setStatuses] = useState<RegistrationStatus[]>([])
   const [message, setMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [notFoundOpen, setNotFoundOpen] = useState(false)
 
   function goBack() {
     if (window.history.length > 1) {
@@ -58,7 +60,7 @@ export function BookingDetailsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  async function checkStatus(value: string) {
+  async function checkStatus(value: string, manual = false) {
     const normalizedLookup = normalizeLookup(value)
 
     setMessage('')
@@ -71,6 +73,16 @@ export function BookingDetailsPage() {
       setStatuses(response.data)
       setMessage(response.message)
     } catch (error) {
+      if (isNotFoundError(error)) {
+        // Popup hanya untuk kode yang dicek manual; kode tersimpan yang sudah
+        // tidak berlaku tidak boleh memunculkan pesan "tidak ditemukan" diam-diam.
+        setMessage('')
+        if (manual) {
+          setNotFoundOpen(true)
+        }
+        return
+      }
+
       setMessage(error instanceof Error ? error.message : 'Data pendaftaran tidak ditemukan.')
     } finally {
       setIsLoading(false)
@@ -86,10 +98,8 @@ export function BookingDetailsPage() {
       return
     }
 
-    await checkStatus(lookup)
+    await checkStatus(lookup, true)
   }
-
-  const isNotFound = !isLoading && statuses.length === 0 && message !== ''
 
   return (
     <>
@@ -116,11 +126,10 @@ export function BookingDetailsPage() {
             onSubmit={handleSubmit}
           />
 
-          {isNotFound ? (
-            <NotFoundActions />
-          ) : null}
         </section>
       </main>
+
+      {notFoundOpen ? <NotFoundModal onClose={() => setNotFoundOpen(false)} /> : null}
 
       {statuses.length > 0 ? (
         <StatusModal
@@ -422,27 +431,56 @@ function StatusAction({ label, status }: StatusActionProps) {
   return <div className={`${actionClass} !text-white`}>{label}</div>
 }
 
-function NotFoundActions() {
+function NotFoundModal({ onClose }: { onClose: () => void }) {
   return (
-    <div className="mx-auto mt-5 max-w-[1200px] rounded-[28px] border border-[#f59e0b]/10 bg-[#fff7ed] p-5 shadow-[0_18px_60px_rgba(41,37,36,0.06)] sm:p-7">
-      <p className="text-lg font-black text-[#292524]">Pendaftaran tidak ditemukan.</p>
-      <p className="mt-2 text-sm font-semibold leading-6 text-[#292524]/70">
-        Periksa kembali kode pendaftaran atau nomor WhatsApp yang kamu masukkan. Belum mendaftar? Kamu bisa mulai pendaftaran sekarang.
-      </p>
-      <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-        <Link
-          to="/booking"
-          className="rounded-full bg-[#c2410c] px-6 py-3 text-center text-sm font-black text-white shadow-[0_16px_36px_-18px_rgba(180,83,9,0.9)] transition hover:bg-[#9a3412]"
-        >
-          Daftar Sekarang
-        </Link>
-        <Link
-          to="/"
-          className="rounded-full border border-black/10 bg-white px-6 py-3 text-center text-sm font-black text-[#292524] transition hover:border-[#f59e0b] hover:text-[#92400e]"
-        >
-          Kembali ke Beranda
-        </Link>
-      </div>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#292524]/60 px-4 py-6 backdrop-blur-md">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pendaftaran tidak ditemukan"
+        className="w-full max-w-[560px] rounded-[30px] bg-white/95 p-3 shadow-[0_34px_120px_rgba(0,0,0,0.24)] sm:p-4"
+      >
+        <div className="rounded-[26px] border border-black/6 bg-[#fff7ed] p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f59e0b]/15 text-[#b45309]">
+              <svg aria-hidden="true" className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup pesan"
+              className="h-11 w-11 shrink-0 rounded-full bg-white text-xl font-black text-[#292524] outline-none transition hover:bg-[#f59e0b]/15 focus-visible:ring-4 focus-visible:ring-[#f59e0b]/25"
+            >
+              X
+            </button>
+          </div>
+
+          <p className="mt-5 text-[26px] font-black leading-[1.05] tracking-[-0.04em] text-[#292524] sm:text-[32px]">
+            Pendaftaran tidak ditemukan.
+          </p>
+          <p className="mt-3 text-sm font-semibold leading-6 text-[#292524]/70">
+            Periksa kembali kode pendaftaran atau nomor WhatsApp yang kamu masukkan. Belum mendaftar? Kamu bisa mulai pendaftaran sekarang.
+          </p>
+
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+            <Link
+              to="/booking"
+              className="rounded-full bg-[#c2410c] px-6 py-3 text-center text-sm font-black text-white shadow-[0_16px_36px_-18px_rgba(180,83,9,0.9)] transition hover:bg-[#9a3412]"
+            >
+              Daftar Sekarang
+            </Link>
+            <Link
+              to="/"
+              className="rounded-full border border-black/10 bg-white px-6 py-3 text-center text-sm font-black text-[#292524] transition hover:border-[#f59e0b] hover:text-[#92400e]"
+            >
+              Kembali ke Beranda
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }

@@ -38,7 +38,7 @@ export function HomeAside() {
             <div>
               <p className="text-sm font-black uppercase tracking-[0.16em] text-white">Filosofi Program</p>
               <h2 className="mt-3 max-w-[15ch] text-[32px] font-black leading-[0.95] tracking-[-0.04em] sm:text-[44px]">
-                Satu Jejak Huruf Al Quran, Satu Doa.
+                Satu Jejak Huruf Al&nbsp;Quran, Satu Doa.
               </h2>
               <p className="mt-2 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.16em] text-gold/90">
                 Menulis Pasti Membaca

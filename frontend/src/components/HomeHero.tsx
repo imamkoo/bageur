@@ -226,7 +226,7 @@ export function HomeHero({ districtCount }: HomeHeroProps) {
                 Satu Anak · Satu Halaman
               </p>
               <p className="mt-0.5 text-[9px] font-bold uppercase tracking-[0.14em] text-gold-soft/80">
-                Penjagaan Al Quran dari Sisi Tulisan
+                Penjagaan Al&nbsp;Quran dari Sisi Tulisan
               </p>
             </div>
           </div>

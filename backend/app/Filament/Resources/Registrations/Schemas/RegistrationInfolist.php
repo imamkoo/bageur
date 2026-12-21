@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Registrations\Schemas;
 
+use App\Models\Registration;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -27,14 +28,19 @@ class RegistrationInfolist
                         TextEntry::make('payment_status')
                             ->label('Status Pembayaran')
                             ->badge()
+                            ->state(fn (Registration $record): string => $record->effectivePaymentStatus())
                             ->color(fn (string $state): string => match ($state) {
                                 'success' => 'success',
-                                'failed' => 'danger',
+                                'failed', 'payment_exception_needs_review' => 'danger',
+                                'canceled', 'expired' => 'gray',
                                 default => 'warning',
                             })
                             ->formatStateUsing(fn (string $state): string => match ($state) {
                                 'success' => 'Lunas',
                                 'failed' => 'Batal',
+                                'canceled' => 'Dibatalkan',
+                                'payment_exception_needs_review' => 'Perlu Tinjauan',
+                                'expired' => 'Kedaluwarsa',
                                 default => 'Pending',
                             }),
                         TextEntry::make('total_payment')

@@ -10,6 +10,20 @@ const TECHNICAL_MESSAGE_PATTERN =
   /\b(?:backend|laravel|sqlstate|sql|database|query|exception|stack|trace|debug|route|endpoint|json|http|api|server|payload|request|response|timeout|unavailable|internal|invalid|unauthenticated|unauthorized|forbidden|error|failed|failure|batch|admin)\b/i
 const MAX_USER_MESSAGE_LENGTH = 240
 
+/**
+ * Error respons API yang membawa status HTTP, sehingga pemanggil dapat
+ * membedakan "tidak ditemukan" (404) dari gangguan server atau jaringan.
+ */
+export class ApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number, options?: ErrorOptions) {
+    super(message, options)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
 type EducationLevel = 'SD' | 'SMP' | 'SMA' | 'UMUM'
 export type InstitutionType = 'SEKOLAH' | 'MASJID' | 'KOMUNITAS' | 'UMUM'
 
@@ -332,19 +346,19 @@ async function apiRequest<T>(path: string, options: RequestInit = {}, unwrap = t
     if (import.meta.env.DEV) {
       console.warn('[api] Respons bukan JSON:', response.status)
     }
-    throw new Error(SERVER_ERROR)
+    throw new ApiError(SERVER_ERROR, response.status)
   }
 
   if (!response.ok) {
-    throw new Error(getErrorMessage(payload, fallbackForStatus(response.status)))
+    throw new ApiError(getErrorMessage(payload, fallbackForStatus(response.status)), response.status)
   }
 
   if (isApiFailure(payload)) {
-    throw new Error(getErrorMessage(payload, GENERIC_REQUEST_ERROR))
+    throw new ApiError(getErrorMessage(payload, GENERIC_REQUEST_ERROR), response.status)
   }
 
   if (isRecord(payload) && payload.success === false) {
-    throw new Error(GENERIC_REQUEST_ERROR)
+    throw new ApiError(GENERIC_REQUEST_ERROR, response.status)
   }
 
   if (isApiSuccess<T>(payload)) {

@@ -2,6 +2,7 @@
 
 use App\Filament\Resources\Registrations\Pages\EditRegistration;
 use App\Filament\Resources\Registrations\Pages\ListRegistrations;
+use App\Filament\Resources\Registrations\Pages\ViewRegistration;
 use App\Models\Batch;
 use App\Models\Community;
 use App\Models\CommunityEnrollment;
@@ -117,4 +118,35 @@ it('does not dehydrate payment_status from registration edit forms', function ()
 
     expect($reg->fresh()->name)->toBe('Nama Setelah Edit')
         ->and($reg->fresh()->payment_status)->toBe('pending');
+});
+
+it('shows Kedaluwarsa once a pending payment passed its deadline', function (): void {
+    $reg = createTestRegistration('Peserta Lewat Tenggat');
+    $reg->forceFill(['created_at' => now()->subMinutes(61)])->saveQuietly();
+
+    Livewire::test(ListRegistrations::class)
+        ->assertTableColumnFormattedStateSet('payment_status', 'Kedaluwarsa', $reg);
+});
+
+it('keeps Pending while the payment deadline is still open', function (): void {
+    $reg = createTestRegistration('Peserta Masih Bayar');
+
+    Livewire::test(ListRegistrations::class)
+        ->assertTableColumnFormattedStateSet('payment_status', 'Pending', $reg);
+});
+
+it('shows Kedaluwarsa in the registration detail after the deadline', function (): void {
+    $reg = createTestRegistration('Peserta Detail');
+    $reg->forceFill(['created_at' => now()->subMinutes(61)])->saveQuietly();
+
+    Livewire::test(ViewRegistration::class, ['record' => $reg->id])
+        ->assertSee('Kedaluwarsa');
+});
+
+it('does not count expired registrations as waiting for payment', function (): void {
+    $expired = createTestRegistration('Peserta Lewat Tenggat');
+    $expired->forceFill(['created_at' => now()->subMinutes(61)])->saveQuietly();
+    createTestRegistration('Peserta Aktif');
+
+    expect(Registration::query()->awaitingPayment()->count())->toBe(1);
 });

@@ -21,7 +21,7 @@ class RegistrationsStatsOverview extends StatsOverviewWidget
         $nonUmum = Registration::query()->whereNonUmum()->count();
         $legacyRegistrations = Registration::query()->whereLegacyOrUnknownLevel()->count();
         $success = Registration::query()->where('payment_status', 'success')->count();
-        $pending = Registration::query()->where('payment_status', 'pending')->count();
+        $pending = Registration::query()->awaitingPayment()->count();
         $umumBatches = Batch::query()->whereUmum()->count();
         $nonUmumBatches = Batch::query()->whereNonUmum()->count();
         $batchFull = Batch::query()->whereFullByOccupancy(true)->count();

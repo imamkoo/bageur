@@ -111,6 +111,16 @@ class RegistrationsTable
                 TextColumn::make('payment_status')
                     ->label('Status')
                     ->badge()
+                    ->state(fn (Registration $record): string => $record->effectivePaymentStatus())
+                    ->formatStateUsing(fn (string $state): string => match ($state) {
+                        'pending' => 'Pending',
+                        'success' => 'Lunas',
+                        'failed' => 'Batal',
+                        'canceled' => 'Dibatalkan',
+                        'payment_exception_needs_review' => 'Perlu Tinjauan',
+                        'expired' => 'Kedaluwarsa',
+                        default => $state,
+                    })
                     ->sortable()
                     ->color(fn (string $state): string => match ($state) {
                         'pending' => 'warning',
@@ -118,6 +128,7 @@ class RegistrationsTable
                         'failed' => 'danger',
                         'payment_exception_needs_review' => 'danger',
                         'canceled' => 'gray',
+                        'expired' => 'gray',
                         default => 'gray',
                     }),
 

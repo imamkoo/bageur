@@ -139,6 +139,18 @@ class Registration extends Model
      * `created_at`, sehingga membuka ulang popup Snap tidak pernah memperpanjang
      * waktu bayar maupun masa berlaku kode pendaftaran.
      */
+    /**
+     * Jendela bayar dalam menit: batas tetap yang sama untuk Snap, kode
+     * pendaftaran, dan hitungan admin.
+     */
+    public static function paymentWindowMinutes(): int
+    {
+        return max(5, min(
+            (int) config('midtrans.snap_expiry_minutes', 60),
+            (int) config('registration.unpaid_expiry_minutes', 60),
+        ));
+    }
+
     public function paymentDeadline(): ?CarbonInterface
     {
         if ($this->payment_expires_at !== null) {
@@ -149,10 +161,50 @@ class Registration extends Model
             return null;
         }
 
-        return $this->created_at->copy()->addMinutes(max(5, min(
-            (int) config('midtrans.snap_expiry_minutes', 60),
-            (int) config('registration.unpaid_expiry_minutes', 60),
-        )));
+        return $this->created_at->copy()->addMinutes(self::paymentWindowMinutes());
+    }
+
+    /**
+     * Pendaftaran yang masih benar-benar menunggu pembayaran.
+     *
+     * Mirrors paymentDeadline(): tenggat tersimpan diutamakan, lalu jendela
+     * dari created_at. Baris pending yang sudah lewat tenggat tidak dihitung.
+     */
+    public function scopeAwaitingPayment(Builder $query): Builder
+    {
+        $minutes = self::paymentWindowMinutes();
+
+        return $query->where('payment_status', 'pending')
+            ->where(function (Builder $query) use ($minutes): void {
+                $query->where('payment_expires_at', '>', now())
+                    ->orWhere(function (Builder $query) use ($minutes): void {
+                        $query->whereNull('payment_expires_at')
+                            ->where('created_at', '>', now()->subMinutes($minutes));
+                    });
+            });
+    }
+
+    /**
+     * Status pembayaran yang ditampilkan, termasuk kedaluwarsa.
+     *
+     * Baris `pending` yang sudah melewati tenggat ditampilkan sebagai
+     * `expired` walau scheduler belum sempat mengubah status tersimpannya.
+     * Status final lain (success, failed, canceled, perlu tinjauan) tidak
+     * pernah ditimpa.
+     */
+    public function effectivePaymentStatus(): string
+    {
+        if ($this->payment_status !== 'pending') {
+            return (string) $this->payment_status;
+        }
+
+        $deadline = $this->paymentDeadline();
+
+        if ($deadline !== null && $deadline->isPast()) {
+            return 'expired';
+        }
+
+        return 'pending';
     }
 
     /**

@@ -16,7 +16,7 @@ const [appNavbar, homeAside, homeHero, homePage, districtPage, styles] = await P
 ])
 
 test('requested campaign copy appears on home', () => {
-  assert.match(homeAside, /Satu Jejak Huruf Al Quran, Satu Doa\./)
+  assert.match(homeAside, /Satu Jejak Huruf Al&nbsp;Quran, Satu Doa\./)
   assert.match(homeHero, /Satu Anak · Satu Halaman/)
 })
 
