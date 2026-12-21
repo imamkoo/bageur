@@ -2,6 +2,7 @@
 
 use App\Models\Batch;
 use App\Models\District;
+use App\Models\Registration;
 use App\Services\RegistrationService;
 
 function makeTrialDistrict(string $name, string $code): District
@@ -12,7 +13,7 @@ function makeTrialDistrict(string $name, string $code): District
     ]);
 }
 
-function registerTrial(District $district, array $extra = []): \App\Models\Registration
+function registerTrial(District $district, array $extra = []): Registration
 {
     return RegistrationService::register(array_merge([
         'district_id' => $district->id,
