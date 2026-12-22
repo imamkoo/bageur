@@ -4,15 +4,19 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\BatchCapacityExceededException;
 use App\Exceptions\PageAllocationContentionException;
+use App\Exceptions\VoucherException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\RegistrationResource;
 use App\Http\Resources\Api\RegistrationStatusResource;
 use App\Models\Mosque;
 use App\Models\PriceCategory;
 use App\Models\Registration;
+use App\Models\Voucher;
 use App\Services\Campaign\RegistrationCampaignService;
 use App\Services\Communities\CommunityRegistrationService;
+use App\Services\Payments\PaymentTransitionService;
 use App\Services\RegistrationService;
+use App\Services\Voucher\VoucherService;
 use App\Support\CriticalSection;
 use App\Support\IndonesianPhone;
 use App\Support\OpsLog;
@@ -21,6 +25,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
@@ -89,6 +94,7 @@ class RegistrationController extends Controller
             'community_id' => ['required_if:institution_type,KOMUNITAS', 'nullable', 'integer', 'exists:communities,id'],
             'period_id' => ['required_if:institution_type,KOMUNITAS', 'nullable', 'integer', 'exists:community_periods,id'],
             'kampung_eligibility_confirmed' => $isKampungEdition ? ['required', 'accepted'] : ['nullable', 'boolean'],
+            'voucher_code' => ['sometimes', 'nullable', 'string', 'max:10'],
         ], [
             'institution_type.in' => 'Kategori pendaftar tidak sesuai dengan edisi yang dipilih.',
             'institution_type.required' => 'Kategori pendaftar wajib dipilih untuk Mushaf Kampung.',
@@ -110,6 +116,9 @@ class RegistrationController extends Controller
         }
 
         $validated = $validator->validated();
+
+        $voucherCode = $validated['voucher_code'] ?? null;
+        unset($validated['voucher_code']);
 
         // Kategori terbatas (mis. Mushaf Uji Coba) wajib menyertakan PIN yang
         // benar. Pemeriksaan ini ada di server, jadi PIN tidak bisa dilewati
@@ -181,7 +190,9 @@ class RegistrationController extends Controller
         }
 
         try {
-            $registration = $this->createRegistrationWithDuplicateGuard($validated, $isCommunityEnrollment);
+            $registration = $voucherCode !== null
+                ? $this->createRegistrationWithVoucher($voucherCode, $validated, $isCommunityEnrollment)
+                : $this->createRegistrationWithDuplicateGuard($validated, $isCommunityEnrollment);
 
             // 3. Eager Loading Relasi
             // Agar hasil JSON menyertakan nama kecamatan, bukan cuma ID-nya saja
@@ -201,6 +212,12 @@ class RegistrationController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
+            ], 422);
+        } catch (VoucherException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Data pendaftaran tidak valid.',
+                'errors' => ['voucher_code' => [$e->getMessage()]],
             ], 422);
         } catch (BatchCapacityExceededException|PageAllocationContentionException $e) {
             OpsLog::warning('registration.allocation_exhausted', [
@@ -232,6 +249,56 @@ class RegistrationController extends Controller
     /**
      * Cek status pendaftaran berdasarkan registration code.
      */
+    /**
+     * Buat pendaftaran dengan voucher dalam satu transaction.
+     *
+     * Urutan penting: kunci baris voucher LEBIH DULU (urutan lock konsisten),
+     * validasi, buat pendaftaran, tandai voucher terpakai (masih pending agar
+     * tidak ditolak guard "sudah lunas"), baru tandai lunas lewat jalur resmi
+     * PaymentTransitionService. Kegagalan di titik mana pun membatalkan
+     * semuanya, termasuk pemakaian voucher.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function createRegistrationWithVoucher(string $voucherCode, array $validated, bool $isCommunityEnrollment): Registration
+    {
+        $voucherService = app(VoucherService::class);
+
+        return DB::transaction(function () use ($voucherCode, $validated, $isCommunityEnrollment, $voucherService): Registration {
+            $voucher = Voucher::query()
+                ->where('code', strtoupper(trim($voucherCode)))
+                ->lockForUpdate()
+                ->first();
+
+            if ($voucher === null) {
+                throw new VoucherException('VOUCHER_NOT_FOUND', 'Kode voucher tidak ditemukan');
+            }
+
+            $voucherService->validateVoucher($voucher->code, $validated['edition'] ?? null);
+
+            $registration = $this->createRegistrationWithDuplicateGuard($validated, $isCommunityEnrollment);
+
+            $voucherService->redeemVoucher($voucher->code, $registration);
+
+            app(PaymentTransitionService::class)->apply(
+                $registration,
+                'success',
+                'voucher',
+                null,
+                'voucher',
+                $registration->paymentOrderId(),
+                'voucher:'.$voucher->code,
+            );
+
+            $registration->update([
+                'voucher_id' => $voucher->id,
+                'payment_method' => 'cash_voucher',
+            ]);
+
+            return $registration->refresh();
+        });
+    }
+
     /**
      * Buat pendaftaran dengan proteksi submit ganda.
      *

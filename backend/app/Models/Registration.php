@@ -36,6 +36,7 @@ class Registration extends Model
 
     protected $fillable = [
         'batch_id',
+        'voucher_id',
         'allocation_group_id',
         'district_id',
         'university_id',
@@ -62,6 +63,7 @@ class Registration extends Model
         'base_price',
         'total_payment',
         'payment_status',
+        'payment_method',
         'whatsapp_payment_notified_at',
         'payment_exception_reason', 'payment_status_updated_at',
         'payment_receipt',
