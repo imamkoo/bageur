@@ -185,7 +185,7 @@ const customSchoolValue = '__custom_school__'
 
 export function BookingPage() {
   const navigate = useNavigate()
-  const { districts, isLoading, error, priceCategories, priceBySlug, contentBySlug } = useHut500Data()
+  const { districts, isLoading, isCategoriesLoading, error, priceCategories, priceBySlug, contentBySlug } = useHut500Data()
   const [values, setValues] = useState<FormValues>(initialValues)
   const [errors, setErrors] = useState<FormErrors>({})
   const [hasSubmitted, setHasSubmitted] = useState(false)
@@ -911,7 +911,7 @@ export function BookingPage() {
                   onChangeEdition={() => setIsEditionModalOpen(true)}
                 />
               ) : (
-                <div className="grid gap-4 rounded-[26px] bg-[#c2410c] p-5 text-white sm:grid-cols-[1fr_auto] sm:items-center">
+                <div className="grid gap-4 rounded-[26px] bg-[#c2410c] p-5 text-white sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                   <div>
                     <p className="text-sm font-black uppercase tracking-[0.16em] text-white/75">Jalur Pilihan</p>
                     <h2 className="mt-2 text-[28px] font-black leading-[0.95] tracking-[-0.05em]">{selectedEdition.title}</h2>
@@ -1170,7 +1170,7 @@ export function BookingPage() {
                 <p className="mt-2 text-sm font-semibold leading-6 text-[#292524]/70">
                   Punya voucher dari relawan? Masukkan kode 6 karakternya di sini. Voucher hanya bisa dipakai satu kali.
                 </p>
-                <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                   <Field
                     label="Kode Voucher (Opsional)"
                     name="voucher_code"
@@ -1242,9 +1242,22 @@ export function BookingPage() {
             </div>
 
             <div className={`mt-8 grid gap-4 md:grid-cols-2 ${editionChoices.length > 2 ? 'lg:grid-cols-3' : ''}`}>
-              {isLoading ? (
+              {isCategoriesLoading ? (
+                <div className="col-span-full flex flex-col items-center gap-4 py-10 text-center">
+                  <span className="h-10 w-10 rounded-full border-4 border-[#f59e0b]/30 border-t-[#c2410c] motion-safe:animate-spin" aria-hidden="true" />
+                  <p className="font-bold text-[#292524]/70">Memuat pilihan kategori...</p>
+                </div>
+              ) : editionChoices.length === 0 ? (
                 <div className="col-span-full py-8 text-center">
-                   <p className="motion-safe:animate-pulse font-bold text-[#292524]/70">Memuat pilihan kategori...</p>
+                  <p className="font-bold text-[#292524]/70">Pilihan kategori belum dapat dimuat.</p>
+                  <p className="mt-2 text-sm font-semibold text-[#292524]/55">Periksa koneksi internet Anda, lalu muat ulang halaman ini.</p>
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="mt-5 rounded-full bg-[#c2410c] px-6 py-3 text-sm font-black text-white transition hover:bg-[#9a3412]"
+                  >
+                    Muat ulang
+                  </button>
                 </div>
               ) : (
                 editionChoices.map((option) => {
@@ -1605,7 +1618,7 @@ type FieldProps = {
 
 function Field({ label, name, value, placeholder, error, type = 'text', inputMode, maxLength, onChange }: FieldProps) {
   return (
-    <label className="flex flex-col gap-2 font-bold text-[#292524]">
+    <label className="flex min-w-0 flex-col gap-2 font-bold text-[#292524]">
       {label}
       <input
         name={name}
@@ -1616,7 +1629,7 @@ function Field({ label, name, value, placeholder, error, type = 'text', inputMod
         inputMode={inputMode}
         maxLength={maxLength}
         onChange={(event) => onChange(name, event.target.value)}
-        className="rounded-full border border-black/15 px-5 py-4 font-semibold outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
+        className="w-full min-w-0 rounded-full border border-black/15 px-5 py-4 font-semibold outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
       />
       {error ? <span className="text-sm font-bold text-[#b91c1c]">{error}</span> : null}
     </label>
@@ -1636,7 +1649,7 @@ type TextareaProps = {
 
 function Textarea({ label, name, value, placeholder, error, rows = 3, maxLength, onChange }: TextareaProps) {
   return (
-    <label className="flex flex-col gap-2 font-bold text-[#292524]">
+    <label className="flex min-w-0 flex-col gap-2 font-bold text-[#292524]">
       {label}
       <textarea
         name={name}
@@ -1646,7 +1659,7 @@ function Textarea({ label, name, value, placeholder, error, rows = 3, maxLength,
         maxLength={maxLength}
         aria-invalid={Boolean(error)}
         onChange={(event) => onChange(name, event.target.value)}
-        className="rounded-[24px] border border-black/15 px-5 py-4 font-semibold outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
+        className="w-full min-w-0 rounded-[24px] border border-black/15 px-5 py-4 font-semibold outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
       />
       <span className="self-end text-xs font-semibold text-[#292524]/70">
         {value.length}{maxLength ? ` / ${maxLength}` : ''}
@@ -1673,14 +1686,14 @@ type SelectProps = {
 
 function Select({ label, name, value, options, error, placeholder, onChange }: SelectProps) {
   return (
-    <label className="flex flex-col gap-2 font-bold text-[#292524]">
+    <label className="flex min-w-0 flex-col gap-2 font-bold text-[#292524]">
       {label}
       <select
         name={name}
         value={value}
         aria-invalid={Boolean(error)}
         onChange={(event) => onChange(name, event.target.value)}
-        className="rounded-full border border-black/15 bg-white px-5 py-4 font-semibold outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
+        className="w-full min-w-0 rounded-full border border-black/15 bg-white px-5 py-4 font-semibold outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
       >
         {placeholder ? (
           <option value="" disabled>

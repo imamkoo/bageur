@@ -31,6 +31,7 @@ type Hut500DataState = {
   contentBySlug: Record<Edition, EditionContent>
   stats: Hut500PublicStats
   isLoading: boolean
+  isCategoriesLoading: boolean
   error: string
 }
 
@@ -145,6 +146,9 @@ export function useHut500Data(): Hut500DataState {
   const [priceCategories, setPriceCategories] = useState<ApiPriceCategory[]>([])
   const [priceBySlug, setPriceBySlug] = useState<Record<string, number>>(defaultPriceBySlug)
   const [isLoading, setIsLoading] = useState(true)
+  // Kategori harga dimuat terpisah dari kecamatan/batch: pilihan kategori di
+  // modal booking tidak boleh menunggu data lain yang lebih berat.
+  const [isCategoriesLoading, setIsCategoriesLoading] = useState(true)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -155,10 +159,18 @@ export function useHut500Data(): Hut500DataState {
       setError('')
 
       try {
+        const categoriesPromise = getPriceCategories()
+          .catch(() => [])
+          .finally(() => {
+            if (isMounted) {
+              setIsCategoriesLoading(false)
+            }
+          })
+
         const [districtResponse, batchResponse, categoryResult] = await Promise.all([
           getDistricts(),
           getBatches(),
-          getPriceCategories().catch(() => []),
+          categoriesPromise,
         ])
 
         if (!isMounted) {
@@ -207,8 +219,9 @@ export function useHut500Data(): Hut500DataState {
       contentBySlug: buildEditionContent(priceCategories),
       stats: apiBatches.length > 0 ? computeStats(apiBatches) : emptyStats,
       isLoading,
+      isCategoriesLoading,
       error,
     }),
-    [apiBatches, apiDistricts, error, isLoading, priceBySlug, priceCategories],
+    [apiBatches, apiDistricts, error, isCategoriesLoading, isLoading, priceBySlug, priceCategories],
   )
 }
