@@ -59,6 +59,13 @@ final class BatchName
         );
     }
 
+    public static function university(string $universityName, string $batchNumber): string
+    {
+        // Nama kampus sudah mengandung "Universitas/Institut/UIN/Politeknik",
+        // jadi dipakai apa adanya tanpa prefiks tambahan.
+        return self::join('Mushaf', $universityName, self::wave($batchNumber));
+    }
+
     public static function forDistrict(string $label, string $districtName, string $batchNumber): string
     {
         return self::join('Mushaf', $label, $districtName, self::wave($batchNumber));

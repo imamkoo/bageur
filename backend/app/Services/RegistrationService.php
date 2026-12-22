@@ -9,6 +9,7 @@ use App\Models\Batch;
 use App\Models\District;
 use App\Models\PriceCategory;
 use App\Models\Registration;
+use App\Models\University;
 use App\Services\Allocation\AllocationGroupResolver;
 use App\Services\Allocation\PageAllocationService;
 use App\Services\Campaign\RegistrationCampaignService;
@@ -117,6 +118,16 @@ class RegistrationService
             $schoolName = "Mushaf Kampung {$registrantDistrict->name}";
         }
 
+        // Identitas universitas dikunci pada kampus terdaftar, bukan nama yang
+        // diketik peserta, agar satu kampus tidak pecah menjadi beberapa mushaf.
+        if ($institutionType === 'UNIVERSITAS') {
+            $university = University::query()->find($data['university_id'] ?? null);
+            if ($university === null) {
+                throw new InvalidArgumentException('Pilih universitas/kampus terdaftar.');
+            }
+            $schoolName = $university->name;
+        }
+
         $priceCategory = PriceCategory::query()
             ->where('slug', $edition)
             ->active()
@@ -127,7 +138,7 @@ class RegistrationService
         }
 
         $usesAllocationGroup = $edition === 'reguler'
-            && (in_array($institutionType, ['SEKOLAH', 'KOMUNITAS', 'UMUM'], true)
+            && (in_array($institutionType, ['SEKOLAH', 'KOMUNITAS', 'UNIVERSITAS', 'UMUM'], true)
                 || ($institutionType === 'MASJID' && ! empty($data['mosque_id'])));
 
         return [

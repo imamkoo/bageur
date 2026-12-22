@@ -46,11 +46,12 @@ class BatchForm
                     ->required(fn (Get $get): bool => filled($get('district_id'))),
                 Select::make('institution_type')
                     ->label('Jenis Institusi')
-                    ->helperText('Wajib untuk batch kecamatan. Menentukan batch yang dipakai pendaftar MASJID, KOMUNITAS, atau UMUM.')
+                    ->helperText('Wajib untuk batch kecamatan. Menentukan batch yang dipakai pendaftar MASJID, KOMUNITAS, UNIVERSITAS, atau UMUM.')
                     ->options([
                         'SEKOLAH' => 'Sekolah',
                         'MASJID' => 'Masjid',
                         'KOMUNITAS' => 'Komunitas',
+                        'UNIVERSITAS' => 'Universitas',
                         'UMUM' => 'Umum / Lembaga',
                         'KAMPUNG' => 'Mushaf Kampung (A3 warna)',
                     ])

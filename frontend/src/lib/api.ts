@@ -25,7 +25,7 @@ export class ApiError extends Error {
 }
 
 export type EducationLevel = 'SD' | 'SMP' | 'SMA' | 'UMUM'
-export type InstitutionType = 'SEKOLAH' | 'MASJID' | 'KOMUNITAS' | 'UMUM'
+export type InstitutionType = 'SEKOLAH' | 'MASJID' | 'KOMUNITAS' | 'UNIVERSITAS' | 'UMUM'
 
 export type PaymentUiStatus =
   | 'pending'
@@ -139,6 +139,8 @@ export type RegistrationPayload = {
   school_name?: string
   /** Catalog mosque selected for institution_type = MASJID. */
   mosque_id?: number
+  /** Campus selected for institution_type = UNIVERSITAS. */
+  university_id?: number
   /** true when the participant chose "Lainnya" / typed a name not from the catalog */
   exclude_from_school_suggestions?: boolean
   email?: string

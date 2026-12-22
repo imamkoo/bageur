@@ -62,12 +62,12 @@ class RegistrationController extends Controller
         $isVipEdition = $edition === 'vip';
         $requiresPersonalDocs = $isKampungEdition
             || $request->input('education_level') === 'UMUM'
-            || (is_string($institutionType) && in_array($institutionType, ['MASJID', 'KOMUNITAS', 'UMUM', 'PERORANGAN'], true));
+            || (is_string($institutionType) && in_array($institutionType, ['MASJID', 'KOMUNITAS', 'UNIVERSITAS', 'UMUM', 'PERORANGAN'], true));
 
         $allowedInstitutionTypes = match (true) {
             $isKampungEdition => ['PERORANGAN', 'KOMUNITAS'],
             $isVipEdition => ['MASJID', 'KOMUNITAS', 'UMUM'],
-            default => ['SEKOLAH', 'MASJID', 'KOMUNITAS', 'UMUM'],
+            default => ['SEKOLAH', 'MASJID', 'KOMUNITAS', 'UNIVERSITAS', 'UMUM'],
         };
 
         // Mushaf Kampung diikuti perorangan atau komunitas warga, jadi nama
@@ -83,7 +83,7 @@ class RegistrationController extends Controller
             'mosque_id' => ['nullable', 'integer', Rule::exists('mosques', 'id')->where('is_active', true)],
             'edition' => ['required', 'string', 'max:32', Rule::exists('price_categories', 'slug')->where('is_active', true)],
             'edition_pin' => ['sometimes', 'nullable', 'string', 'max:64'],
-            'university_id' => ['nullable', 'integer', Rule::exists('universities', 'id')],
+            'university_id' => ['required_if:institution_type,UNIVERSITAS', 'nullable', 'integer', Rule::exists('universities', 'id')],
             'name' => 'required|string|max:255',
             'phone_number' => 'required|string|max:20',
             'school_name' => [Rule::requiredIf($requiresSchoolName), 'nullable', 'string', 'max:255'],
@@ -98,6 +98,7 @@ class RegistrationController extends Controller
         ], [
             'institution_type.in' => 'Kategori pendaftar tidak sesuai dengan edisi yang dipilih.',
             'institution_type.required' => 'Kategori pendaftar wajib dipilih untuk Mushaf Kampung.',
+            'university_id.required_if' => 'Pilih universitas/kampus Anda.',
             'kampung_eligibility_confirmed.required' => 'Pernyataan warga non-pelajar dan domisili wajib disetujui.',
             'kampung_eligibility_confirmed.accepted' => 'Pernyataan warga non-pelajar dan domisili wajib disetujui.',
             'nik.required' => 'NIK wajib diisi untuk peserta jenjang UMUM.',

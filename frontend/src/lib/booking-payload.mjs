@@ -64,6 +64,9 @@ export function buildBookingPayload(input = {}) {
     if (input.mosque_id !== undefined && input.mosque_id !== null && input.mosque_id !== '') {
       payload.mosque_id = Number(input.mosque_id)
     }
+    if (input.university_id !== undefined && input.university_id !== null && input.university_id !== '') {
+      payload.university_id = Number(input.university_id)
+    }
     if (input.exclude_from_school_suggestions !== undefined) {
       payload.exclude_from_school_suggestions = Boolean(input.exclude_from_school_suggestions)
     }

@@ -97,6 +97,7 @@ class RegistrationsTable
                         'SEKOLAH' => 'info',
                         'MASJID' => 'success',
                         'KOMUNITAS' => 'warning',
+                        'UNIVERSITAS' => 'primary',
                         'UMUM' => 'danger',
                         default => 'gray',
                     })
@@ -263,6 +264,7 @@ class RegistrationsTable
                         'SEKOLAH' => 'Sekolah',
                         'MASJID' => 'Masjid',
                         'KOMUNITAS' => 'Komunitas',
+                        'UNIVERSITAS' => 'Universitas',
                         'UMUM' => 'Umum',
                     ]),
                 SelectFilter::make('district_id')

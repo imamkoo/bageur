@@ -8,6 +8,7 @@ use App\Models\Community;
 use App\Models\District;
 use App\Models\Mosque;
 use App\Models\SchoolSuggestion;
+use App\Models\University;
 use App\Support\BatchName;
 use App\Support\SchoolNameNormalizer;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,7 @@ class AllocationGroupResolver
             ]),
             $institutionType === 'SEKOLAH' && $level !== 'UMUM' => $this->schoolIdentity($validated, $district, $level),
             $institutionType === 'MASJID' => $this->mosqueIdentity($validated, $district),
+            $institutionType === 'UNIVERSITAS' => $this->universityIdentity($validated, $district),
             $institutionType === 'SEKOLAH' && $level === 'UMUM' => ['GENERAL', 'general:'.$districtId, 'Umum '.$district->name, $districtId, 'UMUM'],
             $institutionType === 'UMUM' => ['GENERAL', 'general:'.$districtId, 'Umum '.$district->name, $districtId, 'UMUM'],
             $institutionType === 'KOMUNITAS' => $this->communityIdentity($validated, $district),
@@ -89,6 +91,7 @@ class AllocationGroupResolver
             $numberingQuery->where('institution_type', match ($lockedGroup->type) {
                 'MOSQUE' => 'MASJID',
                 'COMMUNITY' => 'KOMUNITAS',
+                'UNIVERSITY' => 'UNIVERSITAS',
                 default => 'UMUM',
             });
         }
@@ -103,6 +106,7 @@ class AllocationGroupResolver
             'SCHOOL' => BatchName::school((string) $lockedGroup->education_level, (string) $lockedGroup->display_name, (string) $lockedGroup->district?->name, $batchNumber),
             'MOSQUE' => BatchName::mosque((string) $lockedGroup->display_name, $batchNumber),
             'COMMUNITY' => BatchName::community((string) $lockedGroup->display_name, $batchNumber),
+            'UNIVERSITY' => BatchName::university((string) $lockedGroup->display_name, $batchNumber),
             'VILLAGE', 'KAMPUNG' => BatchName::kampung((string) ($lockedGroup->display_name ?: $lockedGroup->district?->name), $batchNumber),
             default => BatchName::umum((string) $lockedGroup->district?->name, $batchNumber),
         };
@@ -110,6 +114,7 @@ class AllocationGroupResolver
             'SCHOOL' => 'SEKOLAH',
             'MOSQUE' => 'MASJID',
             'COMMUNITY' => 'KOMUNITAS',
+            'UNIVERSITY' => 'UNIVERSITAS',
             'VILLAGE', 'KAMPUNG' => 'KAMPUNG',
             default => 'UMUM',
         };
@@ -198,5 +203,26 @@ class AllocationGroupResolver
         }
 
         return ['MOSQUE', "mosque:{$mosque->id}", $mosque->name, $district->id, 'UMUM'];
+    }
+
+    /**
+     * Identitas mushaf universitas dikunci pada kampus terdaftar (bukan nama
+     * ketikan) sehingga satu kampus selalu berbagi satu mushaf.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array{string, string, string, int, string}
+     */
+    private function universityIdentity(array $validated, District $district): array
+    {
+        $universityId = isset($validated['university_id']) && is_numeric($validated['university_id'])
+            ? (int) $validated['university_id']
+            : null;
+        $university = $universityId !== null ? University::query()->find($universityId) : null;
+
+        if ($university === null) {
+            throw ValidationException::withMessages(['university_id' => 'Pilih universitas/kampus terdaftar.']);
+        }
+
+        return ['UNIVERSITY', "university:{$university->id}", $university->name, $district->id, 'UMUM'];
     }
 }

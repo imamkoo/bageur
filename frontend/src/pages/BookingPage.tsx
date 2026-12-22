@@ -11,6 +11,7 @@ import {
   fetchSchoolNameMatches,
   getRegistrationCampaignStatus,
   getSchoolOptions,
+  getUniversities,
   saveLastRegistration,
   verifyPriceCategoryPin,
   verifyVoucher,
@@ -18,6 +19,7 @@ import {
   type ApiCommunityPeriod,
   type ApiMosque,
   type ApiOption,
+  type ApiUniversity,
   type InstitutionType,
   type RegistrationCampaignStatus,
   type SchoolNameMatch,
@@ -35,6 +37,7 @@ type FormValues = {
   phone_number: string
   school_name: string
   mosque_id: string
+  university_id: string
   custom_school_name: string
   email: string
   district_id: string
@@ -63,6 +66,7 @@ const initialValues: FormValues = {
   phone_number: '',
   school_name: '',
   mosque_id: '',
+  university_id: '',
   custom_school_name: '',
   email: '',
   district_id: '',
@@ -81,7 +85,8 @@ const institutionChoices: { value: InstitutionType; label: string }[] = [
   { value: 'SEKOLAH', label: 'Sekolah' },
   { value: 'MASJID', label: 'Masjid' },
   { value: 'KOMUNITAS', label: 'Komunitas' },
-  { value: 'UMUM', label: 'Umum / Lembaga / Perguruan Tinggi' },
+  { value: 'UNIVERSITAS', label: 'Universitas' },
+  { value: 'UMUM', label: 'Umum / Lembaga' },
 ]
 
 function institutionNameLabel(institutionType: InstitutionType): string {
@@ -90,8 +95,10 @@ function institutionNameLabel(institutionType: InstitutionType): string {
       return 'Nama Masjid'
     case 'KOMUNITAS':
       return 'Nama Komunitas'
+    case 'UNIVERSITAS':
+      return 'Nama Universitas / Kampus'
     case 'UMUM':
-      return 'Nama Lembaga / Instansi / Perguruan Tinggi'
+      return 'Nama Lembaga / Instansi'
     case 'SEKOLAH':
       return 'Nama Sekolah'
     default:
@@ -106,7 +113,7 @@ function institutionNamePlaceholder(institutionType: InstitutionType): string {
     case 'KOMUNITAS':
       return 'Contoh: Komunitas Literasi Bandung'
     case 'UMUM':
-      return 'Contoh: Universitas / yayasan / perusahaan'
+      return 'Contoh: Yayasan / perusahaan / instansi'
     default:
       return 'Cari sekolah Anda'
   }
@@ -118,8 +125,10 @@ function institutionPersonalDocsLabel(institutionType: InstitutionType): string 
       return 'masjid'
     case 'KOMUNITAS':
       return 'komunitas'
+    case 'UNIVERSITAS':
+      return 'mahasiswa perguruan tinggi'
     case 'UMUM':
-      return 'lembaga, instansi, atau perguruan tinggi'
+      return 'lembaga atau instansi'
     default:
       return 'sekolah'
   }
@@ -139,7 +148,7 @@ function allowedInstitutionTypes(edition: string): InstitutionType[] {
   if (edition === 'vip') {
     return ['MASJID', 'KOMUNITAS', 'UMUM']
   }
-  return ['SEKOLAH', 'MASJID', 'KOMUNITAS', 'UMUM']
+  return ['SEKOLAH', 'MASJID', 'KOMUNITAS', 'UNIVERSITAS', 'UMUM']
 }
 
 // Saat edisi berubah, pastikan institusi yang dipilih masih diizinkan. Kalau
@@ -200,6 +209,9 @@ export function BookingPage() {
   const [mosqueSearchQuery, setMosqueSearchQuery] = useState('')
   const [isLoadingMosques, setIsLoadingMosques] = useState(false)
   const [mosqueLoadError, setMosqueLoadError] = useState('')
+  const [universityOptions, setUniversityOptions] = useState<ApiUniversity[]>([])
+  const [isLoadingUniversities, setIsLoadingUniversities] = useState(false)
+  const [universityLoadError, setUniversityLoadError] = useState('')
   const [customSchoolMatchState, setCustomSchoolMatchState] = useState<SchoolMatchState>({
     query: '',
     districtId: '',
@@ -414,6 +426,48 @@ export function BookingPage() {
     }
   }, [mosqueSearchQuery, values.district_id, values.institution_type])
 
+  // Katalog kampus diambil sekali saat peserta memilih jenis UNIVERSITAS.
+  // Datanya real-time dari tabel universities yang dikelola admin.
+  useEffect(() => {
+    let isMounted = true
+
+    if (values.institution_type !== 'UNIVERSITAS') {
+      return
+    }
+
+    setUniversityLoadError('')
+    setIsLoadingUniversities(true)
+
+    void getUniversities()
+      .then((options) => {
+        if (isMounted) {
+          setUniversityOptions(options)
+        }
+      })
+      .catch((error) => {
+        if (isMounted) {
+          setUniversityOptions([])
+          setUniversityLoadError(
+            error instanceof Error ? error.message : 'Data universitas tidak dapat dimuat saat ini.',
+          )
+        }
+      })
+      .finally(() => {
+        if (isMounted) {
+          setIsLoadingUniversities(false)
+        }
+      })
+
+    return () => {
+      isMounted = false
+    }
+  }, [values.institution_type])
+
+  const universitySelectOptions = useMemo(
+    () => universityOptions.map((university) => ({ label: university.name, value: String(university.id) })),
+    [universityOptions],
+  )
+
   // Fuzzy did-you-mean: hanya aktif saat user memilih "Lainnya" dan mengetik
   // nama bebas. Endpoint backend sudah menormalisasi & threshold di server side.
   useEffect(() => {
@@ -522,6 +576,7 @@ export function BookingPage() {
     // Field institusi harus dikosongkan ulang karena jenis berubah.
     nextValues.school_name = ''
     nextValues.mosque_id = ''
+    nextValues.university_id = ''
     nextValues.custom_school_name = ''
 
     if (!requiresPersonalDocs(nextValues)) {
@@ -569,6 +624,7 @@ export function BookingPage() {
     if (name === 'district_id' || name === 'education_level' || name === 'institution_type') {
       nextValues.school_name = ''
       nextValues.mosque_id = ''
+      nextValues.university_id = ''
       nextValues.custom_school_name = ''
       setDidYouMeanDismissed(false)
     }
@@ -608,6 +664,21 @@ export function BookingPage() {
 
     if (hasSubmitted) {
       setErrors(buildFormErrors(nextValues, priceBySlug, nextAddressConfirmation))
+    }
+  }
+
+  function updateUniversitySelection(next: string) {
+    const campus = universityOptions.find((university) => String(university.id) === next)
+    const nextValues: FormValues = {
+      ...values,
+      university_id: next,
+      school_name: campus?.name ?? '',
+    }
+
+    setValues(nextValues)
+
+    if (hasSubmitted) {
+      setErrors(buildFormErrors(nextValues, priceBySlug, hasConfirmedAddressReview))
     }
   }
 
@@ -720,6 +791,10 @@ export function BookingPage() {
         mosque_id:
           values.institution_type === 'MASJID' && values.mosque_id
             ? Number(values.mosque_id)
+            : undefined,
+        university_id:
+          values.institution_type === 'UNIVERSITAS' && values.university_id
+            ? Number(values.university_id)
             : undefined,
         edition: values.edition,
         edition_pin: unlockedEditions[values.edition] || undefined,
@@ -955,6 +1030,32 @@ export function BookingPage() {
                       }))
                     }}
                   />
+                ) : values.institution_type === 'UNIVERSITAS' ? (
+                  <>
+                    <SearchableSchoolSelect
+                      label="Universitas / Kampus"
+                      options={universitySelectOptions}
+                      value={values.university_id}
+                      placeholder={
+                        isLoadingUniversities
+                          ? 'Memuat data universitas...'
+                          : universityOptions.length === 0
+                            ? 'Belum ada data universitas'
+                            : 'Cari nama kampus'
+                      }
+                      error={errors.university_id || errors.school_name}
+                      disabled={isLoadingUniversities}
+                      customOptionValue="__none__"
+                      entityLabel="kampus"
+                      helperText="Ketik untuk menyaring nama kampus. Daftar kampus dikelola admin."
+                      searchPlaceholder="Cari nama kampus…"
+                      emptyText="Kampus tidak ditemukan. Hubungi admin untuk menambahkan kampus Anda."
+                      onChange={updateUniversitySelection}
+                    />
+                    {universityLoadError ? (
+                      <p className="rounded-2xl bg-[#fff7ed] p-4 text-sm font-bold leading-6 text-[#92400e]">{universityLoadError}</p>
+                    ) : null}
+                  </>
                 ) : (
                   <Field
                     label={institutionNameLabel(values.institution_type)}
@@ -1402,6 +1503,10 @@ function validate(values: FormValues, priceBySlug: Record<string, number>): Form
     nextErrors.custom_school_name = 'Tuliskan nama instansi dengan jelas.'
   }
 
+  if (values.institution_type === 'UNIVERSITAS' && !values.university_id) {
+    nextErrors.university_id = 'Pilih universitas/kampus Anda.'
+  }
+
   if (values.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
     nextErrors.email = 'Format alamat email belum sesuai.'
   }
@@ -1414,7 +1519,7 @@ function validate(values: FormValues, priceBySlug: Record<string, number>): Form
     nextErrors.education_level = 'Jenjang pendidikan belum dipilih.'
   }
 
-  if (!['SEKOLAH', 'MASJID', 'KOMUNITAS', 'UMUM'].includes(values.institution_type)) {
+  if (!['SEKOLAH', 'MASJID', 'KOMUNITAS', 'UNIVERSITAS', 'UMUM'].includes(values.institution_type)) {
     nextErrors.institution_type = 'Jenis institusi belum dipilih.'
   }
 

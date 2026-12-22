@@ -142,3 +142,22 @@ test('voucher code is forwarded only when filled', () => {
   assert.equal(buildBookingPayload({ ...base, voucher_code: '' }).voucher_code, undefined)
   assert.equal(buildBookingPayload({ ...base, voucher_code: 'A3F9K2' }).voucher_code, 'A3F9K2')
 })
+
+test('constructs a university booking payload with university_id', () => {
+  const payload = buildBookingPayload({
+    name: 'Mahasiswa',
+    phone_number: '081234567890',
+    edition: 'reguler',
+    institution_type: 'UNIVERSITAS',
+    district_id: '3273010',
+    education_level: 'UMUM',
+    school_name: 'Universitas Padjadjaran',
+    university_id: '12',
+    nik: '3273010101010001',
+    address: 'Jl. Kampus No. 1',
+  })
+
+  assert.equal(payload.institution_type, 'UNIVERSITAS')
+  assert.equal(payload.university_id, 12)
+  assert.equal(payload.school_name, 'Universitas Padjadjaran')
+})

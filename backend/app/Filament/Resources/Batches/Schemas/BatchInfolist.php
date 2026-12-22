@@ -48,6 +48,7 @@ class BatchInfolist
                         'SEKOLAH' => 'primary',
                         'MASJID' => 'success',
                         'KOMUNITAS' => 'info',
+                        'UNIVERSITAS' => 'gray',
                         'UMUM' => 'danger',
                         'KAMPUNG' => 'warning',
                         default => 'gray',
