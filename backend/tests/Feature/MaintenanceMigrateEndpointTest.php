@@ -30,6 +30,7 @@ test('migrate endpoint runs migrate --force and reports what it ran', function (
         ->once()
         ->with('migrate', ['--force' => true, '--no-interaction' => true])
         ->andReturn(0);
+    Artisan::shouldReceive('call')->once()->with('filament:clear-cached-components')->andReturn(0);
     Artisan::shouldReceive('output')->andReturn('');
 
     $this->postJson('/api/maintenance/migrate', [], ['X-Deploy-Maintenance-Token' => MAINTENANCE_TOKEN])
@@ -52,6 +53,7 @@ test('migrate endpoint rebuilds the route cache when one exists', function () {
             ->once()
             ->with('migrate', ['--force' => true, '--no-interaction' => true])
             ->andReturn(0);
+        Artisan::shouldReceive('call')->once()->with('filament:clear-cached-components')->andReturn(0);
         Artisan::shouldReceive('call')->once()->with('route:clear')->andReturn(0);
         Artisan::shouldReceive('call')->once()->with('route:cache')->andReturn(0);
         Artisan::shouldReceive('output')->andReturn('');
@@ -73,6 +75,7 @@ test('migrate endpoint leaves the route cache alone when none exists', function 
         ->once()
         ->with('migrate', ['--force' => true, '--no-interaction' => true])
         ->andReturn(0);
+    Artisan::shouldReceive('call')->once()->with('filament:clear-cached-components')->andReturn(0);
     Artisan::shouldReceive('output')->andReturn('');
 
     $this->postJson('/api/maintenance/migrate', [], ['X-Deploy-Maintenance-Token' => MAINTENANCE_TOKEN])

@@ -83,6 +83,11 @@ final class MaintenanceMigrateController extends Controller
      */
     private function refreshRouteCache(): bool
     {
+        // Filament menyimpan daftar komponen panel di cache; resource baru
+        // tidak terdaftar sampai cache itu dibersihkan. Harus sebelum
+        // route:cache agar route resource ikut terbangun.
+        Artisan::call('filament:clear-cached-components');
+
         if (! is_file(app()->getCachedRoutesPath())) {
             return false;
         }
