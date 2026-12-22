@@ -4,8 +4,6 @@ import { useEffect, useState } from 'react'
 import { getAppVersion, type ApiAppVersion } from '../lib/api'
 import { isNewerVersion } from '../lib/app-version.mjs'
 
-const DISMISS_KEY = 'bageur:apk-update-dismissed'
-
 export function AppUpdatePrompt() {
   const [release, setRelease] = useState<ApiAppVersion | null>(null)
   const [currentVersion, setCurrentVersion] = useState('')
@@ -29,7 +27,6 @@ export function AppUpdatePrompt() {
         if (!active || !latest) return
 
         setRelease(latest)
-        setDismissed(localStorage.getItem(DISMISS_KEY) === latest.latest_version)
       } catch {
         // Notifikasi update bersifat opsional; jangan ganggu pengguna saat gagal.
       }
@@ -47,8 +44,7 @@ export function AppUpdatePrompt() {
   if (!isNewerVersion(release.latest_version, currentVersion)) return null
 
   function dismiss() {
-    if (!release) return
-    localStorage.setItem(DISMISS_KEY, release.latest_version)
+    // Hanya menunda sesi ini: banner muncul lagi saat aplikasi dibuka ulang.
     setDismissed(true)
   }
 
