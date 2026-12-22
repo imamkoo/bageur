@@ -154,12 +154,30 @@ export function useHut500Data(): Hut500DataState {
   useEffect(() => {
     let isMounted = true
 
+    // First-launch APK sering gagal fetch karena service worker belum aktif /
+    // network Capacitor belum siap. Retry singkat agar data kategori (termasuk
+    // Mushaf Uji Coba) pulih tanpa perlu buka-tutup aplikasi.
+    async function fetchCategoriesWithRetry(): Promise<ApiPriceCategory[]> {
+      let lastError: unknown
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          return await getPriceCategories()
+        } catch (error) {
+          lastError = error
+          if (attempt < 2 && isMounted) {
+            await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)))
+          }
+        }
+      }
+      throw lastError
+    }
+
     async function loadData() {
       setIsLoading(true)
       setError('')
 
       try {
-        const categoriesPromise = getPriceCategories()
+        const categoriesPromise = fetchCategoriesWithRetry()
           .catch(() => [])
           .finally(() => {
             if (isMounted) {

@@ -179,6 +179,12 @@ const fallbackEditionChoices = [
     requiresPin: false,
     description: editionDescriptions.vip,
   },
+  {
+    value: 'uji_coba',
+    title: 'Mushaf Uji Coba',
+    requiresPin: true,
+    description: editionDescriptions.uji_coba,
+  },
 ]
 
 const customSchoolValue = '__custom_school__'
