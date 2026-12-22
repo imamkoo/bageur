@@ -71,7 +71,26 @@ final class MaintenanceMigrateController extends Controller
             'pending_before' => $before,
             'pending_after' => $after,
             'ran' => array_values(array_diff($before, $after)),
+            'route_cache_refreshed' => $this->refreshRouteCache(),
         ]);
+    }
+
+    /**
+     * Route cache hasil `artisan optimize` tidak ikut diperbarui oleh deploy
+     * arsip, sehingga route baru (mis. endpoint voucher) tetap 404 sampai
+     * cache dibangun ulang. Pipeline selalu memanggil endpoint ini setelah
+     * upload, jadi bangun ulang di sini.
+     */
+    private function refreshRouteCache(): bool
+    {
+        if (! is_file(app()->getCachedRoutesPath())) {
+            return false;
+        }
+
+        Artisan::call('route:clear');
+        Artisan::call('route:cache');
+
+        return true;
     }
 
     /**
