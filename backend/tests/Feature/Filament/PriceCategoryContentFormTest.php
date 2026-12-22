@@ -15,7 +15,7 @@ it('lets an admin edit edition benefits and description', function () {
     Livewire::test(EditPriceCategory::class, ['record' => $reguler->getRouteKey()])
         ->fillForm([
             'description' => 'Deskripsi dari admin.',
-            'benefits' => ['Manfaat A', 'Manfaat B'],
+            'benefits' => [['value' => 'Manfaat A'], ['value' => 'Manfaat B']],
         ])
         ->call('save')
         ->assertHasNoFormErrors();
@@ -34,7 +34,7 @@ it('lets an admin edit the vip invitation content', function () {
             'invitation.kicker' => 'Kicker admin',
             'invitation.title' => 'Judul admin',
             'invitation.description' => 'Deskripsi undangan admin.',
-            'invitation.notes' => ['Catatan A', 'Catatan B'],
+            'invitation.notes' => [['value' => 'Catatan A'], ['value' => 'Catatan B']],
         ])
         ->call('save')
         ->assertHasNoFormErrors();

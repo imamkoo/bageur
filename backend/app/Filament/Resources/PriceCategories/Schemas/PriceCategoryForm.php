@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\PriceCategories\Schemas;
 
-use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -63,10 +63,17 @@ class PriceCategoryForm
                         ->label('Deskripsi paket')
                         ->rows(3)
                         ->maxLength(1000),
-                    TagsInput::make('benefits')
+                    Repeater::make('benefits')
                         ->label('Manfaat ("Yang Anda dapatkan")')
-                        ->helperText('Satu entri per manfaat. Urutan mengikuti urutan entri.')
-                        ->reorderable(),
+                        ->simple(
+                            TextInput::make('value')
+                                ->label('Manfaat')
+                                ->required(),
+                        )
+                        ->addActionLabel('Tambah manfaat')
+                        ->itemNumbers()
+                        ->reorderable()
+                        ->helperText('Satu baris per manfaat. Urutan mengikuti urutan list.'),
                 ]),
             Section::make('Undangan VIP')
                 ->description('Hanya dipakai panel undangan pada paket VIP.')
@@ -82,10 +89,17 @@ class PriceCategoryForm
                         ->label('Deskripsi undangan')
                         ->rows(3)
                         ->maxLength(1000),
-                    TagsInput::make('invitation.notes')
+                    Repeater::make('invitation.notes')
                         ->label('Catatan undangan')
-                        ->helperText('Satu entri per catatan.')
-                        ->reorderable(),
+                        ->simple(
+                            TextInput::make('value')
+                                ->label('Catatan')
+                                ->required(),
+                        )
+                        ->addActionLabel('Tambah catatan')
+                        ->itemNumbers()
+                        ->reorderable()
+                        ->helperText('Satu baris per catatan.'),
                 ]),
         ]);
     }
