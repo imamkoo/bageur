@@ -1345,6 +1345,8 @@ export function BookingPage() {
                 <input
                   autoFocus
                   type={showPin ? 'text' : 'password'}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={pinValue}
                   onChange={(event) => setPinValue(event.target.value)}
                   maxLength={64}
