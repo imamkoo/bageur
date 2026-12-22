@@ -1,0 +1,694 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { AppNavbar } from '../components/AppNavbar'
+import {
+  bulkRegisterVolunteer,
+  getDistricts,
+  getMyVouchers,
+  getPriceCategories,
+  volunteerLogin,
+  type ApiDistrict,
+  type ApiPriceCategory,
+  type BulkRegistrationItem,
+  type EducationLevel,
+  type InstitutionType,
+  type VolunteerIdentity,
+  type VolunteerVoucher,
+} from '../lib/api'
+import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
+import { normalizeVoucherCode, VOUCHER_CODE_LENGTH } from '../lib/voucher.mjs'
+
+const inputClass =
+  'mt-1.5 w-full rounded-2xl border border-black/[0.1] bg-white px-4 py-3 text-sm font-medium text-ink shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)] transition placeholder:text-ink/35 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15'
+const labelClass = 'text-xs font-black uppercase tracking-[0.14em] text-ink/60'
+const errorClass = 'mt-1.5 text-xs font-semibold text-[#b91c1c]'
+
+const educationLevels: EducationLevel[] = ['SD', 'SMP', 'SMA', 'UMUM']
+const institutionChoices: { value: InstitutionType; label: string }[] = [
+  { value: 'SEKOLAH', label: 'Sekolah' },
+  { value: 'MASJID', label: 'Masjid' },
+  { value: 'UMUM', label: 'Umum / Lembaga / Perguruan Tinggi' },
+]
+
+type ParticipantRow = {
+  id: string
+  voucher_code: string
+  name: string
+  phone_number: string
+  edition: string
+  district_id: string
+  education_level: EducationLevel
+  institution_type: InstitutionType
+  school_name: string
+  nik: string
+  address: string
+}
+
+type RowErrors = Partial<Record<keyof ParticipantRow, string>>
+
+type RowResult = {
+  success: boolean
+  registration_code: string | null
+  error: string | null
+}
+
+function createId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+
+  return `row-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+function newRow(edition: string, districtId: string): ParticipantRow {
+  return {
+    id: createId(),
+    voucher_code: '',
+    name: '',
+    phone_number: '',
+    edition,
+    district_id: districtId,
+    education_level: 'SMA',
+    institution_type: 'SEKOLAH',
+    school_name: '',
+    nik: '',
+    address: '',
+  }
+}
+
+function validateRow(row: ParticipantRow): RowErrors {
+  const errors: RowErrors = {}
+
+  if (row.voucher_code.length !== VOUCHER_CODE_LENGTH) {
+    errors.voucher_code = `Kode voucher harus ${VOUCHER_CODE_LENGTH} karakter.`
+  }
+
+  if (!row.name.trim()) {
+    errors.name = 'Nama peserta wajib diisi.'
+  }
+
+  if (!isValidIndonesianPhone(row.phone_number)) {
+    errors.phone_number = 'Nomor WhatsApp tidak valid.'
+  }
+
+  if (!row.district_id) {
+    errors.district_id = 'Pilih kecamatan.'
+  }
+
+  if (!row.edition) {
+    errors.edition = 'Pilih kategori pendaftaran.'
+  }
+
+  if (row.institution_type === 'SEKOLAH') {
+    if (!row.school_name.trim()) {
+      errors.school_name = 'Nama sekolah wajib diisi.'
+    }
+  } else {
+    if (!/^\d{16}$/.test(row.nik)) {
+      errors.nik = 'NIK harus 16 digit.'
+    }
+
+    if (!row.address.trim()) {
+      errors.address = 'Alamat wajib diisi.'
+    }
+  }
+
+  return errors
+}
+
+function toBulkItem(row: ParticipantRow): BulkRegistrationItem {
+  return {
+    voucher_code: row.voucher_code,
+    name: row.name.trim(),
+    phone_number: normalizeIndonesianPhone(row.phone_number),
+    edition: row.edition,
+    district_id: Number(row.district_id),
+    education_level: row.education_level,
+    institution_type: row.institution_type,
+    ...(row.institution_type === 'SEKOLAH'
+      ? { school_name: row.school_name.trim() }
+      : { nik: row.nik.trim(), address: row.address.trim() }),
+  }
+}
+
+function statusBadgeClass(status: string): string {
+  switch (status) {
+    case 'terbit':
+      return 'bg-[#eff6ff] text-[#1d4ed8]'
+    case 'terpakai':
+      return 'bg-[#ecfdf5] text-[#047857]'
+    case 'batal':
+      return 'bg-[#fef2f2] text-[#b91c1c]'
+    default:
+      return 'bg-black/[0.06] text-ink/70'
+  }
+}
+
+export function RelawanPage() {
+  const [phone, setPhone] = useState('')
+  const [pin, setPin] = useState('')
+  const [identity, setIdentity] = useState<VolunteerIdentity | null>(null)
+  const [isLoggingIn, setIsLoggingIn] = useState(false)
+  const [loginError, setLoginError] = useState('')
+
+  const [vouchers, setVouchers] = useState<VolunteerVoucher[]>([])
+  const [voucherError, setVoucherError] = useState('')
+  const [isLoadingVouchers, setIsLoadingVouchers] = useState(false)
+
+  const [districts, setDistricts] = useState<ApiDistrict[]>([])
+  const [editions, setEditions] = useState<ApiPriceCategory[]>([])
+  const [catalogError, setCatalogError] = useState('')
+
+  const [rows, setRows] = useState<ParticipantRow[]>([newRow('reguler', '')])
+  const [rowErrors, setRowErrors] = useState<Record<string, RowErrors>>({})
+  const [results, setResults] = useState<Record<string, RowResult>>({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitMessage, setSubmitMessage] = useState('')
+
+  useEffect(() => {
+    let isMounted = true
+
+    async function loadCatalog() {
+      try {
+        const [districtResponse, categoryResponse] = await Promise.all([getDistricts(), getPriceCategories()])
+
+        if (!isMounted) {
+          return
+        }
+
+        setDistricts(districtResponse)
+        setEditions(categoryResponse.filter((category) => !category.requires_pin))
+      } catch (error) {
+        if (isMounted) {
+          setCatalogError(error instanceof Error ? error.message : 'Data kecamatan belum dapat dimuat.')
+        }
+      }
+    }
+
+    void loadCatalog()
+
+    return () => {
+      isMounted = false
+    }
+  }, [])
+
+  async function loadVouchers(volunteerPhone: string, volunteerPin: string) {
+    setIsLoadingVouchers(true)
+    setVoucherError('')
+
+    try {
+      setVouchers(await getMyVouchers(volunteerPhone, volunteerPin))
+    } catch (error) {
+      setVoucherError(error instanceof Error ? error.message : 'Voucher belum dapat dimuat.')
+    } finally {
+      setIsLoadingVouchers(false)
+    }
+  }
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setLoginError('')
+    setIsLoggingIn(true)
+
+    const normalizedPhone = normalizeIndonesianPhone(phone)
+
+    try {
+      const nextIdentity = await volunteerLogin(normalizedPhone, pin)
+      setIdentity(nextIdentity)
+      setPhone(normalizedPhone)
+      await loadVouchers(normalizedPhone, pin)
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : 'Login relawan gagal. Periksa nomor HP dan PIN.')
+    } finally {
+      setIsLoggingIn(false)
+    }
+  }
+
+  function logout() {
+    setIdentity(null)
+    setPin('')
+    setVouchers([])
+    setVoucherError('')
+    setResults({})
+    setSubmitMessage('')
+  }
+
+  function updateRow(id: string, field: keyof ParticipantRow, value: string) {
+    setRows((current) =>
+      current.map((row) => {
+        if (row.id !== id) {
+          return row
+        }
+
+        if (field === 'voucher_code') {
+          return { ...row, voucher_code: normalizeVoucherCode(value) }
+        }
+
+        if (field === 'nik') {
+          return { ...row, nik: value.replace(/\D/g, '').slice(0, 16) }
+        }
+
+        return { ...row, [field]: value }
+      }),
+    )
+
+    setRowErrors((current) => {
+      if (!current[id]) {
+        return current
+      }
+
+      const next = { ...current }
+      delete next[id]
+      return next
+    })
+  }
+
+  function addRow() {
+    setRows((current) => [...current, newRow(editions[0]?.slug ?? 'reguler', '')])
+  }
+
+  function removeRow(id: string) {
+    setRows((current) => (current.length > 1 ? current.filter((row) => row.id !== id) : current))
+    setResults((current) => {
+      const next = { ...current }
+      delete next[id]
+      return next
+    })
+  }
+
+  async function sendRows(targetRows: ParticipantRow[]) {
+    if (!identity) {
+      return
+    }
+
+    setIsSubmitting(true)
+    setSubmitMessage('')
+
+    try {
+      const response = await bulkRegisterVolunteer({
+        volunteer_phone: phone,
+        pin,
+        idempotency_key: createId(),
+        registrations: targetRows.map(toBulkItem),
+      })
+
+      setResults((current) => {
+        const next = { ...current }
+        for (const result of response) {
+          const row = targetRows[result.index]
+          if (row) {
+            next[row.id] = {
+              success: result.success,
+              registration_code: result.registration_code,
+              error: result.error,
+            }
+          }
+        }
+        return next
+      })
+
+      const failed = response.filter((result) => !result.success).length
+      setSubmitMessage(
+        failed === 0
+          ? `${response.length} peserta berhasil didaftarkan.`
+          : `${response.length - failed} peserta berhasil, ${failed} gagal. Periksa alasan di tiap baris.`,
+      )
+    } catch (error) {
+      setSubmitMessage(error instanceof Error ? error.message : 'Pendaftaran belum dapat diproses. Coba lagi.')
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const nextErrors: Record<string, RowErrors> = {}
+    for (const row of rows) {
+      const errors = validateRow(row)
+      if (Object.keys(errors).length > 0) {
+        nextErrors[row.id] = errors
+      }
+    }
+
+    setRowErrors(nextErrors)
+
+    if (Object.keys(nextErrors).length > 0) {
+      setSubmitMessage('Ada isian yang perlu diperiksa sebelum dikirim.')
+      return
+    }
+
+    await sendRows(rows)
+  }
+
+  async function retryFailed() {
+    const failedRows = rows.filter((row) => results[row.id] && !results[row.id].success)
+
+    if (failedRows.length > 0) {
+      await sendRows(failedRows)
+    }
+  }
+
+  const hasFailedResults = Object.values(results).some((result) => !result.success)
+  const successCount = Object.values(results).filter((result) => result.success).length
+
+  return (
+    <div className="min-h-dvh bg-cream text-ink">
+      <AppNavbar />
+
+      <main className="mx-auto w-full max-w-[820px] px-5 pb-28 pt-10 sm:pt-14 lg:pb-20">
+        <p className="text-xs font-black uppercase tracking-[0.2em] text-brand">Mode Relawan</p>
+        <h1 className="mt-4 text-3xl font-black leading-tight tracking-[-0.04em] text-ink sm:text-4xl">
+          Daftarkan peserta pembayaran tunai
+        </h1>
+        <p className="mt-3 max-w-[620px] text-sm font-medium leading-6 text-ink/65 sm:text-base">
+          Masuk dengan nomor HP dan PIN relawan. Setiap peserta memakai satu voucher. Koneksi lambat tetap aman:
+          kirim ulang tidak akan menggandakan pendaftaran.
+        </p>
+
+        {!identity ? (
+          <form
+            onSubmit={handleLogin}
+            className="mt-8 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9"
+          >
+            <h2 className="text-xl font-black tracking-[-0.03em]">Masuk sebagai relawan</h2>
+
+            <div className="mt-5 grid gap-4">
+              <label className="flex flex-col gap-1">
+                <span className={labelClass}>Nomor HP Relawan</span>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  value={phone}
+                  placeholder="Contoh: 081234567890"
+                  onChange={(event) => setPhone(event.target.value)}
+                  className={inputClass}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1">
+                <span className={labelClass}>PIN Relawan</span>
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  value={pin}
+                  placeholder="PIN dari admin"
+                  onChange={(event) => setPin(event.target.value)}
+                  className={inputClass}
+                />
+              </label>
+            </div>
+
+            {loginError ? <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{loginError}</p> : null}
+
+            <button
+              type="submit"
+              disabled={isLoggingIn || !phone || !pin}
+              className="mt-6 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isLoggingIn ? 'Memeriksa...' : 'Masuk'}
+            </button>
+          </form>
+        ) : (
+          <div className="mt-8 space-y-6">
+            <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-[0.14em] text-ink/50">Masuk sebagai</p>
+                  <p className="mt-1 text-lg font-black">{identity.name ?? 'Relawan'}</p>
+                  <p className="text-sm font-semibold text-ink/60">{identity.phone_number ?? phone}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="rounded-full border border-black/10 px-4 py-2 text-xs font-bold text-ink/70 transition hover:bg-black/[0.04]"
+                >
+                  Keluar
+                </button>
+              </div>
+
+              <div className="mt-5 flex items-center justify-between gap-3">
+                <h2 className="text-sm font-black uppercase tracking-[0.14em] text-ink/60">Voucher saya</h2>
+                <button
+                  type="button"
+                  onClick={() => void loadVouchers(phone, pin)}
+                  disabled={isLoadingVouchers}
+                  className="rounded-full border border-black/10 px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-black/[0.04] disabled:opacity-50"
+                >
+                  {isLoadingVouchers ? 'Memuat...' : 'Muat ulang'}
+                </button>
+              </div>
+
+              {voucherError ? <p className="mt-3 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{voucherError}</p> : null}
+
+              {vouchers.length === 0 && !voucherError && !isLoadingVouchers ? (
+                <p className="mt-3 text-sm font-medium text-ink/55">Belum ada voucher yang ditugaskan ke Anda.</p>
+              ) : (
+                <ul className="mt-3 grid gap-2">
+                  {vouchers.map((voucher) => (
+                    <li
+                      key={voucher.code}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/[0.06] px-4 py-3"
+                    >
+                      <span className="font-mono text-base font-black tracking-[0.14em]">{voucher.code}</span>
+                      <span className={`rounded-full px-3 py-1 text-[11px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
+                        {voucher.status}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <form
+              onSubmit={handleSubmit}
+              className="rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-black tracking-[-0.03em]">Daftarkan peserta</h2>
+                <button
+                  type="button"
+                  onClick={addRow}
+                  className="rounded-full bg-brand px-4 py-2 text-xs font-black text-white transition hover:bg-brand-dark"
+                >
+                  + Tambah baris
+                </button>
+              </div>
+
+              {catalogError ? <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{catalogError}</p> : null}
+
+              <div className="mt-5 space-y-5">
+                {rows.map((row, index) => {
+                  const errors = rowErrors[row.id] ?? {}
+                  const result = results[row.id]
+
+                  return (
+                    <div key={row.id} className="rounded-3xl border border-black/[0.08] bg-white p-4 sm:p-5">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-xs font-black uppercase tracking-[0.14em] text-ink/50">Peserta {index + 1}</p>
+                        {rows.length > 1 ? (
+                          <button
+                            type="button"
+                            onClick={() => removeRow(row.id)}
+                            className="rounded-full px-3 py-1 text-xs font-bold text-[#b91c1c] transition hover:bg-[#fef2f2]"
+                          >
+                            Hapus
+                          </button>
+                        ) : null}
+                      </div>
+
+                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                        <label className="flex flex-col gap-1 sm:col-span-2">
+                          <span className={labelClass}>Kode Voucher</span>
+                          <input
+                            value={row.voucher_code}
+                            maxLength={VOUCHER_CODE_LENGTH}
+                            placeholder="Contoh: AB2C3D"
+                            onChange={(event) => updateRow(row.id, 'voucher_code', event.target.value)}
+                            className={`${inputClass} font-mono uppercase tracking-[0.2em]`}
+                          />
+                          <span className="text-[11px] font-semibold text-ink/45">Kode {VOUCHER_CODE_LENGTH} karakter dari relawan.</span>
+                          {errors.voucher_code ? <span className={errorClass}>{errors.voucher_code}</span> : null}
+                        </label>
+
+                        <label className="flex flex-col gap-1">
+                          <span className={labelClass}>Nama Peserta</span>
+                          <input
+                            value={row.name}
+                            placeholder="Sesuai kartu identitas"
+                            onChange={(event) => updateRow(row.id, 'name', event.target.value)}
+                            className={inputClass}
+                          />
+                          {errors.name ? <span className={errorClass}>{errors.name}</span> : null}
+                        </label>
+
+                        <label className="flex flex-col gap-1">
+                          <span className={labelClass}>Nomor WhatsApp</span>
+                          <input
+                            type="tel"
+                            inputMode="tel"
+                            value={row.phone_number}
+                            placeholder="081234567890"
+                            onChange={(event) => updateRow(row.id, 'phone_number', event.target.value)}
+                            className={inputClass}
+                          />
+                          {errors.phone_number ? <span className={errorClass}>{errors.phone_number}</span> : null}
+                        </label>
+
+                        <label className="flex flex-col gap-1">
+                          <span className={labelClass}>Kecamatan</span>
+                          <select
+                            value={row.district_id}
+                            onChange={(event) => updateRow(row.id, 'district_id', event.target.value)}
+                            className={inputClass}
+                          >
+                            <option value="">Pilih kecamatan</option>
+                            {districts.map((district) => (
+                              <option key={district.id} value={district.id}>
+                                {district.name}
+                              </option>
+                            ))}
+                          </select>
+                          {errors.district_id ? <span className={errorClass}>{errors.district_id}</span> : null}
+                        </label>
+
+                        <label className="flex flex-col gap-1">
+                          <span className={labelClass}>Kategori Pendaftaran</span>
+                          <select
+                            value={row.edition}
+                            onChange={(event) => updateRow(row.id, 'edition', event.target.value)}
+                            className={inputClass}
+                          >
+                            {editions.length === 0 ? <option value="reguler">Reguler</option> : null}
+                            {editions.map((edition) => (
+                              <option key={edition.slug} value={edition.slug}>
+                                {edition.name}
+                              </option>
+                            ))}
+                          </select>
+                          {errors.edition ? <span className={errorClass}>{errors.edition}</span> : null}
+                        </label>
+
+                        <label className="flex flex-col gap-1">
+                          <span className={labelClass}>Jenjang</span>
+                          <select
+                            value={row.education_level}
+                            onChange={(event) => updateRow(row.id, 'education_level', event.target.value)}
+                            className={inputClass}
+                          >
+                            {educationLevels.map((level) => (
+                              <option key={level} value={level}>
+                                {level}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="flex flex-col gap-1">
+                          <span className={labelClass}>Asal Peserta</span>
+                          <select
+                            value={row.institution_type}
+                            onChange={(event) => updateRow(row.id, 'institution_type', event.target.value)}
+                            className={inputClass}
+                          >
+                            {institutionChoices.map((choice) => (
+                              <option key={choice.value} value={choice.value}>
+                                {choice.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+
+                        {row.institution_type === 'SEKOLAH' ? (
+                          <label className="flex flex-col gap-1 sm:col-span-2">
+                            <span className={labelClass}>Nama Sekolah</span>
+                            <input
+                              value={row.school_name}
+                              placeholder="Nama sekolah peserta"
+                              onChange={(event) => updateRow(row.id, 'school_name', event.target.value)}
+                              className={inputClass}
+                            />
+                            {errors.school_name ? <span className={errorClass}>{errors.school_name}</span> : null}
+                          </label>
+                        ) : (
+                          <>
+                            <label className="flex flex-col gap-1">
+                              <span className={labelClass}>NIK</span>
+                              <input
+                                inputMode="numeric"
+                                value={row.nik}
+                                maxLength={16}
+                                placeholder="16 digit sesuai KTP"
+                                onChange={(event) => updateRow(row.id, 'nik', event.target.value)}
+                                className={inputClass}
+                              />
+                              {errors.nik ? <span className={errorClass}>{errors.nik}</span> : null}
+                            </label>
+
+                            <label className="flex flex-col gap-1 sm:col-span-2">
+                              <span className={labelClass}>Alamat Lengkap</span>
+                              <textarea
+                                value={row.address}
+                                rows={2}
+                                maxLength={500}
+                                placeholder="Jalan, RT/RW, kelurahan, kecamatan, kota, kode pos"
+                                onChange={(event) => updateRow(row.id, 'address', event.target.value)}
+                                className={inputClass}
+                              />
+                              {errors.address ? <span className={errorClass}>{errors.address}</span> : null}
+                            </label>
+                          </>
+                        )}
+                      </div>
+
+                      {result ? (
+                        <p
+                          className={`mt-3 rounded-2xl p-3 text-xs font-bold ${
+                            result.success ? 'bg-[#ecfdf5] text-[#047857]' : 'bg-[#fef2f2] text-[#b91c1c]'
+                          }`}
+                        >
+                          {result.success
+                            ? `Berhasil. Kode pendaftaran: ${result.registration_code ?? '-'}`
+                            : `Gagal: ${result.error ?? 'Tidak diketahui'}`}
+                        </p>
+                      ) : null}
+                    </div>
+                  )
+                })}
+              </div>
+
+              {submitMessage ? (
+                <p className="mt-5 rounded-2xl bg-white p-4 text-sm font-bold leading-6 text-ink/70">{submitMessage}</p>
+              ) : null}
+
+              {successCount > 0 ? (
+                <p className="mt-3 text-xs font-bold text-[#047857]">{successCount} peserta sudah berhasil.</p>
+              ) : null}
+
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex-1 rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isSubmitting ? 'Mendaftarkan...' : 'Kirim pendaftaran'}
+                </button>
+
+                {hasFailedResults ? (
+                  <button
+                    type="button"
+                    onClick={() => void retryFailed()}
+                    disabled={isSubmitting}
+                    className="rounded-full border border-brand px-6 py-3.5 font-black text-brand transition hover:bg-brand hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Ulangi yang gagal
+                  </button>
+                ) : null}
+              </div>
+            </form>
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}

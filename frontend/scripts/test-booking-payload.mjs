@@ -126,3 +126,19 @@ test('omits the trial pin when it is empty', () => {
 
   assert.equal(payload.edition_pin, undefined)
 })
+
+test('voucher code is forwarded only when filled', () => {
+  const base = {
+    name: 'Peserta',
+    phone_number: '6281234567890',
+    edition: 'reguler',
+    institution_type: 'SEKOLAH',
+    district_id: 1,
+    education_level: 'SMA',
+    school_name: 'SMAN 1',
+  }
+
+  assert.equal('voucher_code' in buildBookingPayload(base), false)
+  assert.equal(buildBookingPayload({ ...base, voucher_code: '' }).voucher_code, undefined)
+  assert.equal(buildBookingPayload({ ...base, voucher_code: 'A3F9K2' }).voucher_code, 'A3F9K2')
+})

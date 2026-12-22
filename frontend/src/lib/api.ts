@@ -24,7 +24,7 @@ export class ApiError extends Error {
   }
 }
 
-type EducationLevel = 'SD' | 'SMP' | 'SMA' | 'UMUM'
+export type EducationLevel = 'SD' | 'SMP' | 'SMA' | 'UMUM'
 export type InstitutionType = 'SEKOLAH' | 'MASJID' | 'KOMUNITAS' | 'UMUM'
 
 export type PaymentUiStatus =
@@ -149,6 +149,8 @@ export type RegistrationPayload = {
   /** Community enrollment identity for institution_type = KOMUNITAS. */
   community_id?: number
   period_id?: number
+  /** Kode voucher pembayaran tunai dari relawan (6 karakter). */
+  voucher_code?: string
 }
 
 /**
@@ -478,6 +480,87 @@ export async function verifyPriceCategoryPin(slug: string, pin: string): Promise
     method: 'POST',
     body: JSON.stringify({ pin }),
   })
+}
+
+export type VoucherVerification = {
+  code: string
+  status: string
+  expired_at?: string | null
+  price_category_slug?: string | null
+}
+
+export async function verifyVoucher(code: string, edition?: string): Promise<VoucherVerification> {
+  const response = await apiRequest<VoucherVerification>('/vouchers/verify', {
+    method: 'POST',
+    body: JSON.stringify(edition ? { code, edition } : { code }),
+  })
+
+  return response.data
+}
+
+export type VolunteerIdentity = {
+  name?: string | null
+  phone_number?: string | null
+}
+
+export async function volunteerLogin(volunteerPhone: string, pin: string): Promise<VolunteerIdentity> {
+  const response = await apiRequest<VolunteerIdentity>('/vouchers/volunteer/login', {
+    method: 'POST',
+    body: JSON.stringify({ volunteer_phone: volunteerPhone, pin }),
+  })
+
+  return response.data
+}
+
+export type VolunteerVoucher = {
+  code: string
+  status: string
+  amount?: number | null
+  expired_at?: string | null
+  used_at?: string | null
+}
+
+export async function getMyVouchers(volunteerPhone: string, pin: string): Promise<VolunteerVoucher[]> {
+  const response = await apiRequest<VolunteerVoucher[]>('/vouchers/my-vouchers', {
+    method: 'POST',
+    body: JSON.stringify({ volunteer_phone: volunteerPhone, pin }),
+  })
+
+  return response.data
+}
+
+export type BulkRegistrationItem = {
+  voucher_code: string
+  name: string
+  phone_number: string
+  edition: string
+  district_id: number
+  education_level: EducationLevel
+  institution_type: InstitutionType
+  school_name?: string
+  nik?: string
+  address?: string
+}
+
+export type BulkRegistrationResult = {
+  index: number
+  success: boolean
+  registration_code: string | null
+  error: string | null
+}
+
+export async function bulkRegisterVolunteer(payload: {
+  volunteer_phone: string
+  pin: string
+  idempotency_key: string
+  registrations: BulkRegistrationItem[]
+}): Promise<BulkRegistrationResult[]> {
+  const response = await apiRequest<{ results: BulkRegistrationResult[] }>('/vouchers/bulk-register', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+
+  return response.data.results
 }
 
 export async function getRegistrationCampaignStatus(signal?: AbortSignal): Promise<RegistrationCampaignStatus> {

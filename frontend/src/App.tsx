@@ -18,6 +18,9 @@ const PrivacyPage = lazy(() =>
 const SupportPage = lazy(() =>
   import('./pages/SupportPage').then((module) => ({ default: module.SupportPage })),
 )
+const RelawanPage = lazy(() =>
+  import('./pages/RelawanPage').then((module) => ({ default: module.RelawanPage })),
+)
 
 const BookingPage = lazy(() =>
   import('./pages/BookingPage').then((module) => ({ default: module.BookingPage })),
@@ -149,6 +152,7 @@ function App() {
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/support" element={<SupportPage />} />
+            <Route path="/relawan" element={<RelawanPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

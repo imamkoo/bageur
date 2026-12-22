@@ -34,6 +34,10 @@ export function buildBookingPayload(input = {}) {
     payload.edition_pin = input.edition_pin
   }
 
+  if (input.voucher_code) {
+    payload.voucher_code = input.voucher_code
+  }
+
   if (input.email) {
     payload.email = input.email
   }

@@ -24,6 +24,7 @@ export type BookingPayload = {
   school_name?: unknown
   mosque_id?: number
   exclude_from_school_suggestions?: boolean
+  voucher_code?: string
 }
 
 export function buildBookingPayload(input?: BookingValues): BookingPayload

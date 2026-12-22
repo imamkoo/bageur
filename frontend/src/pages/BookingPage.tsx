@@ -13,6 +13,7 @@ import {
   getSchoolOptions,
   saveLastRegistration,
   verifyPriceCategoryPin,
+  verifyVoucher,
   type ApiCommunity,
   type ApiCommunityPeriod,
   type ApiMosque,
@@ -25,6 +26,7 @@ import { campaignGateState } from '../lib/campaign-gate.mjs'
 import { editionDescriptions, getEditionBenefits, isPublicEdition, toEdition, type VipInvitation } from '../lib/editions'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
 import { formatRupiah, getBasePrice } from '../lib/payment'
+import { normalizeVoucherCode, VOUCHER_CODE_LENGTH } from '../lib/voucher.mjs'
 
 type EducationLevel = 'SD' | 'SMP' | 'SMA' | 'UMUM'
 
@@ -44,6 +46,7 @@ type FormValues = {
   community_id: string
   period_id: string
   period_status: string
+  voucher_code: string
 }
 
 type FormErrorKey = keyof FormValues | 'address_confirmation'
@@ -71,6 +74,7 @@ const initialValues: FormValues = {
   community_id: '',
   period_id: '',
   period_status: '',
+  voucher_code: '',
 }
 
 const institutionChoices: { value: InstitutionType; label: string }[] = [
@@ -187,6 +191,7 @@ export function BookingPage() {
   const [showPin, setShowPin] = useState(false)
   const [isVerifyingPin, setIsVerifyingPin] = useState(false)
   const [unlockedEditions, setUnlockedEditions] = useState<Record<string, string>>({})
+  const [voucherCheck, setVoucherCheck] = useState<{ status: 'idle' | 'checking' | 'valid' | 'invalid'; message: string }>({ status: 'idle', message: '' })
   const [schoolOptions, setSchoolOptions] = useState<ApiOption[]>([])
   const [isLoadingSchools, setIsLoadingSchools] = useState(false)
   const [schoolLoadError, setSchoolLoadError] = useState('')
@@ -542,8 +547,13 @@ export function BookingPage() {
   }
 
   function updateValue(name: keyof FormValues, value: string) {
-    const nextValues = { ...values, [name]: value } as FormValues
+    const normalizedValue = name === 'voucher_code' ? normalizeVoucherCode(value) : value
+    const nextValues = { ...values, [name]: normalizedValue } as FormValues
     let nextAddressConfirmation = hasConfirmedAddressReview
+
+    if (name === 'voucher_code') {
+      setVoucherCheck({ status: 'idle', message: '' })
+    }
 
     if (name === 'institution_type') {
       const nextInstitutionType = value as InstitutionType
@@ -654,6 +664,27 @@ export function BookingPage() {
     }
   }
 
+  async function checkVoucher() {
+    const code = normalizeVoucherCode(values.voucher_code)
+
+    if (!code) {
+      setVoucherCheck({ status: 'invalid', message: 'Masukkan kode voucher terlebih dahulu.' })
+      return
+    }
+
+    setVoucherCheck({ status: 'checking', message: '' })
+
+    try {
+      await verifyVoucher(code, values.edition)
+      setVoucherCheck({ status: 'valid', message: 'Voucher valid dan siap dipakai saat konfirmasi pendaftaran.' })
+    } catch (error) {
+      setVoucherCheck({
+        status: 'invalid',
+        message: error instanceof Error ? error.message : 'Voucher tidak dapat diperiksa. Coba lagi.',
+      })
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setHasSubmitted(true)
@@ -710,6 +741,7 @@ export function BookingPage() {
           values.institution_type === 'KOMUNITAS' && values.period_id
             ? Number(values.period_id)
             : undefined,
+        voucher_code: values.voucher_code || undefined,
       })
 
       saveLastRegistration(response.data)
@@ -1004,6 +1036,43 @@ export function BookingPage() {
                       {errors.address_confirmation ? <p className="mt-3 text-sm font-bold text-[#92400e]">{errors.address_confirmation}</p> : null}
                     </div>
                   </div>
+                ) : null}
+              </div>
+
+              <div className="mt-6 rounded-[26px] border border-[#c2410c]/20 bg-[#fff7ed]/60 p-5">
+                <p className="text-xs font-black uppercase tracking-[0.16em] text-[#92400e]">Voucher Pembayaran Tunai</p>
+                <p className="mt-2 text-sm font-semibold leading-6 text-[#292524]/70">
+                  Punya voucher dari relawan? Masukkan kode 6 karakternya di sini. Voucher hanya bisa dipakai satu kali.
+                </p>
+                <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+                  <Field
+                    label="Kode Voucher (Opsional)"
+                    name="voucher_code"
+                    value={values.voucher_code}
+                    error={errors.voucher_code}
+                    placeholder="Contoh: AB2C3D"
+                    maxLength={VOUCHER_CODE_LENGTH}
+                    onChange={updateValue}
+                  />
+                  <button
+                    type="button"
+                    onClick={checkVoucher}
+                    disabled={voucherCheck.status === 'checking' || !values.voucher_code}
+                    className="rounded-full border border-[#c2410c] px-6 py-4 font-black text-[#c2410c] transition hover:bg-[#c2410c] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {voucherCheck.status === 'checking' ? 'Memeriksa...' : 'Cek voucher'}
+                  </button>
+                </div>
+                {voucherCheck.message ? (
+                  <p
+                    className={`mt-3 rounded-2xl p-4 text-sm font-bold leading-6 ${
+                      voucherCheck.status === 'valid'
+                        ? 'bg-[#ecfdf5] text-[#047857]'
+                        : 'bg-[#fef2f2] text-[#b91c1c]'
+                    }`}
+                  >
+                    {voucherCheck.message}
+                  </p>
                 ) : null}
               </div>
 
