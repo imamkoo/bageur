@@ -64,3 +64,10 @@ Route::post('/maintenance/reset-test-data', [MaintenanceResetDataController::cla
 
 // Voucher: verifikasi publik dibatasi ketat untuk mencegah brute force kode.
 Route::middleware('throttle:10,1,voucher-verify')->post('/vouchers/verify', [VoucherController::class, 'verify']);
+
+// Voucher relawan: PIN + throttle ketat (anti brute force PIN).
+Route::middleware('throttle:10,1,voucher-pin')->group(function () {
+    Route::post('/vouchers/volunteer/login', [VoucherController::class, 'volunteerLogin']);
+    Route::post('/vouchers/my-vouchers', [VoucherController::class, 'myVouchers']);
+});
+Route::middleware('throttle:5,1,voucher-bulk')->post('/vouchers/bulk-register', [VoucherController::class, 'bulkRegister']);
