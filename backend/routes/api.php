@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\SchoolNameMatchController;
 use App\Http\Controllers\Api\SchoolOptionController;
 use App\Http\Controllers\Api\SupportComplaintController;
 use App\Http\Controllers\Api\UniversityController;
+use App\Http\Controllers\Api\VoucherController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:20,1,register')->post('/register', [RegistrationController::class, 'store']);
@@ -60,3 +61,6 @@ Route::get('/maintenance/outbox-status', [MaintenanceOutboxStatusController::cla
 // Deploy maintenance: reset test/transactional data via `data:reset-test --force`.
 // Token-guarded, same token as migrate. Returns 404 when token unset (fail closed).
 Route::post('/maintenance/reset-test-data', [MaintenanceResetDataController::class, 'reset']);
+
+// Voucher: verifikasi publik dibatasi ketat untuk mencegah brute force kode.
+Route::middleware('throttle:10,1,voucher-verify')->post('/vouchers/verify', [VoucherController::class, 'verify']);
