@@ -31,6 +31,9 @@ class UniversityForm
                             ->label('Kota/Wilayah')
                             ->default('Bandung')
                             ->required(),
+                        TextInput::make('province')
+                            ->label('Provinsi')
+                            ->maxLength(255),
                     ])->columns(2),
             ]);
     }

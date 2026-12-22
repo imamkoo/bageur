@@ -15,6 +15,7 @@ class University extends Model
         'name',
         'type',
         'city',
+        'province',
     ];
 
     /**

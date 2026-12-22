@@ -89,6 +89,7 @@ export type ApiUniversity = {
   name: string
   type: string
   city: string
+  province: string | null
 }
 
 export type ApiOption = {
@@ -465,8 +466,33 @@ export async function getBatches(): Promise<ApiBatch[]> {
   return response.data
 }
 
-export async function getUniversities(): Promise<ApiUniversity[]> {
-  const response = await apiRequest<ApiUniversity[]>('/universities')
+export async function getUniversities(
+  params: {
+    search?: string
+    near?: string
+    limit?: number
+    signal?: AbortSignal
+  } = {},
+): Promise<ApiUniversity[]> {
+  const search = new URLSearchParams()
+  const query = params.search?.trim() ?? ''
+
+  if (query !== '') {
+    search.set('search', query)
+  }
+
+  if (params.near?.trim()) {
+    search.set('near', params.near.trim())
+  }
+
+  if (params.limit) {
+    search.set('limit', String(params.limit))
+  }
+
+  const suffix = search.toString()
+  const response = await apiRequest<ApiUniversity[]>(`/universities${suffix ? `?${suffix}` : ''}`, {
+    signal: params.signal,
+  })
 
   return response.data
 }

@@ -6,6 +6,8 @@ return [
         'key_id' => env('HUB_KEY_ID'),
         'secret' => env('HUB_SECRET'),
         'program' => env('HUB_PROGRAM', 'bageur'),
+        // Kota program: dipakai untuk mengurutkan katalog kampus (yang sekota dulu).
+        'city' => env('HUB_CITY', 'Depok'),
         // Token for the deploy pipeline's migrate hook. Empty disables the
         // endpoint entirely (404) instead of accepting an empty token.
         'maintenance_token' => env('DEPLOY_MAINTENANCE_TOKEN', ''),

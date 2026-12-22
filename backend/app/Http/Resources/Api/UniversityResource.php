@@ -19,6 +19,7 @@ class UniversityResource extends JsonResource
             'name' => $this->name,
             'type' => $this->type,
             'city' => $this->city,
+            'province' => $this->province,
             'created_at' => $this->created_at?->toDateTimeString(),
             'updated_at' => $this->updated_at?->toDateTimeString(),
         ];

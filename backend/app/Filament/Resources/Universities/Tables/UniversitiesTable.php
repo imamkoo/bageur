@@ -21,6 +21,16 @@ class UniversitiesTable
                     ->badge()
                     ->color(fn (string $state): string => $state === 'PTN' ? 'success' : 'warning'),
 
+                Tables\Columns\TextColumn::make('city')
+                    ->label('Kota/Wilayah')
+                    ->searchable()
+                    ->toggleable(),
+
+                Tables\Columns\TextColumn::make('province')
+                    ->label('Provinsi')
+                    ->searchable()
+                    ->toggleable(),
+
                 // Menghitung otomatis pendaftar dari kampus ini (Logistik Friendly)
                 Tables\Columns\TextColumn::make('registrations_count')
                     ->label('Total Pendaftar')

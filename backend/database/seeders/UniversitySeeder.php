@@ -4,57 +4,65 @@ namespace Database\Seeders;
 
 use App\Models\University;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\File;
 
 class UniversitySeeder extends Seeder
 {
+    /**
+     * Sinkronisasi katalog kampus dari snapshot PDDikti (data/universities.json).
+     */
     public function run(): void
     {
-        // Link API Aktif (REST Service - Global University Database)
-        $url = 'http://universities.hipolabs.com/search?country=Indonesia';
+        $path = database_path('data/universities.json');
 
-        $this->command->info('🛰️ Menghubungi API Hipolabs untuk data universitas Indonesia...');
+        if (! File::exists($path)) {
+            $this->command?->error("❌ Snapshot kampus tidak ditemukan: {$path}");
 
-        try {
-            // Mengambil data dengan bypass SSL untuk stabilitas di macOS/Localhost
-            $response = Http::withoutVerifying()->get($url);
-
-            if ($response->successful()) {
-                $universities = $response->json();
-                $count = 0;
-
-                // Daftar filter nama untuk memastikan kita fokus ke area Jakarta & Sekitarnya
-                // tanpa harus hardcode daftar namanya satu per satu.
-                $jakartaKeywords = ['JAKARTA', 'BINUS', 'TRISAKTI', 'ATMA JAYA', 'TARUMANAGARA', 'MERCU BUANA', 'PERSETIYA', 'GUNADARMA', 'INDONESIA'];
-
-                foreach ($universities as $uni) {
-                    $name = strtoupper($uni['name']);
-
-                    // Logika Filter: Jika nama mengandung keyword Jakarta atau kampus besar Jakarta
-                    $isJakarta = false;
-                    foreach ($jakartaKeywords as $key) {
-                        if (str_contains($name, $key)) {
-                            $isJakarta = true;
-                            break;
-                        }
-                    }
-
-                    if ($isJakarta) {
-                        University::updateOrCreate(
-                            ['name' => $uni['name']],
-                            [
-                                'type' => str_contains($name, 'NEGERI') ? 'PTN' : 'PTS',
-                                'city' => 'Jakarta',
-                            ]
-                        );
-                        $count++;
-                    }
-                }
-
-                $this->command->info("✅ Berhasil sinkronisasi {$count} Universitas Jakarta dari API!");
-            }
-        } catch (\Exception $e) {
-            $this->command->error('❌ Koneksi API Gagal: '.$e->getMessage());
+            return;
         }
+
+        /** @var array<int, array{name: string, type: string, city: string, province: string}> $campuses */
+        $campuses = json_decode(File::get($path), true, flags: JSON_THROW_ON_ERROR);
+
+        $existing = University::query()
+            ->get(['id', 'name', 'type', 'city', 'province'])
+            ->keyBy('name');
+
+        $now = now();
+        $inserts = [];
+        $updates = 0;
+
+        foreach ($campuses as $campus) {
+            $current = $existing->get($campus['name']);
+
+            if ($current === null) {
+                $inserts[] = $campus + ['created_at' => $now, 'updated_at' => $now];
+
+                continue;
+            }
+
+            $changes = array_filter(
+                [
+                    'type' => $campus['type'],
+                    'city' => $campus['city'],
+                    'province' => $campus['province'],
+                ],
+                fn ($value, string $column): bool => $current->{$column} !== $value,
+                ARRAY_FILTER_USE_BOTH
+            );
+
+            if ($changes !== []) {
+                University::query()->whereKey($current->id)->update($changes + ['updated_at' => $now]);
+                $updates++;
+            }
+        }
+
+        $inserted = count($inserts);
+
+        foreach (array_chunk($inserts, 500) as $chunk) {
+            University::query()->insert($chunk);
+        }
+
+        $this->command?->info("✅ Sinkronisasi kampus: {$inserted} baru, {$updates} diperbarui.");
     }
 }

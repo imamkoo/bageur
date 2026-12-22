@@ -210,6 +210,8 @@ export function BookingPage() {
   const [isLoadingMosques, setIsLoadingMosques] = useState(false)
   const [mosqueLoadError, setMosqueLoadError] = useState('')
   const [universityOptions, setUniversityOptions] = useState<ApiUniversity[]>([])
+  const [selectedUniversity, setSelectedUniversity] = useState<ApiUniversity | null>(null)
+  const [universitySearchQuery, setUniversitySearchQuery] = useState('')
   const [isLoadingUniversities, setIsLoadingUniversities] = useState(false)
   const [universityLoadError, setUniversityLoadError] = useState('')
   const [customSchoolMatchState, setCustomSchoolMatchState] = useState<SchoolMatchState>({
@@ -426,8 +428,9 @@ export function BookingPage() {
     }
   }, [mosqueSearchQuery, values.district_id, values.institution_type])
 
-  // Katalog kampus diambil sekali saat peserta memilih jenis UNIVERSITAS.
-  // Datanya real-time dari tabel universities yang dikelola admin.
+  // Katalog kampus diambil saat peserta memilih jenis UNIVERSITAS, lalu
+  // dicari ulang (server-side) ketika peserta mengetik. Datanya real-time
+  // dari tabel universities yang dikelola admin.
   useEffect(() => {
     let isMounted = true
 
@@ -435,40 +438,54 @@ export function BookingPage() {
       return
     }
 
-    async function loadUniversities() {
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => {
       setUniversityLoadError('')
       setIsLoadingUniversities(true)
 
-      try {
-        const options = await getUniversities()
-        if (isMounted) {
-          setUniversityOptions(options)
-        }
-      } catch (error) {
-        if (isMounted) {
-          setUniversityOptions([])
-          setUniversityLoadError(
-            error instanceof Error ? error.message : 'Data universitas tidak dapat dimuat saat ini.',
-          )
-        }
-      } finally {
-        if (isMounted) {
-          setIsLoadingUniversities(false)
-        }
-      }
-    }
+      getUniversities({ search: universitySearchQuery, limit: 50, signal: controller.signal })
+        .then((options) => {
+          if (isMounted) {
+            setUniversityOptions(options)
+          }
+        })
+        .catch((error) => {
+          if (error instanceof DOMException && error.name === 'AbortError') {
+            return
+          }
 
-    void loadUniversities()
+          if (isMounted) {
+            setUniversityOptions([])
+            setUniversityLoadError(
+              error instanceof Error ? error.message : 'Data universitas tidak dapat dimuat saat ini.',
+            )
+          }
+        })
+        .finally(() => {
+          if (isMounted) {
+            setIsLoadingUniversities(false)
+          }
+        })
+    }, 300)
 
     return () => {
       isMounted = false
+      window.clearTimeout(timer)
+      controller.abort()
     }
-  }, [values.institution_type])
+  }, [values.institution_type, universitySearchQuery])
 
-  const universitySelectOptions = useMemo(
-    () => universityOptions.map((university) => ({ label: university.name, value: String(university.id) })),
-    [universityOptions],
-  )
+  const universitySelectOptions = useMemo(() => {
+    // Kampus yang sudah dipilih harus tetap tampil walau hasil pencarian berubah.
+    const options =
+      selectedUniversity &&
+      values.university_id === String(selectedUniversity.id) &&
+      !universityOptions.some((university) => university.id === selectedUniversity.id)
+        ? [selectedUniversity, ...universityOptions]
+        : universityOptions
+
+    return options.map((university) => ({ label: university.name, value: String(university.id) }))
+  }, [selectedUniversity, universityOptions, values.university_id])
 
   // Fuzzy did-you-mean: hanya aktif saat user memilih "Lainnya" dan mengetik
   // nama bebas. Endpoint backend sudah menormalisasi & threshold di server side.
@@ -591,6 +608,8 @@ export function BookingPage() {
     setMosqueOptions([])
     setMosqueLoadError('')
     setIsLoadingMosques(false)
+    setSelectedUniversity(null)
+    setUniversitySearchQuery('')
     setDidYouMeanDismissed(false)
 
     setHasConfirmedAddressReview(false)
@@ -637,6 +656,8 @@ export function BookingPage() {
       setMosqueOptions([])
       setMosqueLoadError('')
       setIsLoadingMosques(false)
+      setSelectedUniversity(null)
+      setUniversitySearchQuery('')
     }
 
     if (name === 'school_name' && value !== customSchoolValue) {
@@ -670,13 +691,14 @@ export function BookingPage() {
   }
 
   function updateUniversitySelection(next: string) {
-    const campus = universityOptions.find((university) => String(university.id) === next)
+    const campus = universityOptions.find((university) => String(university.id) === next) ?? null
     const nextValues: FormValues = {
       ...values,
       university_id: next,
       school_name: campus?.name ?? '',
     }
 
+    setSelectedUniversity(campus)
     setValues(nextValues)
 
     if (hasSubmitted) {
@@ -1046,12 +1068,13 @@ export function BookingPage() {
                             : 'Cari nama kampus'
                       }
                       error={errors.university_id || errors.school_name}
-                      disabled={isLoadingUniversities}
                       customOptionValue="__none__"
                       entityLabel="kampus"
-                      helperText="Ketik untuk menyaring nama kampus. Daftar kampus dikelola admin."
+                      helperText="Ketik nama kampus untuk mencari katalog PDDikti. Kampus di kota Anda tampil lebih dulu."
                       searchPlaceholder="Cari nama kampus…"
                       emptyText="Kampus tidak ditemukan. Hubungi admin untuk menambahkan kampus Anda."
+                      remote
+                      onSearch={setUniversitySearchQuery}
                       onChange={updateUniversitySelection}
                     />
                     {universityLoadError ? (
