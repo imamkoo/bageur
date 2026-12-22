@@ -72,7 +72,6 @@ class RegistrationForm
                             ->required(),
                         TextInput::make('phone_number')
                             ->label('Nomor WhatsApp')
-                            ->numeric()
                             ->required(),
                         Select::make('district_id')
                             ->label('Wilayah Kecamatan')
@@ -183,7 +182,7 @@ class RegistrationForm
                             ->label('NIK (KTP)')
                             ->helperText('Wajib bagi peserta jenjang UMUM. 16 digit angka.')
                             ->length(16)
-                            ->numeric()
+                            ->rule('digits:16')
                             ->required(fn (Get $get): bool => $get('education_level') === 'UMUM')
                             ->visible(fn (Get $get): bool => $get('education_level') === 'UMUM'),
                         Textarea::make('address')

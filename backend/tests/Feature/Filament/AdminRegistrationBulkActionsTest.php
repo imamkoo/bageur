@@ -112,6 +112,8 @@ it('does not allow admins to manually mark community payments as successful', fu
 
 it('does not dehydrate payment_status from registration edit forms', function (): void {
     $reg = createTestRegistration('Peserta Edit');
+    $nik = $reg->nik;
+    $phone = $reg->phone_number;
 
     Livewire::test(EditRegistration::class, ['record' => $reg->id])
         ->fillForm(['name' => 'Nama Setelah Edit', 'payment_status' => 'success'])
@@ -119,7 +121,9 @@ it('does not dehydrate payment_status from registration edit forms', function ()
         ->assertHasNoFormErrors();
 
     expect($reg->fresh()->name)->toBe('Nama Setelah Edit')
-        ->and($reg->fresh()->payment_status)->toBe('pending');
+        ->and($reg->fresh()->payment_status)->toBe('pending')
+        ->and($reg->fresh()->nik)->toBe($nik)
+        ->and($reg->fresh()->phone_number)->toBe($phone);
 });
 
 it('shows Kedaluwarsa once a pending payment passed its deadline', function (): void {
