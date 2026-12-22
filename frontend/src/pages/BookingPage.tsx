@@ -435,28 +435,30 @@ export function BookingPage() {
       return
     }
 
-    setUniversityLoadError('')
-    setIsLoadingUniversities(true)
+    async function loadUniversities() {
+      setUniversityLoadError('')
+      setIsLoadingUniversities(true)
 
-    void getUniversities()
-      .then((options) => {
+      try {
+        const options = await getUniversities()
         if (isMounted) {
           setUniversityOptions(options)
         }
-      })
-      .catch((error) => {
+      } catch (error) {
         if (isMounted) {
           setUniversityOptions([])
           setUniversityLoadError(
             error instanceof Error ? error.message : 'Data universitas tidak dapat dimuat saat ini.',
           )
         }
-      })
-      .finally(() => {
+      } finally {
         if (isMounted) {
           setIsLoadingUniversities(false)
         }
-      })
+      }
+    }
+
+    void loadUniversities()
 
     return () => {
       isMounted = false
