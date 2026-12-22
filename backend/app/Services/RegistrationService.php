@@ -19,6 +19,7 @@ use App\Support\AfterResponse;
 use App\Support\BatchName;
 use App\Support\IndonesianPhone;
 use App\Support\OpsLog;
+use App\Support\RegistrationIdentity;
 use App\Support\RetryOnUniqueViolation;
 use App\Support\SchoolNameNormalizer;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -60,6 +61,26 @@ class RegistrationService
     public static function register(array $data): Registration
     {
         $context = self::prepareRegistrationContext($data);
+
+        // Aturan satu identitas satu pendaftaran berlaku untuk semua jalur
+        // (publik, voucher/relawan, dan admin Filament).
+        $hashes = RegistrationIdentity::hashesFor(
+            $context['data']['nik'] ?? null,
+            $context['data']['name'] ?? null,
+            $context['phone'],
+        );
+
+        return RegistrationIdentity::guard(
+            $hashes,
+            fn (): Registration => self::allocateAndPersist($context),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $context
+     */
+    private static function allocateAndPersist(array $context): Registration
+    {
         $resolved = self::resolveAllocationWithRetry($context);
 
         try {

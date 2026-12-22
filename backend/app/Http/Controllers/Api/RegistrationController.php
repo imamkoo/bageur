@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Exceptions\BatchCapacityExceededException;
+use App\Exceptions\DuplicateRegistrationException;
 use App\Exceptions\PageAllocationContentionException;
+use App\Exceptions\RegistrationIdentityBusyException;
 use App\Exceptions\VoucherException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\RegistrationResource;
@@ -20,9 +22,11 @@ use App\Services\Voucher\VoucherService;
 use App\Support\CriticalSection;
 use App\Support\IndonesianPhone;
 use App\Support\OpsLog;
+use App\Support\RegistrationIdentity;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -214,6 +218,14 @@ class RegistrationController extends Controller
                 'success' => false,
                 'message' => $e->getMessage(),
             ], 422);
+        } catch (DuplicateRegistrationException $e) {
+            return $this->duplicateRegistrationResponse($e->registration, $voucherCode !== null);
+        } catch (RegistrationIdentityBusyException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+                'errors' => ['identity' => [$e->getMessage()]],
+            ], 409);
         } catch (VoucherException $e) {
             return response()->json([
                 'success' => false,
@@ -232,19 +244,67 @@ class RegistrationController extends Controller
                 'success' => false,
                 'message' => 'Kuota batch saat ini sedang penuh. Silakan coba lagi beberapa saat lagi atau hubungi panitia.',
             ], 409);
-        } catch (\Exception $e) {
-            // Tangani jika terjadi error sistem (misal: database down atau logic error)
-            $response = [
-                'success' => false,
-                'message' => 'Terjadi kesalahan sistem saat memproses pendaftaran.',
-            ];
+        } catch (UniqueConstraintViolationException $e) {
+            // Jaring terakhir bila dua request identitas sama lolos pengecekan
+            // aplikasi: transaksi sudah dibatalkan, jadi baris pemenang terlihat.
+            $existing = RegistrationIdentity::findBlocking(RegistrationIdentity::hashesFor(
+                $validated['nik'] ?? null,
+                $validated['name'] ?? null,
+                $validated['phone_number'] ?? null,
+            ));
 
-            if (config('app.debug')) {
-                $response['error'] = $e->getMessage();
+            if ($existing !== null) {
+                return $this->duplicateRegistrationResponse($existing, $voucherCode !== null);
             }
 
-            return response()->json($response, 500);
+            return $this->systemErrorResponse($e);
+        } catch (\Exception $e) {
+            return $this->systemErrorResponse($e);
         }
+    }
+
+    private function duplicateRegistrationResponse(Registration $existing, bool $voucherPath): JsonResponse
+    {
+        $message = DuplicateRegistrationException::messageFor($existing);
+
+        if (! $voucherPath && $existing->payment_status === 'pending') {
+            $existing->load(['district', 'batch', 'communityEnrollment.community']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Pendaftaran dengan data ini sudah tercatat. Gunakan kode pendaftaran yang sama.',
+                'duplicate' => true,
+                'data' => RegistrationResource::make($existing),
+            ]);
+        }
+
+        if ($voucherPath && $existing->payment_status === 'pending') {
+            $message .= ' Voucher tidak dipakai; selesaikan atau batalkan pendaftaran lama terlebih dahulu.';
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => $message,
+            'errors' => ['identity' => [$message]],
+            'data' => [
+                'registration_code' => $existing->registration_code ?: $existing->payment_order_id,
+                'payment_status' => $existing->payment_status,
+            ],
+        ], 409);
+    }
+
+    private function systemErrorResponse(\Exception $e): JsonResponse
+    {
+        $response = [
+            'success' => false,
+            'message' => 'Terjadi kesalahan sistem saat memproses pendaftaran.',
+        ];
+
+        if (config('app.debug')) {
+            $response['error'] = $e->getMessage();
+        }
+
+        return response()->json($response, 500);
     }
 
     /**
@@ -278,6 +338,12 @@ class RegistrationController extends Controller
             $voucherService->validateVoucher($voucher->code, $validated['edition'] ?? null);
 
             $registration = $this->createRegistrationWithDuplicateGuard($validated, $isCommunityEnrollment);
+
+            // Guard anti-submit-ganda bisa mengembalikan pendaftaran lama;
+            // voucher tidak boleh dipakai untuk melunasi pendaftaran lama itu.
+            if (! $registration->wasRecentlyCreated) {
+                throw new DuplicateRegistrationException($registration);
+            }
 
             $voucherService->redeemVoucher($voucher->code, $registration);
 

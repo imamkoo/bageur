@@ -35,7 +35,9 @@ function registerUniversity(District $district, University $university, array $e
         'phone_number' => '628'.random_int(1_000_000_000, 9_999_999_999),
         'university_id' => $university->id,
         'school_name' => $university->name,
-        'nik' => '3273010101010001',
+        // NIK unik per pendaftaran agar aturan satu identitas satu pendaftaran
+        // tidak ikut campur saat test menguji pengelompokan batch kampus.
+        'nik' => (string) random_int(1000000000000000, 9999999999999999),
         'address' => 'Jl. Kampus No. 1',
     ], $extra));
 }

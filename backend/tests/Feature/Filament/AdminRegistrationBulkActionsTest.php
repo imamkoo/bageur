@@ -41,7 +41,9 @@ function createTestRegistration(string $name, string $paymentStatus = 'pending')
         'institution_type' => 'UMUM',
         'name' => $name,
         'phone_number' => '6281234567890',
-        'nik' => '3273010000000001',
+        // NIK unik per baris: aturan satu identitas satu pendaftaran dijaga
+        // unique index, sedangkan test ini hanya butuh beberapa peserta.
+        'nik' => (string) random_int(1000000000000000, 9999999999999999),
         'address' => 'Jl. Ir. H. Juanda No. 1, Bandung',
         'edition' => 'reguler',
         'school_name' => 'Instansi Tes',

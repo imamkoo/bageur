@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\RegistrationIdentity;
 use App\Support\SchoolNameNormalizer;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 class Registration extends Model
 {
@@ -84,6 +86,8 @@ class Registration extends Model
             if ($registration->isDirty('school_name') || $registration->school_name_normalized === null) {
                 $registration->school_name_normalized = SchoolNameNormalizer::normalize($registration->school_name);
             }
+
+            $registration->syncIdentityHashes();
         });
 
         static::updating(function (self $registration): void {
@@ -112,11 +116,39 @@ class Registration extends Model
                     $reservation->update(['status' => 'released', 'active_slot' => null, 'released_at' => now(), 'release_reason' => 'registration_soft_deleted', 'released_by' => 'system']);
                     \DB::table('page_allocation_events')->insert(['page_reservation_id' => $reservation->id, 'registration_id' => $registration->id, 'from_page' => $reservation->page_number, 'action' => 'released', 'actor' => 'system', 'reason' => 'registration_soft_deleted', 'created_at' => now()]);
                 }
+
+                // Identitas ikut dilepas agar peserta bisa mendaftar lagi;
+                // restore akan mencoba mengambilnya kembali.
+                if ($registration->nik_hash !== null || $registration->phone_name_hash !== null) {
+                    $registration->nik_hash = null;
+                    $registration->phone_name_hash = null;
+                    $registration->saveQuietly();
+                }
             }
         });
 
         static::deleted(function (self $registration): void {
             $registration->syncCurrentBatchFullness();
+        });
+
+        static::restoring(function (self $registration): void {
+            if (! RegistrationIdentity::isBlockingStatus($registration->payment_status)) {
+                return;
+            }
+
+            $hashes = RegistrationIdentity::hashesFor($registration->nik, $registration->name, $registration->phone_number);
+            $owner = RegistrationIdentity::findBlocking($hashes, $registration->id);
+
+            if ($owner !== null) {
+                $code = $owner->registration_code ?: ($owner->payment_order_id ?: '-');
+
+                throw ValidationException::withMessages([
+                    'nik' => ["Pendaftaran tidak dapat dipulihkan: identitas ini sudah dipakai pendaftaran lain (kode {$code})."],
+                ]);
+            }
+
+            $registration->nik_hash = $hashes['nik_hash'];
+            $registration->phone_name_hash = $hashes['phone_name_hash'];
         });
 
         static::restored(function (self $registration): void {
@@ -272,6 +304,41 @@ class Registration extends Model
     public function scopeWhereLegacyOrUnknownLevel(Builder $query): Builder
     {
         return $query->whereNull('education_level');
+    }
+
+    /**
+     * Jaga invariant: hash non-null berarti pendaftaran memblokir identitas.
+     *
+     * Hash diisi saat dibuat dan dilepas saat status menjadi non-blocking.
+     * Status blocking yang didapat dari transisi non-blocking (mis. late
+     * settlement setelah canceled) sengaja dibiarkan tanpa hash; kasus itu
+     * diselesaikan admin.
+     */
+    private function syncIdentityHashes(): void
+    {
+        if (! RegistrationIdentity::isBlockingStatus($this->payment_status)) {
+            $this->nik_hash = null;
+            $this->phone_name_hash = null;
+
+            return;
+        }
+
+        if ($this->exists) {
+            if ($this->isDirty('payment_status')
+                && ! RegistrationIdentity::isBlockingStatus((string) $this->getOriginal('payment_status'))) {
+                return;
+            }
+
+            // Tidak ada perubahan identitas: hash lama (atau null pada kasus
+            // late settlement) dibiarkan apa adanya.
+            if (! $this->isDirty(['nik', 'name', 'phone_number'])) {
+                return;
+            }
+        }
+
+        $hashes = RegistrationIdentity::hashesFor($this->nik, $this->name, $this->phone_number);
+        $this->nik_hash = $hashes['nik_hash'];
+        $this->phone_name_hash = $hashes['phone_name_hash'];
     }
 
     private function syncTouchedBatchFullness(): void

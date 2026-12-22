@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\VoucherException;
 use App\Filament\Resources\Vouchers\Pages\CreateVoucher;
 use App\Models\District;
 use App\Models\Registration;
@@ -118,8 +119,13 @@ it('refuses to attach a second voucher to a registration that already used one',
 
     $second = Voucher::factory()->create();
 
+    // Aturan satu identitas satu pendaftaran menolak lebih dulu lewat API.
     $this->postJson('/api/register', $payload + ['voucher_code' => $second->code])
-        ->assertStatus(422);
+        ->assertStatus(409);
+
+    // Guard khusus voucher tetap berlaku di level service.
+    expect(fn () => app(VoucherService::class)->redeemVoucher($second->code, $registration->fresh()))
+        ->toThrow(VoucherException::class);
 
     expect($second->fresh()->status)->toBe(Voucher::STATUS_TERSEDIA);
 });

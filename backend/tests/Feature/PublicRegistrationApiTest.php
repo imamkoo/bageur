@@ -160,7 +160,8 @@ it('returns every registration code when one WhatsApp number has multiple regist
         'district_id' => $district->id,
         'education_level' => 'SMP',
         'edition' => 'reguler',
-        'name' => 'Raya Pratama',
+        // Nomor HP sama tetapi nama berbeda: kakak/adik boleh berbagi HP.
+        'name' => 'Adik Pratama',
         'phone_number' => '6281999888777',
         'school_name' => 'SMPN 2 Jakarta',
     ])->assertCreated();

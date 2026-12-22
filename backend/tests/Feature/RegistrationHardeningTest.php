@@ -62,30 +62,43 @@ it('still creates a separate registration for a different phone number', functio
     expect(Registration::query()->count())->toBe(2);
 });
 
-it('does not reuse a pending registration from a different school', function () {
+it('blocks a second registration from a different school with the same identity', function () {
     Queue::fake();
 
     $district = makeHardeningDistrict('Bandung Timur', '327304');
 
-    $this->postJson('/api/register', hardeningRegistrationPayload($district))->assertCreated();
+    $first = $this->postJson('/api/register', hardeningRegistrationPayload($district))->assertCreated();
     $this->postJson('/api/register', hardeningRegistrationPayload($district, [
         'school_name' => 'SMPN 3 Bandung',
-    ]))->assertCreated();
+    ]))
+        ->assertOk()
+        ->assertJsonPath('duplicate', true)
+        ->assertJsonPath('data.registration_code', $first->json('data.registration_code'));
 
-    expect(Registration::query()->count())->toBe(2);
+    expect(Registration::query()->count())->toBe(1);
 });
 
-it('accepts a new registration once the duplicate window has passed', function () {
+it('keeps the identity blocked after the duplicate window until the old registration is released', function () {
     Queue::fake();
 
     $district = makeHardeningDistrict('Bandung Selatan', '327305');
     $payload = hardeningRegistrationPayload($district);
 
-    $this->postJson('/api/register', $payload)->assertCreated();
+    $first = $this->postJson('/api/register', $payload)->assertCreated();
 
     Registration::query()->update([
         'created_at' => now()->subMinutes(11),
     ]);
+
+    // Jendela anti-submit-ganda sudah lewat, tetapi identitas tetap dipegang
+    // pendaftaran pending sampai job expiry melepasnya.
+    $this->postJson('/api/register', $payload)
+        ->assertOk()
+        ->assertJsonPath('duplicate', true)
+        ->assertJsonPath('data.registration_code', $first->json('data.registration_code'));
+
+    Registration::query()->whereKey($first->json('data.id'))->firstOrFail()
+        ->update(['payment_status' => 'canceled']);
 
     $this->postJson('/api/register', $payload)->assertCreated();
 
