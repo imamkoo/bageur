@@ -61,20 +61,24 @@ class VoucherForm
                         ->label('Khusus edisi')
                         ->options(fn (): array => PriceCategory::query()->active()->orderBy('sort_order')->pluck('name', 'slug')->all())
                         ->placeholder('Semua edisi')
+                        ->helperText('Opsional. Batasi voucher hanya untuk edisi ini; kosong = semua edisi.')
                         ->searchable(),
                     Select::make('volunteer_id')
                         ->label('Relawan pemegang')
                         ->relationship('volunteer', 'name')
+                        ->helperText('Opsional. Relawan yang memegang voucher ini; voucher tampil di halaman /relawan miliknya.')
                         ->searchable()
                         ->preload(),
                     Select::make('batch_id')
                         ->label('Batch')
                         ->relationship('batch', 'name')
+                        ->helperText('Opsional. Hanya untuk pengelompokan dan filter laporan; tidak membatasi voucher ke pendaftaran batch itu.')
                         ->searchable()
                         ->preload(),
                     Textarea::make('notes')
                         ->label('Catatan')
                         ->rows(2)
+                        ->helperText('Opsional. Catatan internal admin, tidak terlihat peserta.')
                         ->columnSpanFull(),
                 ]),
         ]);

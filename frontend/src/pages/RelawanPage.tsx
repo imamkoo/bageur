@@ -6,6 +6,7 @@ import {
   getDistricts,
   getMyVouchers,
   getPriceCategories,
+  registerVolunteer,
   volunteerLogin,
   type ApiDistrict,
   type ApiPriceCategory,
@@ -144,12 +145,64 @@ function statusBadgeClass(status: string): string {
   }
 }
 
+function statusRank(status: string): number {
+  if (status === 'tersedia' || status === 'terbit') {
+    return 0
+  }
+
+  if (status === 'terpakai') {
+    return 1
+  }
+
+  return 2
+}
+
+function formatDateTime(value: string): string {
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return value
+  }
+
+  return date.toLocaleString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function voucherMeta(voucher: VolunteerVoucher): string[] {
+  const meta: string[] = []
+
+  if (voucher.amount) {
+    meta.push(`Nominal Rp${voucher.amount.toLocaleString('id-ID')}`)
+  }
+
+  if (voucher.expired_at) {
+    meta.push(`Berlaku s.d. ${formatDateTime(voucher.expired_at)}`)
+  }
+
+  if (voucher.used_at) {
+    meta.push(`Dipakai ${formatDateTime(voucher.used_at)}`)
+  }
+
+  return meta
+}
+
 export function RelawanPage() {
   const [phone, setPhone] = useState('')
   const [pin, setPin] = useState('')
   const [identity, setIdentity] = useState<VolunteerIdentity | null>(null)
   const [isLoggingIn, setIsLoggingIn] = useState(false)
   const [loginError, setLoginError] = useState('')
+
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
+  const [registerName, setRegisterName] = useState('')
+  const [isRegistering, setIsRegistering] = useState(false)
+  const [registerError, setRegisterError] = useState('')
+  const [registerMessage, setRegisterMessage] = useState('')
 
   const [vouchers, setVouchers] = useState<VolunteerVoucher[]>([])
   const [voucherError, setVoucherError] = useState('')
@@ -197,7 +250,8 @@ export function RelawanPage() {
     setVoucherError('')
 
     try {
-      setVouchers(await getMyVouchers(volunteerPhone, volunteerPin))
+      const fetched = await getMyVouchers(volunteerPhone, volunteerPin)
+      setVouchers([...fetched].sort((a, b) => statusRank(a.status) - statusRank(b.status)))
     } catch (error) {
       setVoucherError(error instanceof Error ? error.message : 'Voucher belum dapat dimuat.')
     } finally {
@@ -224,6 +278,25 @@ export function RelawanPage() {
     }
   }
 
+  async function handleRegister(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setRegisterError('')
+    setRegisterMessage('')
+    setIsRegistering(true)
+
+    try {
+      await registerVolunteer(registerName.trim(), normalizeIndonesianPhone(phone), pin)
+      setRegisterMessage('Pendaftaran diterima. Akun bisa dipakai setelah disetujui admin.')
+      setRegisterName('')
+      setPin('')
+      setAuthMode('login')
+    } catch (error) {
+      setRegisterError(error instanceof Error ? error.message : 'Pendaftaran relawan gagal. Coba lagi.')
+    } finally {
+      setIsRegistering(false)
+    }
+  }
+
   function logout() {
     setIdentity(null)
     setPin('')
@@ -231,6 +304,9 @@ export function RelawanPage() {
     setVoucherError('')
     setResults({})
     setSubmitMessage('')
+    setAuthMode('login')
+    setRegisterError('')
+    setRegisterMessage('')
   }
 
   function updateRow(id: string, field: keyof ParticipantRow, value: string) {
@@ -352,6 +428,23 @@ export function RelawanPage() {
   const hasFailedResults = Object.values(results).some((result) => !result.success)
   const successCount = Object.values(results).filter((result) => result.success).length
 
+  const voucherCounts = vouchers.reduce(
+    (counts, voucher) => {
+      const rank = statusRank(voucher.status)
+
+      if (rank === 0) {
+        counts.available += 1
+      } else if (rank === 1) {
+        counts.used += 1
+      } else {
+        counts.inactive += 1
+      }
+
+      return counts
+    },
+    { available: 0, used: 0, inactive: 0 },
+  )
+
   return (
     <div className="min-h-dvh bg-cream text-ink">
       <AppNavbar />
@@ -367,48 +460,129 @@ export function RelawanPage() {
         </p>
 
         {!identity ? (
-          <form
-            onSubmit={handleLogin}
-            className="mt-8 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9"
-          >
-            <h2 className="text-xl font-black tracking-[-0.03em]">Masuk sebagai relawan</h2>
-
-            <div className="mt-5 grid gap-4">
-              <label className="flex flex-col gap-1">
-                <span className={labelClass}>Nomor HP Relawan</span>
-                <input
-                  type="tel"
-                  inputMode="tel"
-                  value={phone}
-                  placeholder="Contoh: 081234567890"
-                  onChange={(event) => setPhone(event.target.value)}
-                  className={inputClass}
-                />
-              </label>
-
-              <label className="flex flex-col gap-1">
-                <span className={labelClass}>PIN Relawan</span>
-                <input
-                  type="password"
-                  inputMode="numeric"
-                  value={pin}
-                  placeholder="PIN dari admin"
-                  onChange={(event) => setPin(event.target.value)}
-                  className={inputClass}
-                />
-              </label>
-            </div>
-
-            {loginError ? <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{loginError}</p> : null}
-
-            <button
-              type="submit"
-              disabled={isLoggingIn || !phone || !pin}
-              className="mt-6 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+          authMode === 'register' ? (
+            <form
+              onSubmit={handleRegister}
+              className="mt-8 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9"
             >
-              {isLoggingIn ? 'Memeriksa...' : 'Masuk'}
-            </button>
-          </form>
+              <h2 className="text-xl font-black tracking-[-0.03em]">Daftar sebagai relawan</h2>
+              <p className="mt-2 text-sm font-medium text-ink/60">Akun bisa dipakai setelah disetujui admin.</p>
+
+              <div className="mt-5 grid gap-4">
+                <label className="flex flex-col gap-1">
+                  <span className={labelClass}>Nama Lengkap</span>
+                  <input
+                    type="text"
+                    value={registerName}
+                    placeholder="Nama relawan"
+                    onChange={(event) => setRegisterName(event.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className={labelClass}>Nomor HP</span>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    value={phone}
+                    placeholder="Contoh: 081234567890"
+                    onChange={(event) => setPhone(event.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className={labelClass}>PIN</span>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    value={pin}
+                    placeholder="PIN yang ingin dipakai (min. 4 karakter)"
+                    onChange={(event) => setPin(event.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+              </div>
+
+              {registerError ? <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{registerError}</p> : null}
+
+              <button
+                type="submit"
+                disabled={isRegistering || !registerName || !phone || pin.length < 4}
+                className="mt-6 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isRegistering ? 'Mendaftar...' : 'Daftar'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('login')
+                  setRegisterError('')
+                }}
+                className="mt-4 w-full text-center text-xs font-bold text-brand underline"
+              >
+                Sudah punya akun? Masuk
+              </button>
+            </form>
+          ) : (
+            <form
+              onSubmit={handleLogin}
+              className="mt-8 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9"
+            >
+              <h2 className="text-xl font-black tracking-[-0.03em]">Masuk sebagai relawan</h2>
+
+              <div className="mt-5 grid gap-4">
+                <label className="flex flex-col gap-1">
+                  <span className={labelClass}>Nomor HP Relawan</span>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    value={phone}
+                    placeholder="Contoh: 081234567890"
+                    onChange={(event) => setPhone(event.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className={labelClass}>PIN Relawan</span>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    value={pin}
+                    placeholder="PIN dari admin"
+                    onChange={(event) => setPin(event.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+              </div>
+
+              {loginError ? <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{loginError}</p> : null}
+              {registerMessage ? <p className="mt-4 rounded-2xl bg-[#ecfdf5] p-4 text-sm font-bold text-[#047857]">{registerMessage}</p> : null}
+
+              <button
+                type="submit"
+                disabled={isLoggingIn || !phone || !pin}
+                className="mt-6 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isLoggingIn ? 'Memeriksa...' : 'Masuk'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('register')
+                  setLoginError('')
+                  setRegisterMessage('')
+                }}
+                className="mt-4 w-full text-center text-xs font-bold text-brand underline"
+              >
+                Belum punya akun? Daftar sebagai relawan
+              </button>
+            </form>
+          )
         ) : (
           <div className="mt-8 space-y-6">
             <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)]">
@@ -439,6 +613,22 @@ export function RelawanPage() {
                 </button>
               </div>
 
+              {vouchers.length > 0 ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <span className="rounded-full bg-[#ecfdf5] px-3 py-1 text-[11px] font-black uppercase text-[#047857]">
+                    Tersedia {voucherCounts.available}
+                  </span>
+                  <span className="rounded-full bg-black/[0.06] px-3 py-1 text-[11px] font-black uppercase text-ink/70">
+                    Terpakai {voucherCounts.used}
+                  </span>
+                  {voucherCounts.inactive > 0 ? (
+                    <span className="rounded-full bg-[#fef2f2] px-3 py-1 text-[11px] font-black uppercase text-[#b91c1c]">
+                      Tidak aktif {voucherCounts.inactive}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+
               {voucherError ? <p className="mt-3 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{voucherError}</p> : null}
 
               {vouchers.length === 0 && !voucherError && !isLoadingVouchers ? (
@@ -446,14 +636,16 @@ export function RelawanPage() {
               ) : (
                 <ul className="mt-3 grid gap-2">
                   {vouchers.map((voucher) => (
-                    <li
-                      key={voucher.code}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/[0.06] px-4 py-3"
-                    >
-                      <span className="font-mono text-base font-black tracking-[0.14em]">{voucher.code}</span>
-                      <span className={`rounded-full px-3 py-1 text-[11px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
-                        {voucher.status}
-                      </span>
+                    <li key={voucher.code} className="rounded-2xl border border-black/[0.06] px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-base font-black tracking-[0.14em]">{voucher.code}</span>
+                        <span className={`rounded-full px-3 py-1 text-[11px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
+                          {voucher.status}
+                        </span>
+                      </div>
+                      {voucherMeta(voucher).length > 0 ? (
+                        <p className="mt-1.5 text-xs font-semibold text-ink/55">{voucherMeta(voucher).join(' · ')}</p>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

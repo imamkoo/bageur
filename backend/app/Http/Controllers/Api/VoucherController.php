@@ -10,6 +10,8 @@ use App\Services\Voucher\VoucherService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class VoucherController extends Controller
 {
@@ -71,6 +73,39 @@ class VoucherController extends Controller
                 'phone_number' => $user->phone_number,
             ],
         ]);
+    }
+
+    /**
+     * Pendaftaran relawan mandiri. Akun dibuat dengan status menunggu:
+     * admin harus menyetujui sebelum relawan bisa masuk.
+     */
+    public function volunteerRegister(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'volunteer_phone' => ['required', 'string', 'max:20'],
+            'pin' => ['required', 'string', 'min:4', 'max:10'],
+        ]);
+
+        if (User::query()->where('phone_number', $validated['volunteer_phone'])->exists()) {
+            throw ValidationException::withMessages([
+                'volunteer_phone' => 'Nomor HP sudah terdaftar.',
+            ]);
+        }
+
+        User::query()->create([
+            'name' => $validated['name'],
+            'email' => $validated['volunteer_phone'].'@relawan.local',
+            'phone_number' => $validated['volunteer_phone'],
+            'role' => 'volunteer',
+            'password' => Str::random(40),
+            'volunteer_pin_hash' => $validated['pin'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pendaftaran diterima. Akun aktif setelah disetujui admin.',
+        ], 201);
     }
 
     /**
@@ -173,6 +208,10 @@ class VoucherController extends Controller
 
         $user->verifyVolunteerPin($pin);
 
+        if ($user->volunteer_approved_at === null) {
+            throw new VoucherException('VOLUNTEER_NOT_APPROVED', 'Akun relawan menunggu persetujuan admin.');
+        }
+
         return $user;
     }
 
@@ -181,6 +220,7 @@ class VoucherController extends Controller
         $status = match ($e->errorCode()) {
             'PIN_LOCKED' => 423,
             'INVALID_PIN' => 401,
+            'VOLUNTEER_NOT_APPROVED' => 403,
             default => 422,
         };
 

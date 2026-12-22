@@ -31,6 +31,7 @@ function volunteerUser(string $phone = '081200000001'): User
     return User::factory()->create([
         'phone_number' => $phone,
         'volunteer_pin_hash' => '123456',
+        'volunteer_approved_at' => now(),
     ]);
 }
 

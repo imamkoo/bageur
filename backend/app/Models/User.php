@@ -42,6 +42,7 @@ class User extends Authenticatable implements FilamentUser
             'volunteer_pin_hash' => 'hashed',
             'pin_failed_attempts' => 'integer',
             'pin_locked_until' => 'datetime',
+            'volunteer_approved_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];
     }

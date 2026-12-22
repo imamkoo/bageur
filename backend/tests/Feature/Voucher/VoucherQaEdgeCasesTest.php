@@ -35,6 +35,7 @@ function qaVolunteer(string $phone = '081299990001'): User
     return User::factory()->create([
         'phone_number' => $phone,
         'volunteer_pin_hash' => '654321',
+        'volunteer_approved_at' => now(),
     ]);
 }
 
@@ -231,6 +232,7 @@ it('lists only the logged in volunteer own vouchers', function () {
     $other = User::factory()->create([
         'phone_number' => '081299990002',
         'volunteer_pin_hash' => '111111',
+        'volunteer_approved_at' => now(),
     ]);
 
     $own = Voucher::factory()->create(['volunteer_id' => $volunteer->id]);

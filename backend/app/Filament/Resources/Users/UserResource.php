@@ -35,6 +35,7 @@ class UserResource extends Resource
                 Select::make('role')
                     ->options([
                         'admin' => 'Administrator',
+                        'volunteer' => 'Relawan',
                         'buyer' => 'Pendaftar',
                     ])->required(),
                 FileUpload::make('avatar')
@@ -45,6 +46,14 @@ class UserResource extends Resource
                     ->password()
                     ->dehydrated(fn ($state) => filled($state))
                     ->required(fn (string $context): bool => $context === 'create'),
+                TextInput::make('pin')
+                    ->label('PIN relawan')
+                    ->password()
+                    ->revealable()
+                    ->minLength(4)
+                    ->maxLength(10)
+                    ->dehydrated(fn ($state) => filled($state))
+                    ->helperText('Opsional. PIN untuk relawan masuk ke halaman /relawan (bukan panel admin). Kosongkan jika tidak diubah; PIN baru juga membuka kunci setelah 5 kali salah.'),
             ]);
     }
 

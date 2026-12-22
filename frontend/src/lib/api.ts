@@ -540,6 +540,13 @@ export async function volunteerLogin(volunteerPhone: string, pin: string): Promi
   return response.data
 }
 
+export async function registerVolunteer(name: string, volunteerPhone: string, pin: string): Promise<void> {
+  await apiRequest('/vouchers/volunteer/register', {
+    method: 'POST',
+    body: JSON.stringify({ name, volunteer_phone: volunteerPhone, pin }),
+  })
+}
+
 export type VolunteerVoucher = {
   code: string
   status: string

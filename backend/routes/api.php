@@ -70,4 +70,6 @@ Route::middleware('throttle:10,1,voucher-pin')->group(function () {
     Route::post('/vouchers/volunteer/login', [VoucherController::class, 'volunteerLogin']);
     Route::post('/vouchers/my-vouchers', [VoucherController::class, 'myVouchers']);
 });
+// Pendaftaran relawan mandiri: dibatasi agar tidak spam akun.
+Route::middleware('throttle:5,1,voucher-register')->post('/vouchers/volunteer/register', [VoucherController::class, 'volunteerRegister']);
 Route::middleware('throttle:5,1,voucher-bulk')->post('/vouchers/bulk-register', [VoucherController::class, 'bulkRegister']);
