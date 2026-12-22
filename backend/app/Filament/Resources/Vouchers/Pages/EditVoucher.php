@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\Vouchers\Pages;
 
+use App\Exceptions\VoucherException;
 use App\Filament\Resources\Vouchers\VoucherResource;
 use App\Models\Voucher;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
-use Filament\Actions\ForceDeleteAction;
 use Filament\Actions\RestoreAction;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -28,9 +28,18 @@ class EditVoucher extends EditRecord
                         ->label('Alasan pembatalan')
                         ->rows(2),
                 ])
-                ->visible(fn (Voucher $record): bool => $record->status !== Voucher::STATUS_BATAL)
+                ->visible(fn (Voucher $record): bool => in_array($record->status, [Voucher::STATUS_TERSEDIA, Voucher::STATUS_TERBIT], true))
                 ->action(function (Voucher $record, array $data): void {
-                    $record->markAsCancelled($data['notes'] ?? null);
+                    try {
+                        $record->markAsCancelled($data['notes'] ?? null);
+                    } catch (VoucherException $e) {
+                        Notification::make()
+                            ->title($e->getMessage())
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
 
                     Notification::make()
                         ->title('Voucher dibatalkan')
@@ -38,7 +47,6 @@ class EditVoucher extends EditRecord
                         ->send();
                 }),
             DeleteAction::make(),
-            ForceDeleteAction::make(),
             RestoreAction::make(),
         ];
     }

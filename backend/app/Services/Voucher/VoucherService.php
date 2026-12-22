@@ -49,10 +49,10 @@ final class VoucherService
 
             $registration->refresh();
 
-            if ($registration->payment_status === 'success' && $registration->voucher_id === null) {
+            if ($registration->payment_status === 'success' || $registration->voucher_id !== null) {
                 throw new VoucherException(
                     'VOUCHER_TARGET_ALREADY_PAID',
-                    'Voucher tidak dapat dipakai untuk pendaftaran yang sudah lunas',
+                    'Voucher tidak dapat dipakai untuk pendaftaran yang sudah lunas atau sudah memakai voucher',
                 );
             }
 

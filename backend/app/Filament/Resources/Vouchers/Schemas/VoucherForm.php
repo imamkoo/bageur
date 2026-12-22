@@ -36,13 +36,17 @@ class VoucherForm
                         ->helperText('Sekali simpan membuat sebanyak ini voucher dengan pengaturan sama.'),
                     Select::make('status')
                         ->label('Status')
-                        ->options([
+                        ->options(fn (?Voucher $record): array => array_filter([
                             Voucher::STATUS_TERSEDIA => 'Tersedia',
                             Voucher::STATUS_TERBIT => 'Terbit',
-                            Voucher::STATUS_TERPAKAI => 'Terpakai',
+                            Voucher::STATUS_TERPAKAI => $record?->isRedeemed() ? 'Terpakai' : null,
                             Voucher::STATUS_BATAL => 'Batal',
-                        ])
+                        ]))
                         ->default(Voucher::STATUS_TERSEDIA)
+                        ->disabled(fn (?Voucher $record): bool => $record?->isRedeemed() === true)
+                        ->helperText(fn (?Voucher $record): ?string => $record?->isRedeemed()
+                            ? 'Voucher sudah terpakai; status dikunci agar tidak bisa dipakai dua kali.'
+                            : 'Status "Terpakai" hanya diisi otomatis saat voucher dipakai.')
                         ->required(),
                     TextInput::make('amount')
                         ->label('Nominal (IDR)')

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\VoucherException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -75,6 +76,11 @@ class Voucher extends Model
         return $code;
     }
 
+    public function isRedeemed(): bool
+    {
+        return $this->status === self::STATUS_TERPAKAI;
+    }
+
     public function isAvailable(?string $edition = null): bool
     {
         if ($this->status !== self::STATUS_TERSEDIA) {
@@ -118,6 +124,10 @@ class Voucher extends Model
 
     public function markAsCancelled(?string $notes = null): void
     {
+        if ($this->isRedeemed()) {
+            throw new VoucherException('VOUCHER_ALREADY_USED', 'Voucher sudah terpakai dan tidak bisa dibatalkan.');
+        }
+
         $this->update(array_filter([
             'status' => self::STATUS_BATAL,
             'notes' => $notes ?? $this->notes,

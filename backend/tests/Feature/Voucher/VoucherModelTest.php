@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\VoucherException;
 use App\Models\Voucher;
 
 it('generates a six character code from the unambiguous alphabet', function () {
@@ -21,4 +22,13 @@ it('is not available when expired, cancelled or redeemed', function () {
         ->and(Voucher::factory()->expired()->make()->isAvailable())->toBeFalse()
         ->and(Voucher::factory()->cancelled()->make()->isAvailable())->toBeFalse()
         ->and(Voucher::factory()->redeemed()->make()->isAvailable())->toBeFalse();
+});
+
+it('refuses to cancel a redeemed voucher', function () {
+    $voucher = Voucher::factory()->redeemed()->create();
+
+    expect(fn () => $voucher->markAsCancelled())
+        ->toThrow(VoucherException::class, 'Voucher sudah terpakai dan tidak bisa dibatalkan.');
+
+    expect($voucher->fresh()->status)->toBe(Voucher::STATUS_TERPAKAI);
 });

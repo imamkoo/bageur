@@ -29,3 +29,38 @@ it('denies non-admins', function () {
 
     $this->actingAs($user)->get('/admin/vouchers')->assertForbidden();
 });
+
+it('locks the status field once a voucher is redeemed', function () {
+    $voucher = Voucher::factory()->redeemed()->create();
+
+    Livewire::test(EditVoucher::class, ['record' => $voucher->getRouteKey()])
+        ->assertFormFieldIsDisabled('status');
+});
+
+it('keeps the status field editable for an available voucher', function () {
+    $voucher = Voucher::factory()->create();
+
+    Livewire::test(EditVoucher::class, ['record' => $voucher->getRouteKey()])
+        ->assertFormFieldIsEnabled('status');
+});
+
+it('hides the cancel action for a redeemed voucher', function () {
+    $voucher = Voucher::factory()->redeemed()->create();
+
+    Livewire::test(EditVoucher::class, ['record' => $voucher->getRouteKey()])
+        ->assertActionHidden('batalkan');
+});
+
+it('offers the cancel action for an available voucher', function () {
+    $voucher = Voucher::factory()->create();
+
+    Livewire::test(EditVoucher::class, ['record' => $voucher->getRouteKey()])
+        ->assertActionVisible('batalkan');
+});
+
+it('does not offer force delete for vouchers', function () {
+    $voucher = Voucher::factory()->create();
+
+    Livewire::test(EditVoucher::class, ['record' => $voucher->getRouteKey()])
+        ->assertActionDoesNotExist('forceDelete');
+});
