@@ -30,7 +30,6 @@ class VoucherForm
                         ->numeric()
                         ->default(1)
                         ->minValue(1)
-                        ->maxValue(500)
                         ->required()
                         ->visibleOn('create')
                         ->helperText('Sekali simpan membuat sebanyak ini voucher dengan pengaturan sama.'),

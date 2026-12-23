@@ -90,6 +90,17 @@ class RegistrationForm
                             ])
                             ->live()
                             ->required(),
+                        Select::make('institution_type')
+                            ->label('Jenis Institusi')
+                            ->options([
+                                'SEKOLAH' => 'Sekolah',
+                                'MASJID' => 'Masjid',
+                                'KOMUNITAS' => 'Komunitas',
+                                'UNIVERSITAS' => 'Universitas',
+                                'UMUM' => 'Umum / Lembaga',
+                            ])
+                            ->placeholder('Pilih jenis institusi')
+                            ->searchable(),
                         Select::make('school_name')
                             ->label('Asal Sekolah / Kampus / Instansi')
                             ->placeholder(fn (Get $get): string => $get('education_level') === 'UMUM'

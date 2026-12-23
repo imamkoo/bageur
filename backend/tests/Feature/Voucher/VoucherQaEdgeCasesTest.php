@@ -193,11 +193,11 @@ it('creates many vouchers from one admin save', function () {
     expect(Voucher::query()->where('notes', 'QA bulk create')->count())->toBe(3);
 });
 
-it('clamps the voucher quantity between one and five hundred', function () {
+it('clamps the voucher quantity to a minimum of one without an upper bound', function () {
     $service = app(VoucherService::class);
 
     expect($service->createVouchers(['quantity' => 0, 'notes' => 'QA clamp low'])->count())->toBe(1)
-        ->and($service->createVouchers(['quantity' => 501, 'notes' => 'QA clamp high'])->count())->toBe(500);
+        ->and($service->createVouchers(['quantity' => 501, 'notes' => 'QA no upper bound'])->count())->toBe(501);
 });
 
 it('accepts lowercase and padded voucher codes at registration', function () {

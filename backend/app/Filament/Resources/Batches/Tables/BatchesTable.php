@@ -2,11 +2,14 @@
 
 namespace App\Filament\Resources\Batches\Tables;
 
+use App\Filament\Exports\BatchExporter;
 use App\Models\Batch;
 use App\Models\District;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ExportAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
@@ -18,6 +21,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class BatchesTable
 {
@@ -202,6 +206,16 @@ class BatchesTable
                 EditAction::make(),
             ])
             ->toolbarActions([
+                ExportAction::make()->exporter(BatchExporter::class),
+                BulkAction::make('cetak')
+                    ->label('Cetak / PDF')
+                    ->icon('heroicon-m-printer')
+                    ->modalWidth('5xl')
+                    ->modalSubmitAction(false)
+                    ->modalContent(fn (Collection $records) => view('filament.print.generic', [
+                        'records' => $records->values(),
+                        'columns' => ['batch_number', 'name', 'district.name', 'institution_type', 'education_level', 'registrations_count', 'max_capacity'],
+                    ])),
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                     ForceDeleteBulkAction::make(),

@@ -69,7 +69,7 @@ final class VoucherService
     public function createVouchers(array $data, ?User $admin = null): Collection
     {
         return DB::transaction(function () use ($data, $admin): Collection {
-            $quantity = max(1, min(500, (int) ($data['quantity'] ?? 1)));
+            $quantity = max(1, (int) ($data['quantity'] ?? 1));
             $vouchers = collect();
 
             for ($i = 0; $i < $quantity; $i++) {

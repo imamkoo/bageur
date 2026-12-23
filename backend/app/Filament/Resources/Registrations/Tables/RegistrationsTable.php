@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Registrations\Tables;
 
+use App\Filament\Exports\RegistrationExporter;
 use App\Models\District;
 use App\Models\PriceCategory;
 use App\Models\Registration;
@@ -10,6 +11,7 @@ use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ExportAction;
 use Filament\Actions\ForceDeleteBulkAction;
 use Filament\Actions\RestoreBulkAction;
 use Filament\Actions\ViewAction;
@@ -57,13 +59,15 @@ class RegistrationsTable
                     ->sortable()
                     ->placeholder('-')
                     ->limit(32)
-                    ->wrap(),
+                    ->wrap()
+                    ->hiddenOn('mobile'),
 
                 TextColumn::make('page_number')
                     ->label('Halaman')
                     ->badge()
                     ->color('info')
-                    ->sortable(),
+                    ->sortable()
+                    ->hiddenOn('mobile'),
 
                 TextColumn::make('edition')
                     ->label('Kategori')
@@ -105,6 +109,7 @@ class RegistrationsTable
                         'SEKOLAH' => 'Sekolah',
                         'MASJID' => 'Masjid',
                         'KOMUNITAS' => 'Komunitas',
+                        'UNIVERSITAS' => 'Universitas',
                         'UMUM' => 'Umum',
                         default => 'Data Lama',
                     }),
@@ -278,6 +283,16 @@ class RegistrationsTable
                 EditAction::make(),
             ])
             ->toolbarActions([
+                ExportAction::make()->exporter(RegistrationExporter::class),
+                BulkAction::make('cetak')
+                    ->label('Cetak / PDF')
+                    ->icon('heroicon-m-printer')
+                    ->modalWidth('5xl')
+                    ->modalSubmitAction(false)
+                    ->modalContent(fn (Collection $records) => view('filament.print.generic', [
+                        'records' => $records->values(),
+                        'columns' => ['registration_code', 'name', 'phone_number', 'edition', 'education_level', 'institution_type', 'payment_status', 'total_payment'],
+                    ])),
                 BulkActionGroup::make([
                     BulkAction::make('mark_payment_success')
                         ->label('Tandai Lunas')

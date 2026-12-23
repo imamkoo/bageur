@@ -2,15 +2,20 @@
 
 namespace App\Filament\Resources\Vouchers\Tables;
 
+use App\Filament\Exports\VoucherExporter;
 use App\Models\Voucher;
+use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Actions\ExportAction;
 use Filament\Actions\RestoreBulkAction;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 
 class VouchersTable
 {
@@ -42,6 +47,11 @@ class VouchersTable
                 TextColumn::make('volunteer.name')
                     ->label('Relawan')
                     ->placeholder('-'),
+                TextColumn::make('usedByRegistration.name')
+                    ->label('Dipakai oleh')
+                    ->placeholder('-')
+                    ->description(fn (Voucher $record): ?string => $record->usedByRegistration?->phone_number)
+                    ->toggleable(),
                 TextColumn::make('expired_at')
                     ->label('Kadaluarsa')
                     ->dateTime('d M Y H:i')
@@ -71,6 +81,13 @@ class VouchersTable
                 EditAction::make(),
             ])
             ->toolbarActions([
+                ExportAction::make()->exporter(VoucherExporter::class),
+                BulkAction::make('cetak')
+                    ->label('Cetak voucher')
+                    ->icon(Heroicon::OutlinedPrinter)
+                    ->modalWidth('4xl')
+                    ->modalSubmitAction(false)
+                    ->modalContent(fn (Collection $records) => view('filament.vouchers.print', ['vouchers' => $records->values()])),
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
                     RestoreBulkAction::make(),

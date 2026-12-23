@@ -2,11 +2,14 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Filament\Exports\UserExporter;
 use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\User;
 use BackedEnum;
+use Filament\Actions\BulkAction;
+use Filament\Actions\ExportAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -16,6 +19,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection;
 
 class UserResource extends Resource
 {
@@ -82,6 +86,18 @@ class UserResource extends Resource
                         'buyer' => 'gray',
                         default => 'gray',
                     }),
+            ])
+            ->toolbarActions([
+                ExportAction::make()->exporter(UserExporter::class),
+                BulkAction::make('cetak')
+                    ->label('Cetak / PDF')
+                    ->icon('heroicon-m-printer')
+                    ->modalWidth('5xl')
+                    ->modalSubmitAction(false)
+                    ->modalContent(fn (Collection $records) => view('filament.print.generic', [
+                        'records' => $records->values(),
+                        'columns' => ['name', 'email', 'phone_number', 'role'],
+                    ])),
             ]);
     }
 

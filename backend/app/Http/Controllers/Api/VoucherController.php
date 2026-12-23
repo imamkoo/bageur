@@ -189,7 +189,6 @@ class VoucherController extends Controller
         $vouchers = Voucher::query()
             ->where('volunteer_id', $user->id)
             ->latest('id')
-            ->limit(50)
             ->get(['code', 'status', 'amount', 'expired_at', 'used_at']);
 
         return response()->json([
