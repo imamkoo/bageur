@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Vouchers\Tables;
 
 use App\Filament\Exports\VoucherExporter;
 use App\Models\Voucher;
+use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -79,6 +80,12 @@ class VouchersTable
             ])
             ->recordActions([
                 EditAction::make(),
+                Action::make('cetak')
+                    ->label('Cetak')
+                    ->icon(Heroicon::OutlinedPrinter)
+                    ->modalWidth('4xl')
+                    ->modalSubmitAction(false)
+                    ->modalContent(fn (Voucher $record) => view('filament.vouchers.print', ['vouchers' => [$record]])),
             ])
             ->toolbarActions([
                 ExportAction::make()->exporter(VoucherExporter::class),

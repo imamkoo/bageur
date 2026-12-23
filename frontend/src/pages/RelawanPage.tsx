@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AppNavbar } from '../components/AppNavbar'
+import { VoucherPrintModal } from '../components/VoucherPrintModal'
 import {
   bulkRegisterVolunteer,
   getDistricts,
@@ -25,6 +26,7 @@ const labelClass = 'text-xs font-black uppercase tracking-[0.14em] text-ink/60'
 const errorClass = 'mt-1.5 text-xs font-semibold text-[#b91c1c]'
 
 const educationLevels: EducationLevel[] = ['SD', 'SMP', 'SMA', 'UMUM']
+const PROGRAM_NAME = 'BAGEUR'
 const institutionChoices: { value: InstitutionType; label: string }[] = [
   { value: 'SEKOLAH', label: 'Sekolah' },
   { value: 'MASJID', label: 'Masjid' },
@@ -207,6 +209,7 @@ export function RelawanPage() {
   const [vouchers, setVouchers] = useState<VolunteerVoucher[]>([])
   const [voucherError, setVoucherError] = useState('')
   const [isLoadingVouchers, setIsLoadingVouchers] = useState(false)
+  const [printVouchers, setPrintVouchers] = useState<VolunteerVoucher[] | null>(null)
 
   const [districts, setDistricts] = useState<ApiDistrict[]>([])
   const [editions, setEditions] = useState<ApiPriceCategory[]>([])
@@ -301,6 +304,7 @@ export function RelawanPage() {
     setIdentity(null)
     setPin('')
     setVouchers([])
+    setPrintVouchers(null)
     setVoucherError('')
     setResults({})
     setSubmitMessage('')
@@ -444,6 +448,10 @@ export function RelawanPage() {
     },
     { available: 0, used: 0, inactive: 0 },
   )
+
+  const usedCash = vouchers
+    .filter((voucher) => voucher.status === 'terpakai')
+    .reduce((sum, voucher) => sum + (voucher.amount ?? 0), 0)
 
   return (
     <div className="min-h-dvh bg-cream text-ink">
@@ -601,16 +609,44 @@ export function RelawanPage() {
                 </button>
               </div>
 
+              <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl bg-[#ecfdf5] p-4">
+                  <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#047857]">Voucher Tersisa</p>
+                  <p className="mt-1 text-2xl font-black text-ink">{voucherCounts.available}</p>
+                  <p className="text-[11px] font-semibold text-ink/50">Tersedia + terbit</p>
+                </div>
+                <div className="rounded-2xl bg-black/[0.05] p-4">
+                  <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/60">Voucher Terpakai</p>
+                  <p className="mt-1 text-2xl font-black text-ink">{voucherCounts.used}</p>
+                  <p className="text-[11px] font-semibold text-ink/50">Sudah dipakai peserta</p>
+                </div>
+                <div className="rounded-2xl bg-gold-soft/30 p-4">
+                  <p className="text-[11px] font-black uppercase tracking-[0.12em] text-gold-deep">Uang Tunai</p>
+                  <p className="mt-1 text-2xl font-black text-ink">Rp {usedCash.toLocaleString('id-ID')}</p>
+                  <p className="text-[11px] font-semibold text-ink/50">Dari voucher terpakai</p>
+                </div>
+              </div>
+
               <div className="mt-5 flex items-center justify-between gap-3">
                 <h2 className="text-sm font-black uppercase tracking-[0.14em] text-ink/60">Voucher saya</h2>
-                <button
-                  type="button"
-                  onClick={() => void loadVouchers(phone, pin)}
-                  disabled={isLoadingVouchers}
-                  className="rounded-full border border-black/10 px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-black/[0.04] disabled:opacity-50"
-                >
-                  {isLoadingVouchers ? 'Memuat...' : 'Muat ulang'}
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPrintVouchers(vouchers)}
+                    disabled={vouchers.length === 0}
+                    className="rounded-full bg-brand px-3 py-1.5 text-xs font-black text-white transition hover:bg-brand-dark disabled:opacity-50"
+                  >
+                    Cetak semua
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void loadVouchers(phone, pin)}
+                    disabled={isLoadingVouchers}
+                    className="rounded-full border border-black/10 px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-black/[0.04] disabled:opacity-50"
+                  >
+                    {isLoadingVouchers ? 'Memuat...' : 'Muat ulang'}
+                  </button>
+                </div>
               </div>
 
               {vouchers.length > 0 ? (
@@ -639,9 +675,18 @@ export function RelawanPage() {
                     <li key={voucher.code} className="rounded-2xl border border-black/[0.06] px-4 py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-mono text-base font-black tracking-[0.14em]">{voucher.code}</span>
-                        <span className={`rounded-full px-3 py-1 text-[11px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
-                          {voucher.status}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPrintVouchers([voucher])}
+                            className="rounded-full border border-black/10 px-3 py-1 text-[11px] font-black text-ink/70 transition hover:bg-black/[0.04]"
+                          >
+                            Cetak
+                          </button>
+                          <span className={`rounded-full px-3 py-1 text-[11px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
+                            {voucher.status}
+                          </span>
+                        </div>
                       </div>
                       {voucherMeta(voucher).length > 0 ? (
                         <p className="mt-1.5 text-xs font-semibold text-ink/55">{voucherMeta(voucher).join(' · ')}</p>
@@ -878,6 +923,14 @@ export function RelawanPage() {
                 ) : null}
               </div>
             </form>
+
+            {printVouchers ? (
+              <VoucherPrintModal
+                vouchers={printVouchers}
+                programName={PROGRAM_NAME}
+                onClose={() => setPrintVouchers(null)}
+              />
+            ) : null}
           </div>
         )}
       </main>
