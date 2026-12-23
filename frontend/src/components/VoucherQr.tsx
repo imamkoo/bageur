@@ -82,5 +82,15 @@ export function VoucherQr({ code, className }: Props) {
     qrRef.current.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 })
   }, [code, isReady])
 
-  return <div ref={qrRef} className={className} data-qr-code={code} />
+  return (
+    <div
+      className={className}
+      data-qr-code={code}
+    >
+      <div
+        ref={qrRef}
+        className="block h-full w-full [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
+      />
+    </div>
+  )
 }

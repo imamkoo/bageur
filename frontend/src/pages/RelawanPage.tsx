@@ -220,6 +220,7 @@ export function RelawanPage() {
   const [voucherPage, setVoucherPage] = useState(1)
   const [voucherFilter, setVoucherFilter] = useState<VoucherFilter>('semua')
   const [printQuantity, setPrintQuantity] = useState(50)
+  const [isRegistrationOpen, setIsRegistrationOpen] = useState(false)
 
   const [districts, setDistricts] = useState<ApiDistrict[]>([])
   const [editions, setEditions] = useState<ApiPriceCategory[]>([])
@@ -660,7 +661,7 @@ export function RelawanPage() {
                   <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#047857]">Voucher Tersisa</p>
                   <p className="mt-1 text-2xl font-black text-ink">{voucherCounts.available}</p>
                   <p className="text-[11px] font-semibold text-ink/50">
-                    {voucherFilter === 'tersisa' ? 'Filter aktif — ketuk lagi untuk semua' : 'Ketuk untuk filter'}
+                    {voucherFilter === 'tersisa' ? 'Filter aktif — ketuk lagi untuk semua' : 'Ketuk untuk filter tersisa'}
                   </p>
                 </button>
                 <button
@@ -674,24 +675,17 @@ export function RelawanPage() {
                   <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/60">Voucher Terpakai</p>
                   <p className="mt-1 text-2xl font-black text-ink">{voucherCounts.used}</p>
                   <p className="text-[11px] font-semibold text-ink/50">
-                    {voucherFilter === 'terpakai' ? 'Filter aktif — ketuk lagi untuk semua' : 'Ketuk untuk filter'}
+                    {voucherFilter === 'terpakai' ? 'Filter aktif — ketuk lagi untuk semua' : 'Ketuk untuk filter terpakai'}
                   </p>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => applyFilter('semua')}
-                  aria-pressed={voucherFilter === 'semua'}
-                  className={`rounded-2xl bg-gold-soft/30 p-4 text-left transition ${
-                    voucherFilter === 'semua' ? 'ring-2 ring-gold-deep ring-offset-2' : 'hover:brightness-95'
-                  }`}
-                >
+                <div className="rounded-2xl bg-gold-soft/30 p-4">
                   <p className="text-[11px] font-black uppercase tracking-[0.12em] text-gold-deep">Uang Tunai</p>
                   <p className="mt-1 text-2xl font-black text-ink">Rp {usedCash.toLocaleString('id-ID')}</p>
                   <p className="text-[11px] font-semibold text-ink/50">Dari voucher terpakai</p>
-                </button>
+                </div>
               </div>
 
-              <div className="mt-5 flex items-center justify-between gap-3">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-black uppercase tracking-[0.14em] text-ink/60">
                     Voucher saya
@@ -705,7 +699,7 @@ export function RelawanPage() {
                     {filteredVouchers.length} voucher ditampilkan
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => openPrint(filteredVouchers.slice(0, printCount))}
@@ -713,6 +707,13 @@ export function RelawanPage() {
                     className="rounded-full bg-brand px-3 py-1.5 text-xs font-black text-white transition hover:bg-brand-dark disabled:opacity-50"
                   >
                     Cetak ({printCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsRegistrationOpen(true)}
+                    className="rounded-full bg-ink px-3 py-1.5 text-xs font-black text-white transition hover:bg-ink-soft"
+                  >
+                    + Daftarkan peserta
                   </button>
                   <button
                     type="button"
@@ -725,21 +726,46 @@ export function RelawanPage() {
                 </div>
               </div>
 
-              {filteredVouchers.length > 0 ? (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <span className="rounded-full bg-[#ecfdf5] px-3 py-1 text-[11px] font-black uppercase text-[#047857]">
-                    Tersedia {voucherCounts.available}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => applyFilter(voucherFilter === 'tersisa' ? 'semua' : 'tersisa')}
+                  aria-pressed={voucherFilter === 'tersisa'}
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-black uppercase transition ${
+                    voucherFilter === 'tersisa'
+                      ? 'bg-[#047857] text-white'
+                      : 'bg-[#ecfdf5] text-[#047857] hover:brightness-95'
+                  }`}
+                >
+                  Tersedia {voucherCounts.available}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyFilter(voucherFilter === 'terpakai' ? 'semua' : 'terpakai')}
+                  aria-pressed={voucherFilter === 'terpakai'}
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-black uppercase transition ${
+                    voucherFilter === 'terpakai'
+                      ? 'bg-ink text-white'
+                      : 'bg-black/[0.06] text-ink/70 hover:bg-black/[0.1]'
+                  }`}
+                >
+                  Terpakai {voucherCounts.used}
+                </button>
+                {voucherCounts.inactive > 0 ? (
+                  <span className="rounded-full bg-[#fef2f2] px-3 py-1.5 text-[11px] font-black uppercase text-[#b91c1c]">
+                    Tidak aktif {voucherCounts.inactive}
                   </span>
-                  <span className="rounded-full bg-black/[0.06] px-3 py-1 text-[11px] font-black uppercase text-ink/70">
-                    Terpakai {voucherCounts.used}
-                  </span>
-                  {voucherCounts.inactive > 0 ? (
-                    <span className="rounded-full bg-[#fef2f2] px-3 py-1 text-[11px] font-black uppercase text-[#b91c1c]">
-                      Tidak aktif {voucherCounts.inactive}
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
+                ) : null}
+                {voucherFilter !== 'semua' ? (
+                  <button
+                    type="button"
+                    onClick={() => applyFilter('semua')}
+                    className="rounded-full border border-black/10 px-3 py-1.5 text-[11px] font-black uppercase text-ink/60 transition hover:bg-black/[0.04]"
+                  >
+                    Semua {vouchers.length}
+                  </button>
+                ) : null}
+              </div>
 
               {filteredVouchers.length > 0 ? (
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -802,17 +828,17 @@ export function RelawanPage() {
                         className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-black/[0.08] bg-white p-4 shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)]"
                       >
                         <div>
-                          <div className="flex items-start justify-between gap-2">
-                            <p className="font-mono text-base font-black tracking-[0.12em] text-ink">{voucher.code}</p>
-                            <VoucherQr code={voucher.code} className="h-12 w-12 shrink-0 rounded-lg bg-white p-0.5" />
-                          </div>
+                          <p className="font-mono text-base font-black tracking-[0.12em] text-ink">{voucher.code}</p>
                           <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
                             {voucher.status}
                           </span>
+                          <div className="mt-3 flex justify-center">
+                            <VoucherQr code={voucher.code} className="h-28 w-28 rounded-lg bg-white p-1" />
+                          </div>
+                          <p className="mt-1 text-center text-[9px] font-bold uppercase tracking-[0.12em] text-ink/35">Scan kode</p>
                           {voucherMeta(voucher).length > 0 ? (
                             <p className="mt-2 text-[11px] font-semibold leading-4 text-ink/55">{voucherMeta(voucher).join(' · ')}</p>
                           ) : null}
-                          <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.12em] text-ink/35">Scan kode</p>
                         </div>
                         <button
                           type="button"
@@ -852,20 +878,37 @@ export function RelawanPage() {
               )}
             </section>
 
-            <form
-              onSubmit={handleSubmit}
-              className="rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-xl font-black tracking-[-0.03em]">Daftarkan peserta</h2>
-                <button
-                  type="button"
-                  onClick={addRow}
-                  className="rounded-full bg-brand px-4 py-2 text-xs font-black text-white transition hover:bg-brand-dark"
-                >
-                  + Tambah baris
-                </button>
-              </div>
+            {isRegistrationOpen ? (
+              <div
+                className="fixed inset-0 z-40 overflow-y-auto bg-black/50 p-4 sm:p-8"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Daftarkan peserta"
+              >
+                <div className="mx-auto w-full max-w-3xl rounded-3xl bg-gold-soft/20 p-6 shadow-2xl sm:p-9">
+                  <form
+                    onSubmit={handleSubmit}
+                    className="rounded-3xl border border-black/[0.06] bg-white/60 p-6 sm:p-8"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="text-xl font-black tracking-[-0.03em]">Daftarkan peserta</h2>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={addRow}
+                          className="rounded-full bg-brand px-4 py-2 text-xs font-black text-white transition hover:bg-brand-dark"
+                        >
+                          + Tambah baris
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsRegistrationOpen(false)}
+                          className="rounded-full border border-black/10 px-4 py-2 text-xs font-black text-ink/70 transition hover:bg-black/[0.04]"
+                        >
+                          Tutup
+                        </button>
+                      </div>
+                    </div>
 
               {catalogError ? <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{catalogError}</p> : null}
 
@@ -1076,8 +1119,11 @@ export function RelawanPage() {
                     Ulangi yang gagal
                   </button>
                 ) : null}
+                  </div>
+                </form>
+                </div>
               </div>
-            </form>
+            ) : null}
 
             {printVouchers ? (
               <VoucherPrintModal
