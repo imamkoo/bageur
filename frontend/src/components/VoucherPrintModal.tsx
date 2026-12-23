@@ -1,18 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { VoucherQr } from './VoucherQr'
 import type { VolunteerVoucher } from '../lib/api'
-
-type QrInstance = {
-  addData: (data: string) => void
-  make: () => void
-  createSvgTag: (options: { cellSize?: number; margin?: number }) => string
-}
-
-type QrWindow = Window & {
-  qrcode?: (typeNumber: number, errorCorrectionLevel: string) => QrInstance
-}
-
-const QR_SCRIPT_ID = 'qrcode-generator-cdn'
-const QR_SCRIPT_SRC = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'
 
 function formatRupiah(value: number): string {
   return `Rp ${value.toLocaleString('id-ID')}`
@@ -28,58 +15,37 @@ function formatExpiry(value: string): string {
   return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+const QUANTITY_PRESETS = [10, 25, 50, 100]
+
 type Props = {
   vouchers: VolunteerVoucher[]
   programName: string
   brandColor: string
   tagline?: string
+  totalAvailable?: number
+  onQuantityChange?: (quantity: number) => void
   onClose: () => void
 }
 
-export function VoucherPrintModal({ vouchers, programName, brandColor, tagline, onClose }: Props) {
-  const cardsRef = useRef<HTMLDivElement>(null)
-  const [qrGeneration, setQrGeneration] = useState(0)
+export function VoucherPrintModal({
+  vouchers,
+  programName,
+  brandColor,
+  tagline,
+  totalAvailable,
+  onQuantityChange,
+  onClose,
+}: Props) {
+  const maxQuantity = Math.max(totalAvailable ?? vouchers.length, 1)
+  const showQuantityControl = Boolean(onQuantityChange) && maxQuantity > 1
 
-  useEffect(() => {
-    const existing = document.getElementById(QR_SCRIPT_ID)
-
-    if (existing) {
-      if ((window as QrWindow).qrcode) {
-        return
-      }
-
-      existing.addEventListener('load', () => setQrGeneration((value) => value + 1))
-
+  function applyQuantity(rawValue: number) {
+    if (!onQuantityChange || Number.isNaN(rawValue)) {
       return
     }
 
-    const script = document.createElement('script')
-    script.id = QR_SCRIPT_ID
-    script.src = QR_SCRIPT_SRC
-    script.addEventListener('load', () => setQrGeneration((value) => value + 1))
-    document.body.appendChild(script)
-  }, [])
-
-  useEffect(() => {
-    const qrcode = (window as QrWindow).qrcode
-
-    if (!qrcode || !cardsRef.current) {
-      return
-    }
-
-    cardsRef.current.querySelectorAll<HTMLElement>('[data-qr-code]').forEach((element) => {
-      const code = element.dataset.qrCode
-
-      if (!code || element.querySelector('svg')) {
-        return
-      }
-
-      const qr = qrcode(0, 'M')
-      qr.addData(code)
-      qr.make()
-      element.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 })
-    })
-  }, [qrGeneration, vouchers])
+    onQuantityChange(Math.min(Math.max(1, Math.trunc(rawValue)), maxQuantity))
+  }
 
   return (
     <div
@@ -102,7 +68,7 @@ export function VoucherPrintModal({ vouchers, programName, brandColor, tagline, 
           <div>
             <h2 className="text-lg font-black tracking-[-0.03em]">Cetak voucher</h2>
             <p className="text-xs font-semibold text-ink/55">
-              {vouchers.length} voucher — siap dipotong dan diberikan ke peserta.
+              {vouchers.length} voucher siap dicetak dan dipotong.
             </p>
           </div>
           <div className="flex gap-2">
@@ -123,7 +89,48 @@ export function VoucherPrintModal({ vouchers, programName, brandColor, tagline, 
           </div>
         </div>
 
-        <div ref={cardsRef} className="mt-5 grid gap-4">
+        {showQuantityControl ? (
+          <div className="vp-no-print mt-4 flex flex-wrap items-center gap-2 border-t border-black/[0.06] pt-4">
+            <span className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/50">Jumlah cetak</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={maxQuantity}
+              value={vouchers.length}
+              onChange={(event) => applyQuantity(Number(event.target.value))}
+              aria-label="Jumlah voucher yang dicetak"
+              className="w-20 rounded-xl border border-black/10 bg-white px-3 py-1.5 text-sm font-black text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+            />
+            {QUANTITY_PRESETS.filter((preset) => preset < maxQuantity).map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => applyQuantity(preset)}
+                className={`rounded-full px-3 py-1.5 text-[11px] font-black transition ${
+                  vouchers.length === preset
+                    ? 'bg-brand text-white'
+                    : 'border border-black/10 text-ink/70 hover:bg-black/[0.04]'
+                }`}
+              >
+                {preset}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => applyQuantity(maxQuantity)}
+              className={`rounded-full px-3 py-1.5 text-[11px] font-black transition ${
+                vouchers.length === maxQuantity
+                  ? 'bg-brand text-white'
+                  : 'border border-black/10 text-ink/70 hover:bg-black/[0.04]'
+              }`}
+            >
+              Semua ({maxQuantity})
+            </button>
+          </div>
+        ) : null}
+
+        <div className="mt-5 grid gap-4">
           {vouchers.map((voucher) => (
             <div
               key={voucher.code}
@@ -149,7 +156,7 @@ export function VoucherPrintModal({ vouchers, programName, brandColor, tagline, 
                 className="flex shrink-0 flex-col items-center gap-2 border-l-2 border-dashed pl-4"
                 style={{ borderColor: brandColor }}
               >
-                <div data-qr-code={voucher.code} className="h-24 w-24 rounded-lg bg-white p-1" />
+                <VoucherQr code={voucher.code} className="h-24 w-24 rounded-lg bg-white p-1" />
                 <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink/45">Scan kode</p>
               </div>
             </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { AppNavbar } from '../components/AppNavbar'
 import { VoucherPrintModal } from '../components/VoucherPrintModal'
+import { VoucherQr } from '../components/VoucherQr'
 import {
   bulkRegisterVolunteer,
   getDistricts,
@@ -30,6 +31,7 @@ const PROGRAM_NAME = 'BAGEUR'
 const BRAND_COLOR = '#c2410c'
 const TAGLINE = "Gerakan Menulis Al-Qur'an · Bandung"
 const VOUCHERS_PER_PAGE = 12
+const PRINT_QUANTITY_PRESETS = [10, 25, 50, 100]
 const institutionChoices: { value: InstitutionType; label: string }[] = [
   { value: 'SEKOLAH', label: 'Sekolah' },
   { value: 'MASJID', label: 'Masjid' },
@@ -57,6 +59,8 @@ type RowResult = {
   registration_code: string | null
   error: string | null
 }
+
+type VoucherFilter = 'semua' | 'tersisa' | 'terpakai'
 
 function createId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -214,6 +218,8 @@ export function RelawanPage() {
   const [isLoadingVouchers, setIsLoadingVouchers] = useState(false)
   const [printVouchers, setPrintVouchers] = useState<VolunteerVoucher[] | null>(null)
   const [voucherPage, setVoucherPage] = useState(1)
+  const [voucherFilter, setVoucherFilter] = useState<VoucherFilter>('semua')
+  const [printQuantity, setPrintQuantity] = useState(50)
 
   const [districts, setDistricts] = useState<ApiDistrict[]>([])
   const [editions, setEditions] = useState<ApiPriceCategory[]>([])
@@ -310,6 +316,7 @@ export function RelawanPage() {
     setVouchers([])
     setPrintVouchers(null)
     setVoucherPage(1)
+    setVoucherFilter('semua')
     setVoucherError('')
     setResults({})
     setSubmitMessage('')
@@ -458,9 +465,39 @@ export function RelawanPage() {
     .filter((voucher) => voucher.status === 'terpakai')
     .reduce((sum, voucher) => sum + (voucher.payment ?? voucher.amount ?? 0), 0)
 
-  const totalVoucherPages = Math.max(1, Math.ceil(vouchers.length / VOUCHERS_PER_PAGE))
+  const filteredVouchers = vouchers.filter((voucher) => {
+    if (voucherFilter === 'tersisa') {
+      return statusRank(voucher.status) === 0
+    }
+
+    if (voucherFilter === 'terpakai') {
+      return statusRank(voucher.status) === 1
+    }
+
+    return true
+  })
+
+  const printCount = Math.min(Math.max(1, printQuantity), Math.max(filteredVouchers.length, 1))
+
+  const totalVoucherPages = Math.max(1, Math.ceil(filteredVouchers.length / VOUCHERS_PER_PAGE))
   const currentPage = Math.min(voucherPage, totalVoucherPages)
-  const pagedVouchers = vouchers.slice((currentPage - 1) * VOUCHERS_PER_PAGE, currentPage * VOUCHERS_PER_PAGE)
+  const pagedVouchers = filteredVouchers.slice((currentPage - 1) * VOUCHERS_PER_PAGE, currentPage * VOUCHERS_PER_PAGE)
+
+  function applyFilter(filter: VoucherFilter) {
+    setVoucherFilter(filter)
+    setVoucherPage(1)
+  }
+
+  function setFilteredPrintQuantity(quantity: number) {
+    const next = Math.min(Math.max(1, Math.trunc(quantity)), Math.max(filteredVouchers.length, 1))
+    setPrintQuantity(next)
+    setPrintVouchers(filteredVouchers.slice(0, next))
+  }
+
+  function openPrint(vouchersToPrint: VolunteerVoucher[]) {
+    setPrintQuantity(vouchersToPrint.length)
+    setPrintVouchers(vouchersToPrint)
+  }
 
   return (
     <div className="min-h-dvh bg-cream text-ink">
@@ -612,33 +649,70 @@ export function RelawanPage() {
               </div>
 
               <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl bg-[#ecfdf5] p-4">
+                <button
+                  type="button"
+                  onClick={() => applyFilter(voucherFilter === 'tersisa' ? 'semua' : 'tersisa')}
+                  aria-pressed={voucherFilter === 'tersisa'}
+                  className={`rounded-2xl bg-[#ecfdf5] p-4 text-left transition ${
+                    voucherFilter === 'tersisa' ? 'ring-2 ring-[#047857] ring-offset-2' : 'hover:brightness-95'
+                  }`}
+                >
                   <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#047857]">Voucher Tersisa</p>
                   <p className="mt-1 text-2xl font-black text-ink">{voucherCounts.available}</p>
-                  <p className="text-[11px] font-semibold text-ink/50">Tersedia + terbit</p>
-                </div>
-                <div className="rounded-2xl bg-black/[0.05] p-4">
+                  <p className="text-[11px] font-semibold text-ink/50">
+                    {voucherFilter === 'tersisa' ? 'Filter aktif — ketuk lagi untuk semua' : 'Ketuk untuk filter'}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyFilter(voucherFilter === 'terpakai' ? 'semua' : 'terpakai')}
+                  aria-pressed={voucherFilter === 'terpakai'}
+                  className={`rounded-2xl bg-black/[0.05] p-4 text-left transition ${
+                    voucherFilter === 'terpakai' ? 'ring-2 ring-ink ring-offset-2' : 'hover:bg-black/[0.08]'
+                  }`}
+                >
                   <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/60">Voucher Terpakai</p>
                   <p className="mt-1 text-2xl font-black text-ink">{voucherCounts.used}</p>
-                  <p className="text-[11px] font-semibold text-ink/50">Sudah dipakai peserta</p>
-                </div>
-                <div className="rounded-2xl bg-gold-soft/30 p-4">
+                  <p className="text-[11px] font-semibold text-ink/50">
+                    {voucherFilter === 'terpakai' ? 'Filter aktif — ketuk lagi untuk semua' : 'Ketuk untuk filter'}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applyFilter('semua')}
+                  aria-pressed={voucherFilter === 'semua'}
+                  className={`rounded-2xl bg-gold-soft/30 p-4 text-left transition ${
+                    voucherFilter === 'semua' ? 'ring-2 ring-gold-deep ring-offset-2' : 'hover:brightness-95'
+                  }`}
+                >
                   <p className="text-[11px] font-black uppercase tracking-[0.12em] text-gold-deep">Uang Tunai</p>
                   <p className="mt-1 text-2xl font-black text-ink">Rp {usedCash.toLocaleString('id-ID')}</p>
                   <p className="text-[11px] font-semibold text-ink/50">Dari voucher terpakai</p>
-                </div>
+                </button>
               </div>
 
               <div className="mt-5 flex items-center justify-between gap-3">
-                <h2 className="text-sm font-black uppercase tracking-[0.14em] text-ink/60">Voucher saya</h2>
+                <div>
+                  <h2 className="text-sm font-black uppercase tracking-[0.14em] text-ink/60">
+                    Voucher saya
+                    {voucherFilter !== 'semua' ? (
+                      <span className="ml-2 text-[11px] font-black text-brand">
+                        ({voucherFilter === 'tersisa' ? 'Tersisa' : 'Terpakai'})
+                      </span>
+                    ) : null}
+                  </h2>
+                  <p className="mt-0.5 text-[11px] font-semibold text-ink/45">
+                    {filteredVouchers.length} voucher ditampilkan
+                  </p>
+                </div>
                 <div className="flex gap-2">
                   <button
                     type="button"
-                    onClick={() => setPrintVouchers(vouchers)}
-                    disabled={vouchers.length === 0}
+                    onClick={() => openPrint(filteredVouchers.slice(0, printCount))}
+                    disabled={filteredVouchers.length === 0}
                     className="rounded-full bg-brand px-3 py-1.5 text-xs font-black text-white transition hover:bg-brand-dark disabled:opacity-50"
                   >
-                    Cetak semua
+                    Cetak ({printCount})
                   </button>
                   <button
                     type="button"
@@ -651,7 +725,7 @@ export function RelawanPage() {
                 </div>
               </div>
 
-              {vouchers.length > 0 ? (
+              {filteredVouchers.length > 0 ? (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <span className="rounded-full bg-[#ecfdf5] px-3 py-1 text-[11px] font-black uppercase text-[#047857]">
                     Tersedia {voucherCounts.available}
@@ -667,30 +741,82 @@ export function RelawanPage() {
                 </div>
               ) : null}
 
+              {filteredVouchers.length > 0 ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/50">Jumlah cetak</span>
+                  {PRINT_QUANTITY_PRESETS.filter((preset) => preset < filteredVouchers.length).map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => setPrintQuantity(preset)}
+                      className={`rounded-full px-3 py-1 text-[11px] font-black transition ${
+                        printCount === preset
+                          ? 'bg-brand text-white'
+                          : 'border border-black/10 text-ink/70 hover:bg-black/[0.04]'
+                      }`}
+                    >
+                      {preset}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setPrintQuantity(filteredVouchers.length)}
+                    className={`rounded-full px-3 py-1 text-[11px] font-black transition ${
+                      printCount === filteredVouchers.length
+                        ? 'bg-brand text-white'
+                        : 'border border-black/10 text-ink/70 hover:bg-black/[0.04]'
+                    }`}
+                  >
+                    Semua ({filteredVouchers.length})
+                  </button>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={filteredVouchers.length}
+                    value={printCount}
+                    onChange={(event) => {
+                      const next = Number(event.target.value)
+                      if (!Number.isNaN(next) && next >= 1) {
+                        setPrintQuantity(Math.min(Math.trunc(next), filteredVouchers.length))
+                      }
+                    }}
+                    aria-label="Jumlah voucher yang dicetak"
+                    className="w-20 rounded-xl border border-black/10 bg-white px-3 py-1 text-xs font-black text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20"
+                  />
+                </div>
+              ) : null}
+
               {voucherError ? <p className="mt-3 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{voucherError}</p> : null}
 
               {vouchers.length === 0 && !voucherError && !isLoadingVouchers ? (
                 <p className="mt-3 text-sm font-medium text-ink/55">Belum ada voucher yang ditugaskan ke Anda.</p>
+              ) : filteredVouchers.length === 0 && !isLoadingVouchers ? (
+                <p className="mt-3 text-sm font-medium text-ink/55">Tidak ada voucher untuk filter ini.</p>
               ) : (
                 <>
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {pagedVouchers.map((voucher) => (
                       <div
                         key={voucher.code}
-                        className="flex flex-col justify-between rounded-2xl border border-black/[0.08] bg-white p-4 shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)]"
+                        className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-black/[0.08] bg-white p-4 shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)]"
                       >
                         <div>
-                          <p className="font-mono text-lg font-black tracking-[0.14em] text-ink">{voucher.code}</p>
-                          <span className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="font-mono text-base font-black tracking-[0.12em] text-ink">{voucher.code}</p>
+                            <VoucherQr code={voucher.code} className="h-12 w-12 shrink-0 rounded-lg bg-white p-0.5" />
+                          </div>
+                          <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
                             {voucher.status}
                           </span>
                           {voucherMeta(voucher).length > 0 ? (
                             <p className="mt-2 text-[11px] font-semibold leading-4 text-ink/55">{voucherMeta(voucher).join(' · ')}</p>
                           ) : null}
+                          <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.12em] text-ink/35">Scan kode</p>
                         </div>
                         <button
                           type="button"
-                          onClick={() => setPrintVouchers([voucher])}
+                          onClick={() => openPrint([voucher])}
                           className="mt-3 w-full rounded-full border border-black/10 px-3 py-1.5 text-[11px] font-black text-ink/70 transition hover:bg-black/[0.04]"
                         >
                           Cetak
@@ -959,6 +1085,8 @@ export function RelawanPage() {
                 programName={PROGRAM_NAME}
                 brandColor={BRAND_COLOR}
                 tagline={TAGLINE}
+                totalAvailable={filteredVouchers.length}
+                onQuantityChange={setFilteredPrintQuantity}
                 onClose={() => setPrintVouchers(null)}
               />
             ) : null}
