@@ -85,6 +85,7 @@ test('api responses carry security headers', function () {
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
         ->assertHeader('X-Frame-Options', 'DENY')
+        ->assertHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=()')
         ->assertHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
         ->assertHeaderMissing('X-Powered-By')
         ->assertHeaderMissing('Strict-Transport-Security');

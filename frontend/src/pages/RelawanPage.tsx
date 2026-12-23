@@ -3,6 +3,8 @@ import type { FormEvent } from 'react'
 import { AppNavbar } from '../components/AppNavbar'
 import { VoucherPrintModal } from '../components/VoucherPrintModal'
 import { VoucherQr } from '../components/VoucherQr'
+import { VoucherScannerModal } from '../components/VoucherScannerModal'
+import { ScanQrIcon } from '../components/icons'
 import {
   bulkRegisterVolunteer,
   getDistricts,
@@ -221,6 +223,7 @@ export function RelawanPage() {
   const [voucherFilter, setVoucherFilter] = useState<VoucherFilter>('semua')
   const [printQuantity, setPrintQuantity] = useState(50)
   const [isRegistrationOpen, setIsRegistrationOpen] = useState(false)
+  const [scanTarget, setScanTarget] = useState<'new' | string | null>(null)
 
   const [districts, setDistricts] = useState<ApiDistrict[]>([])
   const [editions, setEditions] = useState<ApiPriceCategory[]>([])
@@ -358,6 +361,42 @@ export function RelawanPage() {
 
   function addRow() {
     setRows((current) => [...current, newRow(editions[0]?.slug ?? 'reguler', '')])
+  }
+
+  function openScanner(target: string) {
+    setScanTarget(target)
+  }
+
+  function handleScan(code: string) {
+    const target = scanTarget
+
+    setScanTarget(null)
+
+    if (!target) {
+      return
+    }
+
+    if (target === 'new') {
+      const editableRow = rows.find((row) => row.voucher_code.length === 0)
+
+      setIsRegistrationOpen(true)
+
+      if (editableRow) {
+        updateRow(editableRow.id, 'voucher_code', code)
+      } else {
+        const created = { ...newRow(editions[0]?.slug ?? 'reguler', ''), voucher_code: code }
+        setRows((current) => [...current, created])
+        setRowErrors((current) => {
+          const next = { ...current }
+          delete next[created.id]
+          return next
+        })
+      }
+
+      return
+    }
+
+    updateRow(target, 'voucher_code', code)
   }
 
   function removeRow(id: string) {
@@ -728,6 +767,15 @@ export function RelawanPage() {
                 <span className="text-lg leading-none">→</span>
               </button>
 
+              <button
+                type="button"
+                onClick={() => openScanner('new')}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand bg-white px-6 py-3.5 text-base font-black text-brand shadow-[0_14px_32px_-20px_rgba(0,0,0,0.45)] transition hover:bg-brand hover:text-white"
+              >
+                <ScanQrIcon className="h-5 w-5" />
+                Scan QR voucher
+              </button>
+
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -950,18 +998,32 @@ export function RelawanPage() {
                       </div>
 
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                        <label className="flex flex-col gap-1 sm:col-span-2">
-                          <span className={labelClass}>Kode Voucher</span>
-                          <input
-                            value={row.voucher_code}
-                            maxLength={VOUCHER_CODE_LENGTH}
-                            placeholder="Contoh: AB2C3D"
-                            onChange={(event) => updateRow(row.id, 'voucher_code', event.target.value)}
-                            className={`${inputClass} font-mono uppercase tracking-[0.2em]`}
-                          />
-                          <span className="text-[11px] font-semibold text-ink/45">Kode {VOUCHER_CODE_LENGTH} karakter dari relawan.</span>
+                        <div className="flex flex-col gap-1 sm:col-span-2">
+                          <label className="flex flex-col gap-1">
+                            <span className={labelClass}>Kode Voucher</span>
+                            <div className="flex gap-2">
+                              <input
+                                value={row.voucher_code}
+                                maxLength={VOUCHER_CODE_LENGTH}
+                                placeholder="Contoh: AB2C3D"
+                                onChange={(event) => updateRow(row.id, 'voucher_code', event.target.value)}
+                                className={`${inputClass} min-w-0 flex-1 font-mono uppercase tracking-[0.2em]`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => openScanner(row.id)}
+                                className="mt-1.5 inline-flex shrink-0 items-center justify-center gap-1.5 rounded-2xl bg-brand px-4 text-xs font-black text-white transition hover:bg-brand-dark"
+                              >
+                                <ScanQrIcon className="h-4 w-4" />
+                                Scan QR
+                              </button>
+                            </div>
+                          </label>
+                          <span className="text-[11px] font-semibold text-ink/45">
+                            Scan QR voucher atau ketik kode {VOUCHER_CODE_LENGTH} karakter.
+                          </span>
                           {errors.voucher_code ? <span className={errorClass}>{errors.voucher_code}</span> : null}
-                        </label>
+                        </div>
 
                         <label className="flex flex-col gap-1">
                           <span className={labelClass}>Nama Peserta</span>
@@ -1152,6 +1214,13 @@ export function RelawanPage() {
                 totalAvailable={filteredVouchers.length}
                 onQuantityChange={setFilteredPrintQuantity}
                 onClose={() => setPrintVouchers(null)}
+              />
+            ) : null}
+
+            {scanTarget ? (
+              <VoucherScannerModal
+                onScan={handleScan}
+                onClose={() => setScanTarget(null)}
               />
             ) : null}
           </div>
