@@ -29,6 +29,7 @@ class BatchesTable
     {
         return $table
             ->modifyQueryUsing(fn (Builder $query) => $query->withActiveRegistrationsCount())
+            ->stackedOnMobile()
             ->defaultSort('batch_number', 'asc')
             ->columns([
                 TextColumn::make('batch_number')

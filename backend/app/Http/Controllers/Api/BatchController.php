@@ -45,7 +45,8 @@ class BatchController extends Controller
      */
     public function show(Batch $batch): BatchResource
     {
-        $batch->loadMissing(['district'])->loadCount('registrations');
+        $batch->loadMissing(['district']);
+        $batch->setAttribute('registrations_count', $batch->activeRegistrationsCount());
 
         return BatchResource::make($batch);
     }

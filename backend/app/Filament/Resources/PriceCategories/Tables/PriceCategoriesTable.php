@@ -14,6 +14,7 @@ class PriceCategoriesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->columns([
                 TextColumn::make('sort_order')
                     ->label('Urut')

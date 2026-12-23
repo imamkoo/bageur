@@ -23,6 +23,7 @@ class VouchersTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->columns([
                 TextColumn::make('code')
                     ->label('Kode')

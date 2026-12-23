@@ -81,7 +81,7 @@ class BatchInfolist
                     ->badge()
                     ->color('info')
                     ->state(function ($record): string {
-                        $registeredCount = $record->registrations()->count();
+                        $registeredCount = $record->activeRegistrationsCount();
 
                         return $registeredCount.' / '.$record->max_capacity;
                     }),
@@ -90,12 +90,12 @@ class BatchInfolist
                     ->label('Sisa Kapasitas')
                     ->badge()
                     ->color(function ($record): string {
-                        $remaining = max($record->max_capacity - $record->registrations()->count(), 0);
+                        $remaining = max($record->max_capacity - $record->activeRegistrationsCount(), 0);
 
                         return $remaining === 0 ? 'danger' : 'success';
                     })
                     ->state(function ($record): string {
-                        $remaining = max($record->max_capacity - $record->registrations()->count(), 0);
+                        $remaining = max($record->max_capacity - $record->activeRegistrationsCount(), 0);
 
                         return (string) $remaining;
                     }),

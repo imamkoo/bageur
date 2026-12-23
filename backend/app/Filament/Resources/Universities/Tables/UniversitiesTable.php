@@ -10,6 +10,7 @@ class UniversitiesTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->columns([
                 Tables\Columns\TextColumn::make('name')
                     ->label('Nama Kampus')

@@ -24,8 +24,44 @@ class PageAllocationService
                 ['max_capacity' => $b->max_capacity],
                 ['max_capacity' => ['required', 'integer', 'between:1,603']],
             )->validate();
-            $used = PageReservation::where('batch_id', $b->id)->whereNotNull('active_slot')->pluck('page_number')->all();
-            $legacy = Registration::where('batch_id', $b->id)->whereNull('deleted_at')->whereDoesntHave('pageReservation')->pluck('page_number')->all();
+            $holdingStatuses = Batch::holdingPaymentStatusesSql();
+            $cutoff = now()->subMinutes(Registration::paymentWindowMinutes())->format('Y-m-d H:i:s');
+            $isHolding = fn (string $alias): string => "{$alias}.payment_status in ({$holdingStatuses}) and ({$alias}.payment_status != 'pending' or {$alias}.payment_expires_at > '{$cutoff}' or ({$alias}.payment_expires_at is null and {$alias}.created_at > '{$cutoff}'))";
+
+            // Reservasi aktif milik pendaftaran yang sudah batal/gagal/kedaluwarsa
+            // atau dihapus tidak boleh menahan halaman: lepas dulu slot aktifnya.
+            $staleReservationIds = DB::table('page_reservations as pr')
+                ->join('registrations as pr_rg', 'pr_rg.id', '=', 'pr.registration_id')
+                ->where('pr.batch_id', $b->id)
+                ->whereNotNull('pr.active_slot')
+                ->whereIn('pr.status', ['held', 'paid'])
+                ->whereRaw("(pr_rg.deleted_at is not null or not ({$isHolding('pr_rg')}))")
+                ->pluck('pr.id');
+
+            foreach (PageReservation::query()->whereIn('id', $staleReservationIds)->get() as $staleReservation) {
+                $this->release($staleReservation, 'system', 'stale_non_active');
+            }
+
+            // Halaman terpakai = reservasi aktif milik pendaftaran yang masih
+            // memegang kursi (pending dalam jendela bayar, lunas, perlu tinjauan)
+            // atau tanpa pendaftaran, ditambah pendaftaran lama tanpa reservasi
+            // yang masih memegang kursi. Baris batal/gagal/kedaluwarsa tidak
+            // menahan halaman.
+            $used = PageReservation::query()
+                ->where('batch_id', $b->id)
+                ->whereNotNull('active_slot')
+                ->whereIn('status', ['held', 'paid'])
+                ->pluck('page_number')
+                ->all();
+
+            $legacy = Registration::query()
+                ->where('batch_id', $b->id)
+                ->whereNull('deleted_at')
+                ->whereDoesntHave('pageReservation')
+                ->whereRaw($isHolding('registrations'))
+                ->pluck('page_number')
+                ->all();
+
             $used = array_flip(array_merge($used, $legacy));
             $page = null;
             for ($i = 1; $i <= $b->max_capacity; $i++) {

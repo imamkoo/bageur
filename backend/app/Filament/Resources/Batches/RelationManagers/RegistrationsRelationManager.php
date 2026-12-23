@@ -49,6 +49,7 @@ class RegistrationsRelationManager extends RelationManager
     {
         return $table
             ->recordTitleAttribute('registration_code')
+            ->stackedOnMobile()
             ->columns([
                 Tables\Columns\TextColumn::make('registration_code')
                     ->label('Kode Booking')

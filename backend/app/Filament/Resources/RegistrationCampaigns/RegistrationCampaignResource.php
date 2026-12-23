@@ -44,6 +44,7 @@ class RegistrationCampaignResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->columns([
                 TextColumn::make('is_open')
                     ->label('Status Pendaftaran')

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\ResolvesSafeRouteBinding;
+use App\Support\RegistrationIdentity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -63,7 +64,14 @@ class Batch extends Model
 
     public function scopeWithActiveRegistrationsCount(Builder $query): Builder
     {
-        return $query->withCount('registrations');
+        $batchTable = $query->getModel()->getTable();
+        $subquery = $this->getActiveRegistrationsCountSubquery($query);
+
+        if ($query->getQuery()->columns === null) {
+            $query->select($batchTable.'.*');
+        }
+
+        return $query->selectRaw("({$subquery}) as registrations_count");
     }
 
     public function scopeWhereFullByOccupancy(Builder $query, bool $isFull = true): Builder
@@ -123,16 +131,13 @@ class Batch extends Model
 
     public function activeRegistrationsCount(): int
     {
-        $activeReservations = PageReservation::where('batch_id', $this->id)
-            ->whereNotNull('active_slot')
-            ->count();
+        $row = $this->newQuery()
+            ->whereKey($this->getKey())
+            ->selectRaw('('.$this->getActiveRegistrationsCountSubquery($this->newQuery()).') as active_count')
+            ->toBase()
+            ->first();
 
-        $legacyRegistrations = $this->registrations()
-            ->whereNull('deleted_at')
-            ->whereDoesntHave('pageReservation')
-            ->count();
-
-        return $activeReservations + $legacyRegistrations;
+        return (int) ($row->active_count ?? 0);
     }
 
     public function occupancyRatio(?int $registrationsCount = null): float
@@ -242,12 +247,48 @@ class Batch extends Model
         return $query->whereNull('district_id')->where('name', 'like', self::TRIAL_PREFIX.'%');
     }
 
-    protected function getActiveRegistrationsCountSubquery(Builder $query): string
+    public function getActiveRegistrationsCountSubquery(Builder $query): string
     {
         $batchTable = $query->getModel()->getTable();
         $registrationTable = (new Registration)->getTable();
+        $holdingStatuses = self::holdingPaymentStatusesSql();
+        $cutoff = self::occupancyCutoffSql('pr_rg');
+        $legacyCutoff = self::occupancyCutoffSql('rg');
 
-        return "(select count(*) from page_reservations pr where pr.batch_id = {$batchTable}.id and pr.active_slot is not null) + (select count(*) from {$registrationTable} rg where rg.batch_id = {$batchTable}.id and rg.deleted_at is null and not exists (select 1 from page_reservations pr2 where pr2.registration_id = rg.id))";
+        // Kursi aktif: reservasi yang masih memegang active_slot milik pendaftaran
+        // yang masih memblokir (pending yang belum lewat tenggat, lunas, atau
+        // perlu tinjauan), ditambah baris lama tanpa reservasi dengan status
+        // yang sama. Pendaftaran batal, gagal, atau kedaluwarsa tidak dihitung.
+        return "(select count(*) from page_reservations pr left join {$registrationTable} pr_rg on pr_rg.id = pr.registration_id where pr.batch_id = {$batchTable}.id and pr.active_slot is not null and pr.status in ('held', 'paid') and (pr.registration_id is null or (pr_rg.deleted_at is null and pr_rg.payment_status in ({$holdingStatuses}) and (pr_rg.payment_status != 'pending' or {$cutoff})))) + (select count(*) from {$registrationTable} rg where rg.batch_id = {$batchTable}.id and rg.deleted_at is null and rg.payment_status in ({$holdingStatuses}) and (rg.payment_status != 'pending' or {$legacyCutoff}) and not exists (select 1 from page_reservations pr2 where pr2.registration_id = rg.id))";
+    }
+
+    /**
+     * Status pembayaran yang masih memegang kursi.
+     *
+     * @return list<string>
+     */
+    public static function holdingPaymentStatuses(): array
+    {
+        return RegistrationIdentity::BLOCKING_STATUSES;
+    }
+
+    public static function holdingPaymentStatusesSql(): string
+    {
+        return implode(', ', array_map(
+            fn (string $status): string => "'".str_replace("'", "''", $status)."'",
+            self::holdingPaymentStatuses(),
+        ));
+    }
+
+    /**
+     * Predikat SQL "pending masih dalam jendela bayar" (belum lewat tenggat).
+     */
+    private static function occupancyCutoffSql(string $alias): string
+    {
+        $minutes = Registration::paymentWindowMinutes();
+        $cutoff = now()->subMinutes($minutes)->format('Y-m-d H:i:s');
+
+        return "({$alias}.payment_expires_at > '{$cutoff}' or ({$alias}.payment_expires_at is null and {$alias}.created_at > '{$cutoff}'))";
     }
 
     protected function getOccupancyRatioExpression(Builder $query): string

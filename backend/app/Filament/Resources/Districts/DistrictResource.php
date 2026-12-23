@@ -48,6 +48,7 @@ class DistrictResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->columns([
                 ImageColumn::make('photo')
                     ->label('Foto Wilayah')

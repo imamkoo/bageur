@@ -16,6 +16,7 @@ class SchoolSuggestionsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->stackedOnMobile()
             ->defaultSort('name', 'asc')
             ->columns([
                 TextColumn::make('district.name')

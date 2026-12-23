@@ -116,6 +116,39 @@ it('treats legacy registrations without reservations as occupied pages', functio
     expect($reservation->page_number)->toBe(2);
 });
 
+it('does not let a canceled or failed registration hold a page slot', function () {
+    $batch = makeAllocationBatch(2);
+    $allocator = app(PageAllocationService::class);
+    $district = District::findOrFail($batch->district_id);
+
+    $held = [];
+    foreach (['canceled', 'failed'] as $index => $paymentStatus) {
+        $reservation = DB::transaction(fn () => $allocator->claim($batch));
+        $registration = Registration::create([
+            'batch_id' => $batch->id,
+            'district_id' => $district->id,
+            'name' => 'Non Aktif '.$paymentStatus,
+            'phone_number' => '62811111111'.$index,
+            'school_name' => 'SMPN 1 Tebet',
+            'registration_code' => 'J500-NONAKTIF-'.$index,
+            'page_number' => $reservation->page_number,
+            'edition' => 'reguler',
+            'base_price' => 10000,
+            'total_payment' => 10000,
+            'payment_status' => $paymentStatus,
+        ]);
+        $reservation->update(['registration_id' => $registration->id]);
+        $held[] = $reservation;
+    }
+
+    // Kedua halaman non aktif: reservasi masih 'held' tetapi pendaftarannya
+    // canceled/failed, jadi halaman pertama harus bisa diklaim ulang.
+    $reclaimed = DB::transaction(fn () => $allocator->claim($batch));
+
+    expect($reclaimed->page_number)->toBe(1)
+        ->and($batch->fresh()->activeRegistrationsCount())->toBe(1);
+});
+
 it('does not count a released reservation as active batch occupancy', function () {
     $batch = makeAllocationBatch(1);
     $reservation = PageReservation::create([

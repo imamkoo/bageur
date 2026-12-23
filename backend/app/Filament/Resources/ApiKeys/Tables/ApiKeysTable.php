@@ -9,13 +9,15 @@ class ApiKeysTable
 {
     public static function configure(Table $table): Table
     {
-        return $table->columns([
-            TextColumn::make('name')->searchable(),
-            TextColumn::make('key')
-                ->label('API Key')
-                ->formatStateUsing(fn (?string $state): string => self::mask($state)),
-            TextColumn::make('created_at')->dateTime(),
-        ]);
+        return $table
+            ->stackedOnMobile()
+            ->columns([
+                TextColumn::make('name')->searchable(),
+                TextColumn::make('key')
+                    ->label('API Key')
+                    ->formatStateUsing(fn (?string $state): string => self::mask($state)),
+                TextColumn::make('created_at')->dateTime(),
+            ]);
     }
 
     public static function mask(?string $key): string

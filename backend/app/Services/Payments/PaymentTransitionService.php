@@ -4,6 +4,7 @@ namespace App\Services\Payments;
 
 use App\Models\PageReservation;
 use App\Models\Registration;
+use App\Services\Allocation\PageAllocationService;
 use App\Services\Hub\HubOutboxService;
 use App\Services\Midtrans\MidtransPaymentStatusMapper;
 use App\Services\WhatsApp\PaymentSuccessWhatsAppNotifier;
@@ -84,6 +85,9 @@ final class PaymentTransitionService
             if ($to === 'success' && $active && $active->status === 'held') {
                 $active->update(['status' => 'paid']);
             }
+            if ($to !== $from && $to === 'canceled') {
+                $this->releaseSeats($r, $source);
+            }
             if ($r->batch_id !== null && $r->registration_code !== null) {
                 // Hub hanya mengenal pending/success/failed/needs_review; status
                 // lokal `canceled` dikirim sebagai `failed` (sama seperti GEMMA).
@@ -103,5 +107,27 @@ final class PaymentTransitionService
 
             return new PaymentTransitionResult(true, $from, $to, $reason);
         });
+    }
+
+    /**
+     * Lepas kursi halaman saat pendaftaran dibatalkan permanen.
+     *
+     * Status `failed` sengaja tidak melepas kursi karena masih bisa dibayar
+     * ulang atau menerima settlement terlambat.
+     */
+    private function releaseSeats(Registration $registration, string $source): void
+    {
+        $reservations = PageReservation::query()
+            ->where('registration_id', $registration->id)
+            ->whereIn('status', ['held', 'paid'])
+            ->get();
+
+        foreach ($reservations as $reservation) {
+            app(PageAllocationService::class)->release($reservation, 'system', $source);
+        }
+
+        if ($reservations->isNotEmpty()) {
+            $registration->batch?->syncFullness();
+        }
     }
 }

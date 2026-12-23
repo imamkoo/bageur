@@ -57,11 +57,11 @@ class BatchCapacityChartWidget extends ChartWidget
             ->pluck('total_capacity', 'lvl')
             ->toArray();
 
+        $activeCountSubquery = (new Batch)->getActiveRegistrationsCountSubquery(Batch::query());
+
         $filledRows = Batch::query()
-            ->leftJoin('registrations', 'registrations.batch_id', '=', 'batches.id')
             ->whereNotNull('batches.education_level')
-            ->whereNull('registrations.deleted_at')
-            ->selectRaw("{$filledBucketExpression} as lvl, COUNT(registrations.id) as total_filled")
+            ->selectRaw("{$filledBucketExpression} as lvl, SUM(({$activeCountSubquery})) as total_filled")
             ->groupBy(DB::raw($filledBucketExpression))
             ->pluck('total_filled', 'lvl')
             ->toArray();

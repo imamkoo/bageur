@@ -600,7 +600,7 @@ class MasterStressTest extends Command
             $this->error('Tidak ada batch VIP global yang terbentuk.');
         } else {
             foreach ($vipBatches as $batch) {
-                $regCount = $batch->registrations()->count();
+                $regCount = $batch->activeRegistrationsCount();
                 $isFull = $batch->isFullByOccupancy($regCount);
                 $statusColor = $isFull ? 'green' : 'yellow';
                 $statusText = $isFull ? '[PENUH]' : "[TERISI {$regCount}/".RegistrationService::BATCH_CAPACITY.']';
@@ -628,7 +628,7 @@ class MasterStressTest extends Command
             $this->warn('Tidak ada batch Reguler yang menyentuh kecamatan target.');
         } else {
             foreach ($regBatches as $batch) {
-                $regCount = $batch->registrations()->count();
+                $regCount = $batch->activeRegistrationsCount();
                 $distinctSchool = $batch->registrations()->distinct('school_name')->count('school_name');
                 $distinctDistrict = $batch->registrations()->distinct('district_id')->count('district_id');
                 $isFull = $batch->isFullByOccupancy($regCount);
