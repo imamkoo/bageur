@@ -27,6 +27,9 @@ const errorClass = 'mt-1.5 text-xs font-semibold text-[#b91c1c]'
 
 const educationLevels: EducationLevel[] = ['SD', 'SMP', 'SMA', 'UMUM']
 const PROGRAM_NAME = 'BAGEUR'
+const BRAND_COLOR = '#c2410c'
+const TAGLINE = "Gerakan Menulis Al-Qur'an · Bandung"
+const VOUCHERS_PER_PAGE = 12
 const institutionChoices: { value: InstitutionType; label: string }[] = [
   { value: 'SEKOLAH', label: 'Sekolah' },
   { value: 'MASJID', label: 'Masjid' },
@@ -210,6 +213,7 @@ export function RelawanPage() {
   const [voucherError, setVoucherError] = useState('')
   const [isLoadingVouchers, setIsLoadingVouchers] = useState(false)
   const [printVouchers, setPrintVouchers] = useState<VolunteerVoucher[] | null>(null)
+  const [voucherPage, setVoucherPage] = useState(1)
 
   const [districts, setDistricts] = useState<ApiDistrict[]>([])
   const [editions, setEditions] = useState<ApiPriceCategory[]>([])
@@ -305,6 +309,7 @@ export function RelawanPage() {
     setPin('')
     setVouchers([])
     setPrintVouchers(null)
+    setVoucherPage(1)
     setVoucherError('')
     setResults({})
     setSubmitMessage('')
@@ -451,22 +456,17 @@ export function RelawanPage() {
 
   const usedCash = vouchers
     .filter((voucher) => voucher.status === 'terpakai')
-    .reduce((sum, voucher) => sum + (voucher.amount ?? 0), 0)
+    .reduce((sum, voucher) => sum + (voucher.payment ?? voucher.amount ?? 0), 0)
+
+  const totalVoucherPages = Math.max(1, Math.ceil(vouchers.length / VOUCHERS_PER_PAGE))
+  const currentPage = Math.min(voucherPage, totalVoucherPages)
+  const pagedVouchers = vouchers.slice((currentPage - 1) * VOUCHERS_PER_PAGE, currentPage * VOUCHERS_PER_PAGE)
 
   return (
     <div className="min-h-dvh bg-cream text-ink">
       <AppNavbar />
 
       <main className="mx-auto w-full max-w-[820px] px-5 pb-28 pt-10 sm:pt-14 lg:pb-20">
-        <p className="text-xs font-black uppercase tracking-[0.2em] text-brand">Mode Relawan</p>
-        <h1 className="mt-4 text-3xl font-black leading-tight tracking-[-0.04em] text-ink sm:text-4xl">
-          Daftarkan peserta pembayaran tunai
-        </h1>
-        <p className="mt-3 max-w-[620px] text-sm font-medium leading-6 text-ink/65 sm:text-base">
-          Masuk dengan nomor HP dan PIN relawan. Setiap peserta memakai satu voucher. Koneksi lambat tetap aman:
-          kirim ulang tidak akan menggandakan pendaftaran.
-        </p>
-
         {!identity ? (
           authMode === 'register' ? (
             <form
@@ -505,6 +505,7 @@ export function RelawanPage() {
                   <input
                     type="password"
                     inputMode="numeric"
+                    pattern="[0-9]*"
                     value={pin}
                     placeholder="PIN yang ingin dipakai (min. 4 karakter)"
                     onChange={(event) => setPin(event.target.value)}
@@ -559,8 +560,9 @@ export function RelawanPage() {
                   <input
                     type="password"
                     inputMode="numeric"
+                    pattern="[0-9]*"
                     value={pin}
-                    placeholder="PIN dari admin"
+                    placeholder="Masukkan PIN Anda"
                     onChange={(event) => setPin(event.target.value)}
                     className={inputClass}
                   />
@@ -670,30 +672,57 @@ export function RelawanPage() {
               {vouchers.length === 0 && !voucherError && !isLoadingVouchers ? (
                 <p className="mt-3 text-sm font-medium text-ink/55">Belum ada voucher yang ditugaskan ke Anda.</p>
               ) : (
-                <ul className="mt-3 grid gap-2">
-                  {vouchers.map((voucher) => (
-                    <li key={voucher.code} className="rounded-2xl border border-black/[0.06] px-4 py-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-base font-black tracking-[0.14em]">{voucher.code}</span>
-                        <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setPrintVouchers([voucher])}
-                            className="rounded-full border border-black/10 px-3 py-1 text-[11px] font-black text-ink/70 transition hover:bg-black/[0.04]"
-                          >
-                            Cetak
-                          </button>
-                          <span className={`rounded-full px-3 py-1 text-[11px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
+                <>
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {pagedVouchers.map((voucher) => (
+                      <div
+                        key={voucher.code}
+                        className="flex flex-col justify-between rounded-2xl border border-black/[0.08] bg-white p-4 shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)]"
+                      >
+                        <div>
+                          <p className="font-mono text-lg font-black tracking-[0.14em] text-ink">{voucher.code}</p>
+                          <span className={`mt-2 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
                             {voucher.status}
                           </span>
+                          {voucherMeta(voucher).length > 0 ? (
+                            <p className="mt-2 text-[11px] font-semibold leading-4 text-ink/55">{voucherMeta(voucher).join(' · ')}</p>
+                          ) : null}
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => setPrintVouchers([voucher])}
+                          className="mt-3 w-full rounded-full border border-black/10 px-3 py-1.5 text-[11px] font-black text-ink/70 transition hover:bg-black/[0.04]"
+                        >
+                          Cetak
+                        </button>
                       </div>
-                      {voucherMeta(voucher).length > 0 ? (
-                        <p className="mt-1.5 text-xs font-semibold text-ink/55">{voucherMeta(voucher).join(' · ')}</p>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
+                    ))}
+                  </div>
+
+                  {totalVoucherPages > 1 ? (
+                    <div className="mt-4 flex items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setVoucherPage((page) => Math.max(1, page - 1))}
+                        disabled={currentPage <= 1}
+                        className="rounded-full border border-black/10 px-4 py-1.5 text-xs font-black text-ink/70 transition hover:bg-black/[0.04] disabled:opacity-40"
+                      >
+                        ← Sebelumnya
+                      </button>
+                      <p className="text-xs font-bold text-ink/60">
+                        Halaman {currentPage} dari {totalVoucherPages}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setVoucherPage((page) => Math.min(totalVoucherPages, page + 1))}
+                        disabled={currentPage >= totalVoucherPages}
+                        className="rounded-full border border-black/10 px-4 py-1.5 text-xs font-black text-ink/70 transition hover:bg-black/[0.04] disabled:opacity-40"
+                      >
+                        Berikutnya →
+                      </button>
+                    </div>
+                  ) : null}
+                </>
               )}
             </section>
 
@@ -928,6 +957,8 @@ export function RelawanPage() {
               <VoucherPrintModal
                 vouchers={printVouchers}
                 programName={PROGRAM_NAME}
+                brandColor={BRAND_COLOR}
+                tagline={TAGLINE}
                 onClose={() => setPrintVouchers(null)}
               />
             ) : null}

@@ -31,10 +31,12 @@ function formatExpiry(value: string): string {
 type Props = {
   vouchers: VolunteerVoucher[]
   programName: string
+  brandColor: string
+  tagline?: string
   onClose: () => void
 }
 
-export function VoucherPrintModal({ vouchers, programName, onClose }: Props) {
+export function VoucherPrintModal({ vouchers, programName, brandColor, tagline, onClose }: Props) {
   const cardsRef = useRef<HTMLDivElement>(null)
   const [qrGeneration, setQrGeneration] = useState(0)
 
@@ -125,18 +127,31 @@ export function VoucherPrintModal({ vouchers, programName, onClose }: Props) {
           {vouchers.map((voucher) => (
             <div
               key={voucher.code}
-              className="flex items-center justify-between gap-4 rounded-2xl border-2 border-ink p-4 sm:p-5"
+              className="relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border-2 bg-[#fffdf8] p-5"
+              style={{ borderColor: brandColor }}
             >
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-brand">{programName}</p>
-                <p className="mt-1 font-mono text-2xl font-black tracking-[0.18em]">{voucher.code}</p>
-                <div className="mt-1.5 text-[11px] font-semibold leading-5 text-ink/60">
+              <div className="absolute left-0 top-0 h-full w-1.5" style={{ background: brandColor }} />
+              <div className="pl-3">
+                <p className="text-[10px] font-black uppercase tracking-[0.18em]" style={{ color: brandColor }}>
+                  {programName}
+                </p>
+                {tagline ? (
+                  <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink/45">{tagline}</p>
+                ) : null}
+                <p className="mt-2 font-mono text-3xl font-black tracking-[0.16em] text-ink">{voucher.code}</p>
+                <div className="mt-2 text-[11px] font-semibold leading-5 text-ink/60">
                   {voucher.amount ? <p>Nominal: {formatRupiah(voucher.amount)}</p> : null}
                   {voucher.expired_at ? <p>Berlaku s.d. {formatExpiry(voucher.expired_at)}</p> : null}
                   <p className="uppercase">Status: {voucher.status}</p>
                 </div>
               </div>
-              <div data-qr-code={voucher.code} className="h-24 w-24 shrink-0" />
+              <div
+                className="flex shrink-0 flex-col items-center gap-2 border-l-2 border-dashed pl-4"
+                style={{ borderColor: brandColor }}
+              >
+                <div data-qr-code={voucher.code} className="h-24 w-24 rounded-lg bg-white p-1" />
+                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink/45">Scan kode</p>
+              </div>
             </div>
           ))}
         </div>

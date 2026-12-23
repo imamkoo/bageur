@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Exports\VoucherExporter;
 use App\Filament\Resources\Vouchers\Pages\ListVouchers;
 use App\Filament\Widgets\VoucherCashflowByVolunteerWidget;
 use App\Models\District;
@@ -93,4 +94,57 @@ it('offers a print action on each voucher row', function () {
     Voucher::factory()->create();
 
     Livewire::test(ListVouchers::class)->assertSee('Cetak');
+});
+
+it('exports voucher rows including relation columns', function () {
+    $district = perVolunteerDistrict('exp');
+    $relawan = perVolunteerRelawan('Relawan Export', '628120000301');
+
+    $registration = Registration::query()->create([
+        'name' => 'Peserta Export',
+        'phone_number' => '628120000311',
+        'edition' => 'reguler',
+        'district_id' => $district->id,
+        'education_level' => 'SMA',
+        'school_name' => 'SMAN Export',
+        'total_payment' => 35000,
+    ]);
+
+    $voucher = Voucher::factory()->redeemed()->create([
+        'volunteer_id' => $relawan->id,
+        'amount' => 35000,
+    ]);
+    $voucher->forceFill(['used_by_registration_id' => $registration->id])->save();
+
+    $row = VoucherExporter::test()->export($voucher);
+
+    expect($row)->toContain('Relawan Export')->toContain('Peserta Export');
+});
+
+it('returns the registration payment for redeemed vouchers', function () {
+    $district = perVolunteerDistrict('pay');
+    $relawan = perVolunteerRelawan('Relawan Bayar', '628120000401');
+
+    $registration = Registration::query()->create([
+        'name' => 'Peserta Bayar',
+        'phone_number' => '628120000411',
+        'edition' => 'reguler',
+        'district_id' => $district->id,
+        'education_level' => 'SMA',
+        'school_name' => 'SMAN Bayar',
+        'total_payment' => 40000,
+    ]);
+
+    $voucher = Voucher::factory()->redeemed()->create([
+        'volunteer_id' => $relawan->id,
+        'amount' => null,
+    ]);
+    $voucher->forceFill(['used_by_registration_id' => $registration->id])->save();
+
+    $response = $this->postJson('/api/vouchers/my-vouchers', [
+        'volunteer_phone' => '628120000401',
+        'pin' => '123456',
+    ])->assertOk();
+
+    expect($response->json('data.0.payment'))->toBe(40000);
 });

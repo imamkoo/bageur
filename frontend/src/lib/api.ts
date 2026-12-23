@@ -553,6 +553,7 @@ export type VolunteerVoucher = {
   amount?: number | null
   expired_at?: string | null
   used_at?: string | null
+  payment?: number | null
 }
 
 export async function getMyVouchers(volunteerPhone: string, pin: string): Promise<VolunteerVoucher[]> {

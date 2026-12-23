@@ -189,11 +189,19 @@ class VoucherController extends Controller
         $vouchers = Voucher::query()
             ->where('volunteer_id', $user->id)
             ->latest('id')
-            ->get(['code', 'status', 'amount', 'expired_at', 'used_at']);
+            ->with('usedByRegistration:id,total_payment')
+            ->get(['code', 'status', 'amount', 'expired_at', 'used_at', 'used_by_registration_id']);
 
         return response()->json([
             'success' => true,
-            'data' => $vouchers,
+            'data' => $vouchers->map(fn (Voucher $voucher) => [
+                'code' => $voucher->code,
+                'status' => $voucher->status,
+                'amount' => $voucher->amount,
+                'expired_at' => $voucher->expired_at,
+                'used_at' => $voucher->used_at,
+                'payment' => $voucher->usedByRegistration?->total_payment,
+            ]),
         ]);
     }
 
