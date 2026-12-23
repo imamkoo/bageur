@@ -22,6 +22,7 @@ type Props = {
   programName: string
   brandColor: string
   tagline?: string
+  volunteerName?: string
   totalAvailable?: number
   onQuantityChange?: (quantity: number) => void
   onClose: () => void
@@ -32,6 +33,7 @@ export function VoucherPrintModal({
   programName,
   brandColor,
   tagline,
+  volunteerName,
   totalAvailable,
   onQuantityChange,
   onClose,
@@ -149,7 +151,7 @@ export function VoucherPrintModal({
                 <div className="mt-2 text-[11px] font-semibold leading-5 text-ink/60">
                   {voucher.amount ? <p>Nominal: {formatRupiah(voucher.amount)}</p> : null}
                   {voucher.expired_at ? <p>Berlaku s.d. {formatExpiry(voucher.expired_at)}</p> : null}
-                  <p className="uppercase">Status: {voucher.status}</p>
+                  {volunteerName ? <p>{volunteerName}</p> : null}
                 </div>
               </div>
               <div

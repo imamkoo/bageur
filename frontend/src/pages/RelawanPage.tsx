@@ -1148,6 +1148,7 @@ export function RelawanPage() {
                 programName={PROGRAM_NAME}
                 brandColor={BRAND_COLOR}
                 tagline={TAGLINE}
+                volunteerName={identity?.name ?? undefined}
                 totalAvailable={filteredVouchers.length}
                 onQuantityChange={setFilteredPrintQuantity}
                 onClose={() => setPrintVouchers(null)}
