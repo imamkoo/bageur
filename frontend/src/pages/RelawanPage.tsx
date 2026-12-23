@@ -710,13 +710,6 @@ export function RelawanPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setIsRegistrationOpen(true)}
-                    className="rounded-full bg-ink px-3 py-1.5 text-xs font-black text-white transition hover:bg-ink-soft"
-                  >
-                    + Daftarkan peserta
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => void loadVouchers(phone, pin)}
                     disabled={isLoadingVouchers}
                     className="rounded-full border border-black/10 px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-black/[0.04] disabled:opacity-50"
@@ -725,6 +718,15 @@ export function RelawanPage() {
                   </button>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setIsRegistrationOpen(true)}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 py-4 text-base font-black text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.55)] transition hover:bg-brand-dark"
+              >
+                Daftarkan peserta
+                <span className="text-lg leading-none">→</span>
+              </button>
 
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
@@ -822,33 +824,48 @@ export function RelawanPage() {
               ) : (
                 <>
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {pagedVouchers.map((voucher) => (
-                      <div
-                        key={voucher.code}
-                        className="relative flex flex-col justify-between overflow-hidden rounded-2xl border border-black/[0.08] bg-white p-4 shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)]"
-                      >
-                        <div>
-                          <p className="font-mono text-base font-black tracking-[0.12em] text-ink">{voucher.code}</p>
-                          <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
-                            {voucher.status}
-                          </span>
-                          <div className="mt-3 flex justify-center">
-                            <VoucherQr code={voucher.code} className="h-28 w-28 rounded-lg bg-white p-1" />
-                          </div>
-                          <p className="mt-1 text-center text-[9px] font-bold uppercase tracking-[0.12em] text-ink/35">Scan kode</p>
-                          {voucherMeta(voucher).length > 0 ? (
-                            <p className="mt-2 text-[11px] font-semibold leading-4 text-ink/55">{voucherMeta(voucher).join(' · ')}</p>
-                          ) : null}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => openPrint([voucher])}
-                          className="mt-3 w-full rounded-full border border-black/10 px-3 py-1.5 text-[11px] font-black text-ink/70 transition hover:bg-black/[0.04]"
+                    {pagedVouchers.map((voucher) => {
+                      const isUsed = voucher.status === 'terpakai'
+
+                      return (
+                        <div
+                          key={voucher.code}
+                          className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border border-black/[0.08] bg-white p-4 shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)] ${
+                            isUsed ? 'opacity-80' : ''
+                          }`}
                         >
-                          Cetak
-                        </button>
-                      </div>
-                    ))}
+                          {isUsed ? (
+                            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-ink/40">
+                              <span className="rounded-full bg-white/95 px-3 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-ink shadow-sm">
+                                Sudah terpakai
+                              </span>
+                            </div>
+                          ) : null}
+                          <div className={isUsed ? 'grayscale' : ''}>
+                            <p className="font-mono text-base font-black tracking-[0.12em] text-ink">{voucher.code}</p>
+                            <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
+                              {voucher.status}
+                            </span>
+                            <div className="mt-3 flex justify-center">
+                              <VoucherQr code={voucher.code} className="h-28 w-28 rounded-lg bg-white p-1" />
+                            </div>
+                            <p className="mt-1 text-center text-[9px] font-bold uppercase tracking-[0.12em] text-ink/35">Scan kode</p>
+                            {voucherMeta(voucher).length > 0 ? (
+                              <p className="mt-2 text-[11px] font-semibold leading-4 text-ink/55">{voucherMeta(voucher).join(' · ')}</p>
+                            ) : null}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openPrint([voucher])}
+                            disabled={isUsed}
+                            aria-disabled={isUsed}
+                            className="mt-3 w-full rounded-full border border-black/10 px-3 py-1.5 text-[11px] font-black text-ink/70 transition hover:bg-black/[0.04] disabled:cursor-not-allowed disabled:opacity-40"
+                          >
+                            Cetak
+                          </button>
+                        </div>
+                      )
+                    })}
                   </div>
 
                   {totalVoucherPages > 1 ? (
@@ -880,15 +897,15 @@ export function RelawanPage() {
 
             {isRegistrationOpen ? (
               <div
-                className="fixed inset-0 z-40 overflow-y-auto bg-black/50 p-4 sm:p-8"
+                className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/60 p-4 sm:items-center sm:p-8"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Daftarkan peserta"
               >
-                <div className="mx-auto w-full max-w-3xl rounded-3xl bg-gold-soft/20 p-6 shadow-2xl sm:p-9">
+                <div className="my-auto w-full max-w-3xl rounded-3xl bg-cream p-5 shadow-2xl sm:p-8">
                   <form
                     onSubmit={handleSubmit}
-                    className="rounded-3xl border border-black/[0.06] bg-white/60 p-6 sm:p-8"
+                    className="rounded-3xl border border-black/[0.08] bg-white p-5 sm:p-7"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <h2 className="text-xl font-black tracking-[-0.03em]">Daftarkan peserta</h2>
@@ -898,7 +915,7 @@ export function RelawanPage() {
                           onClick={addRow}
                           className="rounded-full bg-brand px-4 py-2 text-xs font-black text-white transition hover:bg-brand-dark"
                         >
-                          + Tambah baris
+                          Tambah baris
                         </button>
                         <button
                           type="button"
