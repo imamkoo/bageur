@@ -78,7 +78,9 @@ class UserResource extends Resource
                     ->badge()
                     ->color(fn (string $state): string => match ($state) {
                         'admin' => 'danger',
+                        'volunteer' => 'warning',
                         'buyer' => 'gray',
+                        default => 'gray',
                     }),
             ]);
     }
