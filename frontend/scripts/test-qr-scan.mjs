@@ -159,8 +159,9 @@ test('skrip pemindai QR jatuh ke CDN bila salinan lokal gagal dimuat', async () 
 })
 
 test('/mitra menyediakan tombol scan QR untuk mengisi kode voucher', async () => {
-  const [page, scanner, manifest, headers, htaccess, vercel, localJsQr] = await Promise.all([
+  const [page, daftarPage, scanner, manifest, headers, htaccess, vercel, localJsQr] = await Promise.all([
     read('src/pages/MitraPage.tsx'),
+    read('src/pages/MitraDaftarPage.tsx'),
     read('src/components/VoucherScannerModal.tsx'),
     read('android/app/src/main/AndroidManifest.xml'),
     read('../backend/app/Http/Middleware/SecurityHeaders.php'),
@@ -177,18 +178,17 @@ test('/mitra menyediakan tombol scan QR untuk mengisi kode voucher', async () =>
   // Tombol scan di halaman utama dan di tiap baris form pendaftaran.
   assert.match(page, /Scan QR voucher/)
   assert.match(page, /<ScanQrIcon/)
-  assert.match(page, /openScanner\('new'\)/)
-  assert.match(page, /openScanner\(row\.id\)/)
   assert.match(page, /<VoucherScannerModal/)
-  assert.match(page, /updateRow\(target, 'voucher_code', code\)/)
+  assert.match(daftarPage, /<ScanQrIcon/)
+  assert.match(daftarPage, /openScanner\('new'\)/)
+  assert.match(daftarPage, /openScanner\(row\.id\)/)
+  assert.match(daftarPage, /<VoucherScannerModal/)
+  assert.match(daftarPage, /updateRow\(target, 'voucher_code', code\)/)
 
-  // Scan berikutnya menggantikan kode lama (tidak nyangkut) dan mendukung
-  // scan beruntun tanpa menutup modal.
-  assert.match(page, /wasRegistrationOpen/)
-  assert.match(page, /setRows\(\[fresh\]\)/)
-  assert.match(page, /Scan beruntun/)
-  assert.match(page, /continuous=\{scanTarget === 'new'\}/)
-  assert.match(page, /isDuplicate=/)
+  // Scan beruntun mengisi baris kosong terakhir atau menambah baris.
+  assert.match(daftarPage, /Scan beruntun/)
+  assert.match(daftarPage, /continuous=\{scanTarget === 'new'\}/)
+  assert.match(daftarPage, /isDuplicate=/)
   assert.match(scanner, /continuous/)
   assert.match(scanner, /isDuplicate/)
   assert.match(scanner, /SAME_CODE_COOLDOWN_MS/)

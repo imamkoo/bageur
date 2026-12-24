@@ -5,21 +5,32 @@ import test from 'node:test'
 const root = new URL('../', import.meta.url)
 const read = (path) => readFile(new URL(path, root), 'utf8')
 
-const [navbar, mobileNav, mitraPage, checkoutPage, orderPage] = await Promise.all([
+const [navbar, mobileNav, mitraPage, daftarPage, akunPage, checkoutPage, orderPage, shell, homePage] = await Promise.all([
   read('src/components/AppNavbar.tsx'),
   read('src/components/MobileAppNavigation.tsx'),
   read('src/pages/MitraPage.tsx'),
+  read('src/pages/MitraDaftarPage.tsx'),
+  read('src/pages/MitraAkunPage.tsx'),
   read('src/pages/MitraCheckoutPage.tsx'),
   read('src/pages/MitraOrderPage.tsx'),
+  read('src/components/MitraShell.tsx'),
+  read('src/pages/HomePage.tsx'),
 ])
 
 test('mitra page is discoverable in the public navbar', () => {
   assert.match(navbar, /to: '\/mitra', label: 'Mitra'/)
 })
 
-test('mobile APK bottom navigation includes a Mitra entry', () => {
-  assert.match(mobileNav, /to="\/mitra"/)
-  assert.match(mobileNav, /<span>Mitra<\/span>/)
+test('mitra is not a tab in the peserta bottom navigation', () => {
+  assert.doesNotMatch(mobileNav, /to="\/mitra"/)
+  assert.doesNotMatch(mobileNav, /<span>Mitra<\/span>/)
+  assert.match(mobileNav, /grid-cols-3/)
+})
+
+test('home page offers a Mode Mitra entry for mobile', () => {
+  assert.match(homePage, /Mode Mitra/)
+  assert.match(homePage, /saveAudience\('mitra'\)/)
+  assert.match(homePage, /navigate\('\/mitra'\)/)
 })
 
 test('mitra order page shows a payment countdown and expired state', () => {
@@ -28,9 +39,10 @@ test('mitra order page shows a payment countdown and expired state', () => {
   assert.match(orderPage, /sisa \{countdown\.label\}/)
 })
 
-test('mitra pages render the mobile APK bottom navigation', () => {
-  for (const source of [mitraPage, checkoutPage, orderPage]) {
-    assert.match(source, /import \{ MobileAppNavigation \} from '\.\.\/components\/MobileAppNavigation'/)
-    assert.match(source, /<MobileAppNavigation\s*\/>/)
+test('mitra shell pages do not render the peserta mobile navigation', () => {
+  for (const source of [mitraPage, daftarPage, akunPage, checkoutPage, orderPage]) {
+    assert.doesNotMatch(source, /MobileAppNavigation/)
   }
+  assert.match(shell, /MitraBottomNav/)
+  assert.doesNotMatch(shell, /MobileAppNavigation/)
 })

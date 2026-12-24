@@ -113,7 +113,7 @@ export function MobileAppNavigation() {
         aria-label="Navigasi aplikasi"
         className="mobile-app-navigation fixed inset-x-0 bottom-0 z-[60] border-t border-white/15 bg-primary-strong/95 px-3 pt-2 text-white shadow-[0_-8px_30px_rgba(0,0,0,0.24)] backdrop-blur-xl lg:hidden"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-4 gap-2 pb-[calc(var(--app-safe-bottom)+0.5rem)]">
+        <div className="mx-auto grid max-w-lg grid-cols-3 gap-2 pb-[calc(var(--app-safe-bottom)+0.5rem)]">
           <Link
             to="/"
             aria-label="Beranda"
@@ -121,14 +121,6 @@ export function MobileAppNavigation() {
           >
             <HomeIcon />
             <span>Beranda</span>
-          </Link>
-          <Link
-            to="/mitra"
-            aria-label="Mitra"
-            className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-bold text-white/85 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
-          >
-            <MitraIcon />
-            <span>Mitra</span>
           </Link>
           <button
             ref={triggerRef}
@@ -211,10 +203,6 @@ export function MobileAppNavigation() {
 
 function HomeIcon() {
   return <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9M9 20v-6h6v6"/></svg>
-}
-
-function MitraIcon() {
-  return <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
 }
 
 function SearchIcon() {

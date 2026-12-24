@@ -116,19 +116,24 @@ test('only a 401 clears the stored token', () => {
   assert.equal(shouldClearMitraToken(new Error('offline')), false)
 })
 
-test('mitra page restores the session before showing the login form', async () => {
-  const [pageSource, apiSource] = await Promise.all([
+test('mitra session restores before showing the login form', async () => {
+  const [contextSource, pageSource, akunSource, apiSource] = await Promise.all([
+    readFile(new URL('../src/hooks/MitraSessionProvider.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/pages/MitraPage.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/pages/MitraAkunPage.tsx', import.meta.url), 'utf8'),
     readFile(new URL('../src/lib/api.ts', import.meta.url), 'utf8'),
   ])
 
-  assert.match(pageSource, /readMitraToken/, 'halaman membaca token tersimpan')
-  assert.match(pageSource, /isRestoringSession/, 'ada state pemulihan sesi')
-  assert.match(pageSource, /mitraLogout/, 'logout memanggil backend')
+  assert.match(contextSource, /readMitraToken/, 'provider membaca token tersimpan')
+  assert.match(contextSource, /isRestoringSession/, 'ada state pemulihan sesi')
+  assert.match(contextSource, /mitraLogout/, 'logout memanggil backend')
+  assert.match(contextSource, /clearAudience/, 'logout menghapus pilihan peran')
+  assert.match(pageSource, /isRestoringSession/, 'beranda menunggu pemulihan sesi')
 
-  const sessionGuards = pageSource.match(/shouldClearMitraToken\(/g) ?? []
-  assert.ok(sessionGuards.length >= 4, 'restore, voucher load, dan bulk register menangani sesi kedaluwarsa')
-  assert.match(pageSource, /saveAudience\('mitra'\)/, 'login sukses mengingat peran Mitra')
+  const sessionGuards = contextSource.match(/shouldClearMitraToken\(/g) ?? []
+  assert.ok(sessionGuards.length >= 3, 'restore dan voucher load menangani sesi kedaluwarsa')
+  assert.match(contextSource, /saveAudience\('mitra'\)/, 'login sukses mengingat peran Mitra')
+  assert.match(akunSource, /saveAudience\('peserta'\)/, 'Mode peserta mengingat peran peserta')
   assert.match(apiSource, /readMitraToken/, 'API client memakai token tersimpan')
   assert.match(apiSource, /Authorization/, 'API client mengirim header Authorization')
 })

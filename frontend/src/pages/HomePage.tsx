@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
 import { BatchCard } from '../components/BatchCard'
 import { HomeAside } from '../components/HomeAside'
@@ -10,13 +10,20 @@ import { SealEmblem } from '../components/SealEmblem'
 import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { StatsPanel } from '../components/StatsPanel'
 import { useHut500Data } from '../hooks/useHut500Data'
+import { saveAudience } from '../lib/mitraSession.mjs'
 
 const DistrictCarousel = lazy(() =>
   import('../components/DistrictCarousel').then((module) => ({ default: module.DistrictCarousel })),
 )
 
 export function HomePage() {
+  const navigate = useNavigate()
   const { districts, batches, stats, isLoading, error } = useHut500Data()
+
+  function chooseMitra() {
+    saveAudience('mitra')
+    navigate('/mitra')
+  }
 
   return (
     <>
@@ -35,6 +42,20 @@ export function HomePage() {
           <HomeAside />
         </section>
       </header>
+
+      <section className="relative mx-auto w-full max-w-[1280px] px-5 pb-4 lg:hidden">
+        <button
+          type="button"
+          onClick={chooseMitra}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-4 text-left text-white shadow-[0_18px_40px_-28px_rgba(17,17,17,0.7)] transition hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40"
+        >
+          <span>
+            <span className="block text-[11px] font-black uppercase tracking-[0.16em] text-gold">Mode Mitra</span>
+            <span className="mt-0.5 block text-base font-black">Kelola voucher &amp; daftarkan peserta</span>
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-gold" />
+        </button>
+      </section>
 
       <main className="relative bg-cream">
         <section id="districts" className="relative flex scroll-mt-24 flex-col gap-7 py-16 lg:py-20">
