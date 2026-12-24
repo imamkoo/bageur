@@ -60,7 +60,8 @@ test('top districts counts only active registrations', function () {
 
     $row = topDistrictsQuery()->first();
 
-    expect((int) $row->total_registrations)->toBe(2)
+    expect($row->getKey())->not->toBeNull()
+        ->and((int) $row->total_registrations)->toBe(2)
         ->and((int) $row->umum_registrations_count)->toBe(2)
         ->and((int) $row->non_umum_registrations_count)->toBe(0);
 });
@@ -97,6 +98,7 @@ test('top districts counts batches joined by district registrations including gl
 
     // Batch lokal + batch VIP yang diikuti pendaftar aktif. Baris batal tidak
     // menambah batch lain.
-    expect((int) $row->total_registrations)->toBe(2)
+    expect($row->getKey())->not->toBeNull()
+        ->and((int) $row->total_registrations)->toBe(2)
         ->and((int) $row->batches_count)->toBe(2);
 });

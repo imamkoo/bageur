@@ -20,6 +20,9 @@ class TopDistrictsWidget extends BaseWidget
             ->description('Diurutkan dari total pendaftar aktif. Jumlah batch mengikuti batch yang diikuti pendaftar di kecamatan tersebut.')
             ->query(
                 District::query()
+                    // selectSub menggantikan daftar kolom default (`*`); id tetap
+                    // dibutuhkan Filament untuk kunci baris (getTableRecordKey).
+                    ->select('districts.*')
                     ->selectSub(
                         Registration::query()
                             ->whereColumn('registrations.district_id', 'districts.id')
