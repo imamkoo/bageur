@@ -19,8 +19,17 @@ const PrivacyPage = lazy(() =>
 const SupportPage = lazy(() =>
   import('./pages/SupportPage').then((module) => ({ default: module.SupportPage })),
 )
+const MitraShell = lazy(() =>
+  import('./components/MitraShell').then((module) => ({ default: module.MitraShell })),
+)
 const MitraPage = lazy(() =>
   import('./pages/MitraPage').then((module) => ({ default: module.MitraPage })),
+)
+const MitraDaftarPage = lazy(() =>
+  import('./pages/MitraDaftarPage').then((module) => ({ default: module.MitraDaftarPage })),
+)
+const MitraAkunPage = lazy(() =>
+  import('./pages/MitraAkunPage').then((module) => ({ default: module.MitraAkunPage })),
 )
 const MitraCheckoutPage = lazy(() =>
   import('./pages/MitraCheckoutPage').then((module) => ({ default: module.MitraCheckoutPage })),
@@ -184,9 +193,13 @@ function App() {
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/support" element={<SupportPage />} />
-            <Route path="/mitra" element={<MitraPage />} />
-            <Route path="/mitra/checkout" element={<MitraCheckoutPage />} />
-            <Route path="/mitra/pesanan/:kode" element={<MitraOrderPage />} />
+            <Route path="/mitra" element={<MitraShell />}>
+              <Route index element={<MitraPage />} />
+              <Route path="daftar" element={<MitraDaftarPage />} />
+              <Route path="akun" element={<MitraAkunPage />} />
+              <Route path="checkout" element={<MitraCheckoutPage />} />
+              <Route path="pesanan/:kode" element={<MitraOrderPage />} />
+            </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
