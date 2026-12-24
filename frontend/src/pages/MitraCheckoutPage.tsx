@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
+import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { createVoucherOrder, createVoucherOrderSnapToken } from '../lib/api'
 import { openMidtransSnap } from '../lib/midtransSnap'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
@@ -165,6 +166,8 @@ export function MitraCheckoutPage() {
           </button>
         </form>
       </main>
+
+      <MobileAppNavigation />
     </div>
   )
 }

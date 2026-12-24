@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
+import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { VoucherPrintModal } from '../components/VoucherPrintModal'
 import { VoucherQr } from '../components/VoucherQr'
 import {
@@ -373,6 +374,8 @@ export function MitraOrderPage() {
           onClose={() => setPrintVouchers(null)}
         />
       ) : null}
+
+      <MobileAppNavigation />
     </div>
   )
 }

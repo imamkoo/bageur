@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
+import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { VoucherPrintModal } from '../components/VoucherPrintModal'
 import { VoucherQr } from '../components/VoucherQr'
 import { VoucherScannerModal } from '../components/VoucherScannerModal'
@@ -1134,6 +1135,8 @@ export function MitraPage() {
           </div>
         )}
       </main>
+
+      <MobileAppNavigation />
     </div>
   )
 }
