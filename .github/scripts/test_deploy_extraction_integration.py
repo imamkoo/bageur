@@ -32,7 +32,7 @@ file_put_contents($deployDir.'/deploy-secret.txt', $secret."\n");
 $chunk = $argv[2];
 $archiveSha = $argv[3];
 $timestamp = (string) time();
-$nonce = 'integration-nonce';
+$nonce = 'integration-nonce-'.bin2hex(random_bytes(8));
 
 // Salin potongan ke lokasi unggahan tiruan.
 $upload = $deployDir.'/uploaded-part';
