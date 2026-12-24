@@ -64,13 +64,39 @@ class VoucherController extends Controller
             return $this->voucherErrorResponse($e);
         }
 
+        $token = $user->createToken('mitra-app', ['mitra'], now()->addDays(90));
+
         return response()->json([
             'success' => true,
             'message' => 'Login Mitra berhasil.',
             'data' => [
+                'token' => $token->plainTextToken,
                 'name' => $user->name,
                 'phone_number' => $user->phone_number,
             ],
+        ]);
+    }
+
+    public function me(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'name' => $user->name,
+                'phone_number' => $user->phone_number,
+            ],
+        ]);
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Logout Mitra berhasil.',
         ]);
     }
 
@@ -82,15 +108,13 @@ class VoucherController extends Controller
     public function bulkRegister(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'phone' => ['required', 'string', 'max:20'],
-            'pin' => ['required', 'string', 'max:10'],
             'idempotency_key' => ['required', 'string', 'max:64'],
             'registrations' => ['required', 'array', 'min:1', 'max:50'],
             'registrations.*.voucher_code' => ['required', 'string', 'max:10'],
         ]);
 
         try {
-            $user = $this->authenticateMitra($validated['phone'], $validated['pin']);
+            $user = $this->resolveMitra($request);
         } catch (VoucherException $e) {
             return $this->voucherErrorResponse($e);
         }
@@ -141,13 +165,8 @@ class VoucherController extends Controller
      */
     public function myVouchers(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'phone' => ['required', 'string', 'max:20'],
-            'pin' => ['required', 'string', 'max:10'],
-        ]);
-
         try {
-            $user = $this->authenticateMitra($validated['phone'], $validated['pin']);
+            $user = $this->resolveMitra($request);
         } catch (VoucherException $e) {
             return $this->voucherErrorResponse($e);
         }
@@ -169,6 +188,26 @@ class VoucherController extends Controller
                 'payment' => $voucher->usedByRegistration?->total_payment,
             ]),
         ]);
+    }
+
+    private function resolveMitra(Request $request): User
+    {
+        if ($request->bearerToken() !== null) {
+            $user = $request->user('sanctum');
+
+            if ($user instanceof User) {
+                return $user;
+            }
+
+            throw new VoucherException('INVALID_PIN', 'Sesi Mitra tidak valid. Silakan masuk kembali.');
+        }
+
+        $validated = $request->validate([
+            'phone' => ['required', 'string', 'max:20'],
+            'pin' => ['required', 'string', 'max:10'],
+        ]);
+
+        return $this->authenticateMitra($validated['phone'], $validated['pin']);
     }
 
     private function authenticateMitra(string $phone, string $pin): User
