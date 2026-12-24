@@ -111,6 +111,37 @@ function resolve_destination(string $normalized, string $entryDir, string $appRo
 }
 
 /**
+ * Entri yang sebelumnya di-deploy tetapi tidak ada lagi di arsip baru.
+ *
+ * Hanya entri yang dulu ditulis oleh deploy yang boleh dihapus: file milik
+ * server (`.env`, `storage/`, upload) tidak pernah masuk daftar ini. Tanpa
+ * pembersihan ini, file yang di-rename/dihapus di repo (mis. widget yang
+ * di-rename saat migrasi Mitra) tertinggal di server dan tetap dimuat.
+ *
+ * @param  array<int, string>  $previous
+ * @param  array<int, string>  $current
+ * @return array<int, string>
+ */
+function stale_entries(array $previous, array $current): array
+{
+    $currentSet = [];
+    foreach ($current as $entry) {
+        $currentSet[(string) $entry] = true;
+    }
+
+    $stale = [];
+    foreach ($previous as $entry) {
+        $entry = (string) $entry;
+        if ($entry === '' || isset($currentSet[$entry]) || isset($stale[$entry])) {
+            continue;
+        }
+        $stale[$entry] = true;
+    }
+
+    return array_keys($stale);
+}
+
+/**
  * Verifikasi tanda tangan HMAC.
  *
  * @return array{ok: bool, reason: string}

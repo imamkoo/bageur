@@ -279,6 +279,11 @@ for ($entry = 0; $entry < $zip->numFiles; $entry++) {
     $plan[] = [$entry, $base.'/'.$relative];
 }
 
+$currentEntries = [];
+foreach ($plan as [$entry]) {
+    $currentEntries[] = str_replace('\\', '/', ltrim((string) $zip->getNameIndex($entry), '/'));
+}
+
 $extracted = 0;
 $written = 0;
 foreach ($plan as [$entry, $destination]) {
@@ -314,10 +319,44 @@ foreach ($plan as [$entry, $destination]) {
 $zip->close();
 remove_directory(DEPLOY_STAGING_DIR);
 
+// Bersihkan file yatim: entri yang dulu ditulis deploy ini tetapi sudah tidak
+// ada di arsip baru (rename/hapus di repo). Hanya target backend; aset SPA
+// lama sengaja dibiarkan agar tab yang masih terbuka tidak kehilangan chunk.
+$removed = 0;
+$manifestPath = DEPLOY_DIR.'/deployed-'.$target.'.json';
+if ($target === 'backend') {
+    $previousEntries = [];
+    if (is_file($manifestPath)) {
+        $decoded = json_decode((string) file_get_contents($manifestPath), true);
+        if (is_array($decoded['entries'] ?? null)) {
+            $previousEntries = array_values(array_filter($decoded['entries'], 'is_string'));
+        }
+    }
+
+    foreach (stale_entries($previousEntries, $currentEntries) as $staleEntry) {
+        $destination = resolve_destination($staleEntry, ENTRY_DIR, APP_ROOT_DIR);
+        if ($destination === null) {
+            continue;
+        }
+
+        [$base, $relative] = $destination;
+        $path = $base.'/'.$relative;
+        if (is_file($path) && ! is_link($path) && @unlink($path)) {
+            $removed++;
+        }
+    }
+}
+
+file_put_contents(
+    $manifestPath,
+    json_encode(['version' => 1, 'target' => $target, 'entries' => $currentEntries])
+);
+
 respond(200, sprintf(
-    'OK extracted=%d written=%d archive_bytes=%d sha256=%s',
+    'OK extracted=%d written=%d removed=%d archive_bytes=%d sha256=%s',
     $extracted,
     $written,
+    $removed,
     $totalBytes,
     $archiveShaHeader
 ));

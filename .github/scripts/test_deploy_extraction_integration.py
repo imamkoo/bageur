@@ -173,6 +173,36 @@ class ExtractionIntegrationTests(unittest.TestCase):
             staging = root / "storage" / "cpanel-deploy" / "staging"
             self.assertFalse(staging.exists(), "staging harus dibersihkan")
 
+    def test_orphan_files_from_previous_deploy_are_removed(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / "bageur" / "api"
+            (root / "public").mkdir(parents=True)
+            # File dari deploy pertama yang kemudian di-rename/dihapus di repo.
+            (root / "app" / "Filament" / "Widgets").mkdir(parents=True)
+            orphan = root / "app" / "Filament" / "Widgets" / "OldWidget.php"
+            orphan.write_text("<?php // orphan\n")
+
+            first = Path(temp_dir) / "first.zip"
+            with zipfile.ZipFile(first, "w") as zf:
+                zf.writestr("app/Filament/Widgets/OldWidget.php", "<?php // orphan\n")
+                zf.writestr("app/Models/User.php", "<?php class User {}\n")
+
+            result = self._run(root, first)
+            self.assertIn("OK extracted=", result.stdout, result.stdout + result.stderr)
+            self.assertTrue(orphan.is_file())
+
+            second = Path(temp_dir) / "second.zip"
+            with zipfile.ZipFile(second, "w") as zf:
+                zf.writestr("app/Filament/Widgets/NewWidget.php", "<?php // baru\n")
+                zf.writestr("app/Models/User.php", "<?php class User {}\n")
+
+            result = self._run(root, second)
+            self.assertIn("OK extracted=", result.stdout, result.stdout + result.stderr)
+
+            self.assertFalse(orphan.is_file(), "file yatim dari deploy sebelumnya harus dihapus")
+            self.assertTrue((root / "app" / "Filament" / "Widgets" / "NewWidget.php").is_file())
+            self.assertTrue((root / "app" / "Models" / "User.php").is_file())
+
     def test_web_target_lands_in_docroot_not_in_api(self):
         with TemporaryDirectory() as temp_dir:
             root = Path(temp_dir) / "bageur" / "api"

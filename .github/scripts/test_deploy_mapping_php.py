@@ -108,6 +108,46 @@ class DestinationMappingTests(unittest.TestCase):
                 self.assertFalse(self.mapping[name]["allowed"], f"{name} harus ditolak")
 
 
+STALE_HARNESS = r"""require $argv[1];
+
+$cases = json_decode($argv[2], true);
+$out = [];
+foreach ($cases as $case) {
+    $out[] = array_values(stale_entries($case['previous'], $case['current']));
+}
+echo json_encode($out);
+"""
+
+@unittest.skipIf(shutil.which("php") is None, "PHP CLI tidak tersedia")
+class StaleEntryTests(unittest.TestCase):
+    def test_only_previously_deployed_entries_missing_from_new_archive_are_stale(self):
+        cases = [
+            {"previous": ["a.php", "b.php"], "current": ["b.php", "c.php"]},
+            {"previous": [], "current": ["a.php"]},
+            {"previous": ["a.php"], "current": ["a.php"]},
+            {"previous": ["a.php", "a.php", "b.php"], "current": ["b.php"]},
+            {"previous": ["a.php"], "current": []},
+        ]
+        result = subprocess.run(
+            ["php", "-r", STALE_HARNESS, LIB.as_posix(), json.dumps(cases)],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        if result.returncode != 0:
+            raise AssertionError(f"PHP harness gagal: {result.stderr.strip()}")
+
+        self.assertEqual(
+            json.loads(result.stdout),
+            [
+                ["a.php"],
+                [],
+                [],
+                ["a.php"],
+                ["a.php"],
+            ],
+        )
+
 WEB_HARNESS = r"""require $argv[1];
 
 $cases = json_decode($argv[2], true);

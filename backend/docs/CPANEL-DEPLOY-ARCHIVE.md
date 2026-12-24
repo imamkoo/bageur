@@ -35,6 +35,11 @@ maupun secret. Shim di `api/public/` hanya memuat handler.
      prefiks `public/` dipetakan ke docroot (`api/public/`) sehingga
      `.htaccess` Laravel tetap terjaga dan SPA di root tidak tertimpa.
    - target `web`: aset SPA mendarat di docroot.
+   - target `backend`: handler menyimpan daftar entri yang ditulis di
+     `api/storage/cpanel-deploy/deployed-backend.json`; pada deploy
+     berikutnya, entri lama yang tidak ada lagi di arsip (file yang
+     di-rename atau dihapus di repo) dihapus dari server. File milik
+     server (`.env`, `storage/`, upload) tidak pernah masuk daftar ini.
 
 Batas: potongan ≤ 8 MiB, total ≤ 400 MiB (dikunci `MAX_CHUNK_BYTES` /
 `MAX_TOTAL_BYTES` di handler).
