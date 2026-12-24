@@ -1,4 +1,5 @@
 import { normalizeCommunityResponse } from './community-view.mjs'
+import { readMitraToken } from './mitraSession.mjs'
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api').replace(/\/$/, '')
 const lastRegistrationKey = 'bageur:last-registration'
@@ -250,9 +251,12 @@ type ApiFailure = {
 }
 
 function getHeaders(hasBody = false) {
+  const token = readMitraToken()
+
   return {
     Accept: 'application/json',
     ...(hasBody ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   }
 }
 
@@ -531,13 +535,25 @@ export type MitraIdentity = {
   phone_number?: string | null
 }
 
-export async function mitraLogin(phone: string, pin: string): Promise<MitraIdentity> {
-  const response = await apiRequest<MitraIdentity>('/mitra/login', {
+export type MitraSession = MitraIdentity & { token: string }
+
+export async function mitraLogin(phone: string, pin: string): Promise<MitraSession> {
+  const response = await apiRequest<MitraSession>('/mitra/login', {
     method: 'POST',
     body: JSON.stringify({ phone, pin }),
   })
 
   return response.data
+}
+
+export async function getMitraMe(): Promise<MitraIdentity> {
+  const response = await apiRequest<MitraIdentity>('/mitra/me')
+
+  return response.data
+}
+
+export async function mitraLogout(): Promise<void> {
+  await apiRequest<null>('/mitra/logout', { method: 'POST' })
 }
 
 export type MitraVoucher = {
@@ -549,11 +565,8 @@ export type MitraVoucher = {
   payment?: number | null
 }
 
-export async function getMyVouchers(phone: string, pin: string): Promise<MitraVoucher[]> {
-  const response = await apiRequest<MitraVoucher[]>('/mitra/my-vouchers', {
-    method: 'POST',
-    body: JSON.stringify({ phone, pin }),
-  })
+export async function getMyVouchers(): Promise<MitraVoucher[]> {
+  const response = await apiRequest<MitraVoucher[]>('/mitra/my-vouchers', { method: 'POST' })
 
   return response.data
 }
@@ -652,8 +665,6 @@ export type BulkRegistrationResult = {
 }
 
 export async function bulkRegisterMitra(payload: {
-  phone: string
-  pin: string
   idempotency_key: string
   registrations: BulkRegistrationItem[]
 }): Promise<BulkRegistrationResult[]> {

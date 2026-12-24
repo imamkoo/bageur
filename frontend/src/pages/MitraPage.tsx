@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
 import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { VoucherPrintModal } from '../components/VoucherPrintModal'
@@ -10,9 +10,11 @@ import { ScanQrIcon } from '../components/icons'
 import {
   bulkRegisterMitra,
   getDistricts,
+  getMitraMe,
   getMyVouchers,
   getPriceCategories,
   mitraLogin,
+  mitraLogout,
   type ApiDistrict,
   type ApiPriceCategory,
   type BulkRegistrationItem,
@@ -22,6 +24,13 @@ import {
   type MitraVoucher,
 } from '../lib/api'
 import { BRAND_COLOR, PROGRAM_NAME, TAGLINE } from '../lib/brand'
+import {
+  clearMitraToken,
+  readMitraToken,
+  saveAudience,
+  saveMitraToken,
+  shouldClearMitraToken,
+} from '../lib/mitraSession.mjs'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
 import { normalizeVoucherCode, VOUCHER_CODE_LENGTH } from '../lib/voucher.mjs'
 
@@ -202,10 +211,12 @@ function voucherMeta(voucher: MitraVoucher): string[] {
 }
 
 export function MitraPage() {
+  const navigate = useNavigate()
   const [phone, setPhone] = useState('')
   const [pin, setPin] = useState('')
   const [identity, setIdentity] = useState<MitraIdentity | null>(null)
   const [isLoggingIn, setIsLoggingIn] = useState(false)
+  const [isRestoringSession, setIsRestoringSession] = useState(true)
   const [loginError, setLoginError] = useState('')
 
   const [vouchers, setVouchers] = useState<MitraVoucher[]>([])
@@ -255,12 +266,12 @@ export function MitraPage() {
     }
   }, [])
 
-  async function loadVouchers(mitraPhone: string, mitraPin: string) {
+  async function loadVouchers() {
     setIsLoadingVouchers(true)
     setVoucherError('')
 
     try {
-      const fetched = await getMyVouchers(mitraPhone, mitraPin)
+      const fetched = await getMyVouchers()
       setVouchers([...fetched].sort((a, b) => statusRank(a.status) - statusRank(b.status)))
     } catch (error) {
       setVoucherError(error instanceof Error ? error.message : 'Voucher belum dapat dimuat.')
@@ -268,6 +279,42 @@ export function MitraPage() {
       setIsLoadingVouchers(false)
     }
   }
+
+  useEffect(() => {
+    let active = true
+    const token = readMitraToken()
+
+    if (!token) {
+      setIsRestoringSession(false)
+      return
+    }
+
+    void (async () => {
+      try {
+        const me = await getMitraMe()
+        if (!active) return
+        setIdentity(me)
+        await loadVouchers()
+      } catch (error) {
+        if (shouldClearMitraToken(error)) {
+          clearMitraToken()
+        }
+        if (active) {
+          setLoginError(
+            shouldClearMitraToken(error)
+              ? 'Sesi Mitra berakhir. Silakan masuk kembali dengan PIN Anda.'
+              : 'Tidak dapat memeriksa sesi. Periksa koneksi lalu masuk kembali.',
+          )
+        }
+      } finally {
+        if (active) setIsRestoringSession(false)
+      }
+    })()
+
+    return () => {
+      active = false
+    }
+  }, [])
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -277,10 +324,11 @@ export function MitraPage() {
     const normalizedPhone = normalizeIndonesianPhone(phone)
 
     try {
-      const nextIdentity = await mitraLogin(normalizedPhone, pin)
-      setIdentity(nextIdentity)
+      const session = await mitraLogin(normalizedPhone, pin)
+      saveMitraToken(session.token)
+      setIdentity(session)
       setPhone(normalizedPhone)
-      await loadVouchers(normalizedPhone, pin)
+      await loadVouchers()
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : 'Login Mitra gagal. Periksa nomor HP dan PIN.')
     } finally {
@@ -288,7 +336,14 @@ export function MitraPage() {
     }
   }
 
-  function logout() {
+  async function logout() {
+    try {
+      await mitraLogout()
+    } catch {
+      // Token mungkin sudah tidak valid; sesi lokal tetap dibersihkan.
+    }
+
+    clearMitraToken()
     setIdentity(null)
     setPin('')
     setVouchers([])
@@ -298,6 +353,11 @@ export function MitraPage() {
     setVoucherError('')
     setResults({})
     setSubmitMessage('')
+  }
+
+  function switchToPeserta() {
+    saveAudience('peserta')
+    navigate('/')
   }
 
   function updateRow(id: string, field: keyof ParticipantRow, value: string) {
@@ -399,8 +459,6 @@ export function MitraPage() {
 
     try {
       const response = await bulkRegisterMitra({
-        phone,
-        pin,
         idempotency_key: createId(),
         registrations: targetRows.map(toBulkItem),
       })
@@ -525,7 +583,11 @@ export function MitraPage() {
       <AppNavbar />
 
       <main className="mx-auto w-full max-w-[820px] px-5 pb-28 pt-10 sm:pt-14 lg:pb-20">
-        {!identity ? (
+        {isRestoringSession ? (
+          <div className="mt-8 rounded-3xl border border-black/[0.06] bg-white p-10 text-center shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)]">
+            <p className="text-sm font-bold text-ink/60">Memeriksa sesi Mitra...</p>
+          </div>
+        ) : !identity ? (
             <form
               onSubmit={handleLogin}
               className="mt-8 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9"
@@ -585,13 +647,22 @@ export function MitraPage() {
                   <p className="mt-1 text-lg font-black">{identity.name ?? 'Mitra'}</p>
                   <p className="text-sm font-semibold text-ink/60">{identity.phone_number ?? phone}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="rounded-full border border-black/10 px-4 py-2 text-xs font-bold text-ink/70 transition hover:bg-black/[0.04]"
-                >
-                  Keluar
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={switchToPeserta}
+                    className="rounded-full border border-black/10 px-4 py-2 text-xs font-bold text-ink/70 transition hover:bg-black/[0.04]"
+                  >
+                    Mode peserta
+                  </button>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    className="rounded-full border border-black/10 px-4 py-2 text-xs font-bold text-ink/70 transition hover:bg-black/[0.04]"
+                  >
+                    Keluar
+                  </button>
+                </div>
               </div>
 
               <Link
@@ -668,7 +739,7 @@ export function MitraPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => void loadVouchers(phone, pin)}
+                    onClick={() => void loadVouchers()}
                     disabled={isLoadingVouchers}
                     className="rounded-full border border-black/10 px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-black/[0.04] disabled:opacity-50"
                   >
