@@ -56,11 +56,11 @@ class ManageMitraSettings extends Page
                     ->columns(2)
                     ->schema([
                         TextInput::make('min_voucher_qty')
-                            ->label('Minimum voucher (Mitra baru)')
+                            ->label('Minimum voucher')
                             ->numeric()
                             ->minValue(1)
                             ->required()
-                            ->helperText('Jumlah minimum pembelian pertama saat akun Mitra dibuat.'),
+                            ->helperText('Jumlah minimum setiap pembelian voucher Mitra, termasuk akun yang sudah ada.'),
                         TextInput::make('cashback_per_voucher')
                             ->label('Cashback per voucher')
                             ->numeric()

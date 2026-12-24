@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\VoucherException;
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
 use App\Models\Voucher;
 use App\Models\VoucherOrder;
 use App\Services\Midtrans\MidtransReconciliationClient;
@@ -14,6 +15,23 @@ use Throwable;
 
 class VoucherOrderController extends Controller
 {
+    /**
+     * Pengaturan publik untuk form checkout Mitra: batas minimum pesanan dan
+     * aturan cashback yang sedang berlaku.
+     */
+    public function settings(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'message' => 'Pengaturan Mitra.',
+            'data' => [
+                'min_voucher_qty' => Setting::minVoucherQty(),
+                'cashback_per_voucher' => Setting::cashbackPerVoucher(),
+                'min_cashback_qty' => Setting::minCashbackQty(),
+            ],
+        ]);
+    }
+
     /**
      * Checkout voucher: membuat akun Mitra (bila nomor belum terdaftar) dan
      * pesanan dengan nominal yang sudah dikunci saat itu juga.

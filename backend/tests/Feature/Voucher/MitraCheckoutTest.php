@@ -46,7 +46,25 @@ it('rejects a first purchase below the mitra minimum', function () {
     expect(User::query()->where('phone_number', '6281200000099')->exists())->toBeFalse();
 });
 
-it('allows an existing mitra to buy a single voucher without the minimum', function () {
+it('rejects a purchase below the mitra minimum for an existing account', function () {
+    $mitra = User::factory()->mitra()->create([
+        'phone_number' => '6281200000099',
+        'pin_hash' => '4321',
+    ]);
+
+    $this->postJson('/api/mitra/voucher-orders', [
+        'name' => 'Mitra Lama',
+        'phone' => '081200000099',
+        'pin' => '4321',
+        'quantity' => Setting::minVoucherQty() - 1,
+    ])->assertStatus(422)->assertJsonValidationErrors('quantity');
+
+    expect(VoucherOrder::query()->where('user_id', $mitra->id)->exists())->toBeFalse();
+});
+
+it('applies the configured minimum to existing accounts', function () {
+    Setting::put(Setting::KEY_MIN_VOUCHER_QTY, 7);
+
     User::factory()->mitra()->create([
         'phone_number' => '6281200000099',
         'pin_hash' => '4321',
@@ -56,8 +74,27 @@ it('allows an existing mitra to buy a single voucher without the minimum', funct
         'name' => 'Mitra Lama',
         'phone' => '081200000099',
         'pin' => '4321',
-        'quantity' => 1,
-    ])->assertCreated()->assertJsonPath('data.quantity', 1);
+        'quantity' => 6,
+    ])->assertStatus(422)->assertJsonValidationErrors('quantity');
+
+    $this->postJson('/api/mitra/voucher-orders', [
+        'name' => 'Mitra Lama',
+        'phone' => '081200000099',
+        'pin' => '4321',
+        'quantity' => 7,
+    ])->assertCreated()->assertJsonPath('data.quantity', 7);
+});
+
+it('exposes the mitra settings for the checkout form', function () {
+    Setting::put(Setting::KEY_MIN_VOUCHER_QTY, 6);
+    Setting::put(Setting::KEY_CASHBACK_PER_VOUCHER, 1500);
+    Setting::put(Setting::KEY_MIN_CASHBACK_QTY, 4);
+
+    $this->getJson('/api/mitra/settings')
+        ->assertOk()
+        ->assertJsonPath('data.min_voucher_qty', 6)
+        ->assertJsonPath('data.cashback_per_voucher', 1500)
+        ->assertJsonPath('data.min_cashback_qty', 4);
 });
 
 it('rejects checkout with a wrong pin for an existing account', function () {
@@ -67,7 +104,7 @@ it('rejects checkout with a wrong pin for an existing account', function () {
         'name' => 'Mitra Lama',
         'phone' => '081200000099',
         'pin' => '0000',
-        'quantity' => 1,
+        'quantity' => Setting::DEFAULT_MIN_VOUCHER_QTY,
     ])->assertStatus(401);
 });
 
@@ -86,6 +123,8 @@ it('uses the configured minimum and cashback for new orders', function () {
 });
 
 it('gives no cashback below the cashback minimum', function () {
+    Setting::put(Setting::KEY_MIN_CASHBACK_QTY, 6);
+
     User::factory()->mitra()->create([
         'phone_number' => '6281200000099',
         'pin_hash' => '4321',
@@ -95,20 +134,20 @@ it('gives no cashback below the cashback minimum', function () {
         'name' => 'Mitra Lama',
         'phone' => '081200000099',
         'pin' => '4321',
-        'quantity' => 4,
+        'quantity' => 5,
     ])->assertCreated()
         ->assertJsonPath('data.cashback_per_voucher', 0)
-        ->assertJsonPath('data.total_amount', 4 * VoucherOrder::UNIT_PRICE);
+        ->assertJsonPath('data.total_amount', 5 * VoucherOrder::UNIT_PRICE);
 
     $this->assertDatabaseHas('voucher_orders', [
-        'quantity' => 4,
+        'quantity' => 5,
         'cashback_per_voucher' => 0,
-        'total_amount' => 4 * VoucherOrder::UNIT_PRICE,
+        'total_amount' => 5 * VoucherOrder::UNIT_PRICE,
     ]);
 });
 
 it('gives cashback from the configured cashback minimum', function () {
-    Setting::put('mitra.min_cashback_qty', 2);
+    Setting::put('mitra.min_cashback_qty', 5);
 
     User::factory()->mitra()->create([
         'phone_number' => '6281200000099',
@@ -119,8 +158,8 @@ it('gives cashback from the configured cashback minimum', function () {
         'name' => 'Mitra Lama',
         'phone' => '081200000099',
         'pin' => '4321',
-        'quantity' => 2,
+        'quantity' => 5,
     ])->assertCreated()
         ->assertJsonPath('data.cashback_per_voucher', Setting::DEFAULT_CASHBACK_PER_VOUCHER)
-        ->assertJsonPath('data.total_amount', 2 * (VoucherOrder::UNIT_PRICE - Setting::DEFAULT_CASHBACK_PER_VOUCHER));
+        ->assertJsonPath('data.total_amount', 5 * (VoucherOrder::UNIT_PRICE - Setting::DEFAULT_CASHBACK_PER_VOUCHER));
 });

@@ -574,6 +574,18 @@ export type VoucherOrder = {
   vouchers?: { code: string; status: string }[]
 }
 
+export type MitraSettings = {
+  min_voucher_qty: number
+  cashback_per_voucher: number
+  min_cashback_qty: number
+}
+
+export async function getMitraSettings(): Promise<MitraSettings> {
+  const response = await apiRequest<MitraSettings>('/mitra/settings')
+
+  return response.data
+}
+
 export async function createVoucherOrder(payload: {
   name: string
   phone: string

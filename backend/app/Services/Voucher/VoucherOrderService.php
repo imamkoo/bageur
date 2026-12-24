@@ -38,19 +38,19 @@ final class VoucherOrderService
             throw ValidationException::withMessages(['phone' => 'Nomor HP tidak valid.']);
         }
 
+        $minimum = Setting::minVoucherQty();
+
+        if ($quantity < $minimum) {
+            throw ValidationException::withMessages([
+                'quantity' => "Minimal {$minimum} voucher per pesanan.",
+            ]);
+        }
+
         return DB::transaction(function () use ($name, $phone, $pin, $quantity): array {
             $user = User::query()->where('phone_number', $phone)->lockForUpdate()->first();
             $createdUser = false;
 
             if ($user === null) {
-                $minimum = Setting::minVoucherQty();
-
-                if ($quantity < $minimum) {
-                    throw ValidationException::withMessages([
-                        'quantity' => "Minimal {$minimum} voucher untuk menjadi Mitra.",
-                    ]);
-                }
-
                 $user = User::query()->create([
                     'name' => trim($name),
                     'email' => $phone.'@mitra.local',

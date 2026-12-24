@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
 import { MobileAppNavigation } from '../components/MobileAppNavigation'
-import { createVoucherOrder, createVoucherOrderSnapToken } from '../lib/api'
+import { createVoucherOrder, createVoucherOrderSnapToken, getMitraSettings } from '../lib/api'
 import { openMidtransSnap } from '../lib/midtransSnap'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
 
@@ -12,7 +12,7 @@ const inputClass =
 const labelClass = 'text-xs font-black uppercase tracking-[0.14em] text-ink/60'
 
 const UNIT_PRICE = 35000
-const DEFAULT_QUANTITY = 5
+const DEFAULT_MIN_QUANTITY = 5
 
 function formatRupiah(value: number): string {
   return `Rp ${value.toLocaleString('id-ID')}`
@@ -23,13 +23,46 @@ export function MitraCheckoutPage() {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [pin, setPin] = useState('')
-  const [quantity, setQuantity] = useState(String(DEFAULT_QUANTITY))
+  const [minQuantity, setMinQuantity] = useState(DEFAULT_MIN_QUANTITY)
+  const [quantity, setQuantity] = useState(String(DEFAULT_MIN_QUANTITY))
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
 
+  useEffect(() => {
+    let active = true
+
+    getMitraSettings()
+      .then((settings) => {
+        if (!active) {
+          return
+        }
+
+        const minimum = Math.max(1, settings.min_voucher_qty)
+        setMinQuantity(minimum)
+        setQuantity((current) => {
+          const currentNumber = Number(current)
+
+          return Number.isFinite(currentNumber) && currentNumber >= minimum ? current : String(minimum)
+        })
+      })
+      .catch(() => {
+        // Form tetap memakai batas default; backend tetap memvalidasi minimum.
+      })
+
+    return () => {
+      active = false
+    }
+  }, [])
+
   const quantityNumber = Number(quantity)
   const estimate = Number.isFinite(quantityNumber) && quantityNumber > 0 ? quantityNumber * UNIT_PRICE : 0
-  const canSubmit = Boolean(name.trim()) && isValidIndonesianPhone(phone) && pin.length >= 4 && quantityNumber >= 1
+  const canSubmit =
+    Boolean(name.trim()) &&
+    isValidIndonesianPhone(phone) &&
+    pin.length >= 4 &&
+    Number.isInteger(quantityNumber) &&
+    quantityNumber >= minQuantity &&
+    quantityNumber <= 10000
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -129,12 +162,13 @@ export function MitraCheckoutPage() {
               <input
                 type="number"
                 inputMode="numeric"
-                min={1}
+                min={minQuantity}
                 max={10000}
                 value={quantity}
                 onChange={(event) => setQuantity(event.target.value)}
                 className={inputClass}
               />
+              <span className="text-[11px] font-semibold text-ink/50">Minimal {minQuantity} voucher per pesanan.</span>
             </label>
 
             <div className="rounded-2xl bg-white p-4 shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)]">
@@ -148,9 +182,9 @@ export function MitraCheckoutPage() {
           </div>
 
           <p className="mt-4 rounded-2xl bg-white/70 p-4 text-xs font-semibold leading-5 text-ink/60">
-            Pembelian pertama membuat akun Mitra sekaligus dan memiliki jumlah minimum yang diatur admin. Akun Mitra
-            yang sudah ada bisa membeli mulai dari 1 voucher, tetapi cashback hanya diberikan bila jumlah voucher
-            mencapai minimum cashback yang diatur admin. Nomor HP yang sama dengan akun lama memakai PIN akun itu.
+            Setiap pembelian minimal {minQuantity} voucher, baik untuk akun Mitra baru maupun yang sudah ada. Cashback
+            hanya diberikan bila jumlah voucher mencapai minimum cashback yang diatur admin. Nomor HP yang sama dengan
+            akun lama memakai PIN akun itu.
           </p>
 
           {error ? (
