@@ -182,6 +182,17 @@ test('/mitra menyediakan tombol scan QR untuk mengisi kode voucher', async () =>
   assert.match(page, /<VoucherScannerModal/)
   assert.match(page, /updateRow\(target, 'voucher_code', code\)/)
 
+  // Scan berikutnya menggantikan kode lama (tidak nyangkut) dan mendukung
+  // scan beruntun tanpa menutup modal.
+  assert.match(page, /wasRegistrationOpen/)
+  assert.match(page, /setRows\(\[fresh\]\)/)
+  assert.match(page, /Scan beruntun/)
+  assert.match(page, /continuous=\{scanTarget === 'new'\}/)
+  assert.match(page, /isDuplicate=/)
+  assert.match(scanner, /continuous/)
+  assert.match(scanner, /isDuplicate/)
+  assert.match(scanner, /SAME_CODE_COOLDOWN_MS/)
+
   // Scanner memakai kamera belakang + jsQR dan membersihkan kamera saat ditutup.
   assert.match(scanner, /getUserMedia/)
   assert.match(scanner, /facingMode: \{ ideal: 'environment' \}/)

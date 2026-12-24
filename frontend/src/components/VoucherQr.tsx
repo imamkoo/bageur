@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 
 type QrInstance = {
   addData: (data: string) => void
@@ -50,7 +50,9 @@ type Props = {
   className?: string
 }
 
-export function VoucherQr({ code, className }: Props) {
+// Banyak QR tampil sekaligus (grid voucher). memo mencegah semua QR ikut
+// digambar ulang saat halaman memperbarui state lain (mis. hasil scan).
+export const VoucherQr = memo(function VoucherQr({ code, className }: Props) {
   const qrRef = useRef<HTMLDivElement>(null)
   const [isReady, setIsReady] = useState(false)
 
@@ -100,4 +102,4 @@ export function VoucherQr({ code, className }: Props) {
       />
     </div>
   )
-}
+})

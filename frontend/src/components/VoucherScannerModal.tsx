@@ -6,11 +6,20 @@ import { ScanQrIcon } from './icons'
 type Props = {
   onScan: (code: string) => void
   onClose: () => void
+  /**
+   * Mode scan beruntun: kamera tetap menyala setelah kode terbaca sehingga
+   * petugas bisa langsung mengarahkan ke QR berikutnya tanpa menutup modal.
+   */
+  continuous?: boolean
+  /** Kode yang sudah ada di daftar sehingga tidak perlu diterima lagi. */
+  isDuplicate?: (code: string) => boolean
 }
 
-const SCAN_INTERVAL_MS = 150
+const SCAN_INTERVAL_MS = 200
 const MAX_FRAME_WIDTH = 960
 const CENTER_CROP_SIZE = 640
+const SAME_CODE_COOLDOWN_MS = 3500
+const AFTER_SCAN_PAUSE_MS = 900
 
 function cameraErrorMessage(error: unknown): string {
   const name = error instanceof DOMException ? error.name : ''
@@ -31,21 +40,31 @@ function cameraErrorMessage(error: unknown): string {
   }
 }
 
-export function VoucherScannerModal({ onScan, onClose }: Props) {
+export function VoucherScannerModal({ onScan, onClose, continuous = false, isDuplicate }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const onScanRef = useRef(onScan)
+  const isDuplicateRef = useRef(isDuplicate)
+  const continuousRef = useRef(continuous)
   const [error, setError] = useState('')
   const [isStarting, setIsStarting] = useState(true)
+  const [lastCode, setLastCode] = useState('')
+  const [scanCount, setScanCount] = useState(0)
+  const [skipNote, setSkipNote] = useState('')
 
   useEffect(() => {
     onScanRef.current = onScan
-  }, [onScan])
+    isDuplicateRef.current = isDuplicate
+    continuousRef.current = continuous
+  }, [onScan, isDuplicate, continuous])
 
   useEffect(() => {
     let isCancelled = false
     let rafId = 0
     let lastScanAt = 0
+    let lastAcceptedCode = ''
+    let lastAcceptedAt = -Infinity
+    let pauseUntil = 0
     const canvas = document.createElement('canvas')
     const context = canvas.getContext('2d', { willReadFrequently: true })
 
@@ -58,6 +77,46 @@ export function VoucherScannerModal({ onScan, onClose }: Props) {
       }
     }
 
+    function decodeCenter(jsQR: ScanQr, video: HTMLVideoElement): string {
+      if (!context) {
+        return ''
+      }
+
+      const vw = video.videoWidth
+      const vh = video.videoHeight
+      const side = Math.min(vw, vh)
+      const cropSize = Math.min(side, CENTER_CROP_SIZE)
+
+      // Coba kotak tengah dulu (lebih kecil = lebih cepat, dan sesuai bingkai
+      // panduan di layar). Bingkai penuh hanya dipakai bila kotak tengah gagal.
+      canvas.width = cropSize
+      canvas.height = cropSize
+      context.drawImage(
+        video,
+        Math.round((vw - side) / 2),
+        Math.round((vh - side) / 2),
+        side,
+        side,
+        0,
+        0,
+        cropSize,
+        cropSize,
+      )
+      let code = decodeVoucherFromFrame(jsQR, context.getImageData(0, 0, canvas.width, canvas.height))
+
+      if (code) {
+        return code
+      }
+
+      const scale = Math.min(1, MAX_FRAME_WIDTH / vw)
+      canvas.width = Math.max(1, Math.round(vw * scale))
+      canvas.height = Math.max(1, Math.round(vh * scale))
+      context.drawImage(video, 0, 0, canvas.width, canvas.height)
+      code = decodeVoucherFromFrame(jsQR, context.getImageData(0, 0, canvas.width, canvas.height))
+
+      return code
+    }
+
     function scanFrame(jsQR: ScanQr) {
       if (isCancelled || !videoRef.current || !context) {
         return
@@ -66,46 +125,45 @@ export function VoucherScannerModal({ onScan, onClose }: Props) {
       const video = videoRef.current
       const now = performance.now()
 
-      if (now - lastScanAt >= SCAN_INTERVAL_MS && video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
+      if (
+        now >= pauseUntil &&
+        now - lastScanAt >= SCAN_INTERVAL_MS &&
+        video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA &&
+        video.videoWidth > 0
+      ) {
         lastScanAt = now
-        const vw = video.videoWidth
-        const vh = video.videoHeight
-        const scale = Math.min(1, MAX_FRAME_WIDTH / vw)
-        canvas.width = Math.max(1, Math.round(vw * scale))
-        canvas.height = Math.max(1, Math.round(vh * scale))
-        context.drawImage(video, 0, 0, canvas.width, canvas.height)
-
-        const fullFrame = context.getImageData(0, 0, canvas.width, canvas.height)
-        let code = decodeVoucherFromFrame(jsQR, fullFrame)
-
-        // Layar preview memakai object-cover (persegi di tengah). Coba juga
-        // crop tengah beresolusi penuh agar QR yang tampak "pas di kotak"
-        // tetap terbaca meskipun di bingkai penuh terlihat kecil.
-        if (!code) {
-          const side = Math.min(vw, vh)
-          const cropSize = Math.min(side, CENTER_CROP_SIZE)
-          canvas.width = cropSize
-          canvas.height = cropSize
-          context.drawImage(
-            video,
-            Math.round((vw - side) / 2),
-            Math.round((vh - side) / 2),
-            side,
-            side,
-            0,
-            0,
-            cropSize,
-            cropSize,
-          )
-          const centerFrame = context.getImageData(0, 0, canvas.width, canvas.height)
-          code = decodeVoucherFromFrame(jsQR, centerFrame)
-        }
+        const code = decodeCenter(jsQR, video)
 
         if (code) {
-          isCancelled = true
-          stopStream()
-          onScanRef.current(code)
-          return
+          const sameRecently =
+            code === lastAcceptedCode && now - lastAcceptedAt < SAME_CODE_COOLDOWN_MS
+
+          if (sameRecently) {
+            // QR yang sama masih di depan kamera: jangan diulang.
+            rafId = requestAnimationFrame(() => scanFrame(jsQR))
+            return
+          }
+
+          lastAcceptedCode = code
+          lastAcceptedAt = now
+          setLastCode(code)
+          setSkipNote('')
+
+          if (isDuplicateRef.current?.(code)) {
+            setSkipNote(`Kode ${code} sudah ada di daftar.`)
+            pauseUntil = now + AFTER_SCAN_PAUSE_MS
+          } else {
+            setScanCount((count) => count + 1)
+            onScanRef.current(code)
+
+            if (!continuousRef.current) {
+              isCancelled = true
+              stopStream()
+              return
+            }
+
+            pauseUntil = now + AFTER_SCAN_PAUSE_MS
+          }
         }
       }
 
@@ -179,7 +237,9 @@ export function VoucherScannerModal({ onScan, onClose }: Props) {
               Scan QR voucher
             </h2>
             <p className="mt-1 text-xs font-semibold text-ink/55">
-              Arahkan kamera ke QR pada voucher. Kode voucher terisi otomatis.
+              {continuous
+                ? 'Kamera tetap aktif — arahkan ke QR berikutnya untuk scan beruntun.'
+                : 'Arahkan kamera ke QR pada voucher. Kode voucher terisi otomatis.'}
             </p>
           </div>
           <button
@@ -211,10 +271,20 @@ export function VoucherScannerModal({ onScan, onClose }: Props) {
               {error}
             </div>
           ) : null}
+          {lastCode && !error ? (
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-xl bg-black/75 px-3 py-2 text-xs font-black text-white">
+              <span className="font-mono tracking-[0.14em]">{lastCode}</span>
+              <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-emerald-300">
+                {continuous ? `Terbaca (${scanCount})` : 'Terbaca'}
+              </span>
+            </div>
+          ) : null}
         </div>
 
         {error ? (
           <p className="mt-3 rounded-2xl bg-[#fef2f2] p-3 text-xs font-bold text-[#b91c1c]">{error}</p>
+        ) : skipNote ? (
+          <p className="mt-3 rounded-2xl bg-[#fffbeb] p-3 text-xs font-bold text-[#b45309]">{skipNote}</p>
         ) : (
           <p className="mt-3 text-center text-[11px] font-semibold text-ink/45">
             QR terbaca otomatis — tidak perlu tekan tombol apa pun.

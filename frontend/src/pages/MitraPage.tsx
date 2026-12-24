@@ -340,6 +340,7 @@ export function MitraPage() {
 
   function handleScan(code: string) {
     const target = scanTarget
+    const wasRegistrationOpen = isRegistrationOpen
 
     setScanTarget(null)
 
@@ -348,22 +349,31 @@ export function MitraPage() {
     }
 
     if (target === 'new') {
-      const editableRow = rows.find((row) => row.voucher_code.length === 0)
-
-      setIsRegistrationOpen(true)
-
-      if (editableRow) {
-        updateRow(editableRow.id, 'voucher_code', code)
-      } else {
-        const created = { ...newRow(editions[0]?.slug ?? 'reguler', ''), voucher_code: code }
-        setRows((current) => [...current, created])
-        setRowErrors((current) => {
-          const next = { ...current }
-          delete next[created.id]
-          return next
-        })
+      // Scan dari tombol utama saat form pendaftaran tertutup = mulai
+      // pendaftaran baru. Baris lama tidak boleh terbawa: kode terakhir yang
+      // di-scan harus menggantikan kode sebelumnya.
+      if (!wasRegistrationOpen) {
+        const fresh = { ...newRow(editions[0]?.slug ?? 'reguler', ''), voucher_code: code }
+        setRows([fresh])
+        setRowErrors({})
+        setResults({})
+        setSubmitMessage('')
+        setIsRegistrationOpen(true)
+        return
       }
 
+      // Form sudah terbuka: isi baris terakhir yang masih kosong, atau
+      // tambah baris baru di bawah (urutan scan = urutan peserta).
+      setRows((current) => {
+        const last = current[current.length - 1]
+
+        if (last && last.voucher_code.length === 0) {
+          return current.map((row) => (row.id === last.id ? { ...row, voucher_code: code } : row))
+        }
+
+        return [...current, { ...newRow(editions[0]?.slug ?? 'reguler', ''), voucher_code: code }]
+      })
+      setIsRegistrationOpen(true)
       return
     }
 
@@ -866,7 +876,15 @@ export function MitraPage() {
                   >
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <h2 className="text-xl font-black tracking-[-0.03em]">Daftarkan peserta</h2>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openScanner('new')}
+                          className="inline-flex items-center gap-1.5 rounded-full border-2 border-brand bg-white px-4 py-2 text-xs font-black text-brand transition hover:bg-brand hover:text-white"
+                        >
+                          <ScanQrIcon className="h-4 w-4" />
+                          Scan beruntun
+                        </button>
                         <button
                           type="button"
                           onClick={addRow}
@@ -1128,6 +1146,12 @@ export function MitraPage() {
 
             {scanTarget ? (
               <VoucherScannerModal
+                continuous={scanTarget === 'new'}
+                isDuplicate={(code) =>
+                  rows.some(
+                    (row) => row.voucher_code === code && (scanTarget === 'new' || row.id !== scanTarget),
+                  )
+                }
                 onScan={handleScan}
                 onClose={() => setScanTarget(null)}
               />
