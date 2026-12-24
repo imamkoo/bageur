@@ -65,6 +65,14 @@ export function saveAudience(audience, storage) {
   }
 }
 
+export function clearAudience(storage) {
+  try {
+    safeStorage(storage)?.removeItem(AUDIENCE_STORAGE_KEY)
+  } catch {
+    // Pilihan peran hanya hilang saat app ditutup.
+  }
+}
+
 export function shouldClearMitraToken(error) {
   return Boolean(error) && typeof error === 'object' && error.status === 401
 }

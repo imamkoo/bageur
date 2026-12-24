@@ -4,6 +4,7 @@ import test from 'node:test'
 import {
   AUDIENCE_STORAGE_KEY,
   MITRA_TOKEN_STORAGE_KEY,
+  clearAudience,
   clearMitraToken,
   readAudience,
   readMitraToken,
@@ -93,6 +94,20 @@ test('rejects missing or serialized-undefined tokens', () => {
 
   storage.setItem(MITRA_TOKEN_STORAGE_KEY, 'null')
   assert.equal(readMitraToken(storage), null)
+})
+
+test('clearAudience removes the stored audience and tolerates failing storage', () => {
+  const storage = memoryStorage()
+  saveAudience('mitra', storage)
+  clearAudience(storage)
+  assert.equal(readAudience(storage), null)
+
+  const broken = {
+    removeItem() {
+      throw new Error('denied')
+    },
+  }
+  assert.doesNotThrow(() => clearAudience(broken))
 })
 
 test('only a 401 clears the stored token', () => {

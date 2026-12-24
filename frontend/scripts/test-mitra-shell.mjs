@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { MITRA_TABS, isMitraRoute, mitraActiveTab, shouldResumeMitra } from '../src/lib/mitraShell.mjs'
+
+test('mitra tabs are Beranda, Daftar, Beli, Akun with exact routes', () => {
+  assert.deepEqual(
+    MITRA_TABS.map((tab) => tab.to),
+    ['/mitra', '/mitra/daftar', '/mitra/checkout', '/mitra/akun'],
+  )
+  assert.deepEqual(
+    MITRA_TABS.map((tab) => tab.label),
+    ['Beranda', 'Daftar', 'Beli', 'Akun'],
+  )
+})
+
+test('active tab resolves nested mitra paths', () => {
+  assert.equal(mitraActiveTab('/mitra'), '/mitra')
+  assert.equal(mitraActiveTab('/mitra/daftar'), '/mitra/daftar')
+  assert.equal(mitraActiveTab('/mitra/checkout'), '/mitra/checkout')
+  assert.equal(mitraActiveTab('/mitra/pesanan/ABC123'), '/mitra/checkout')
+  assert.equal(mitraActiveTab('/mitra/akun'), '/mitra/akun')
+  assert.equal(mitraActiveTab('/booking'), null)
+})
+
+test('isMitraRoute only matches /mitra and its children', () => {
+  assert.equal(isMitraRoute('/mitra'), true)
+  assert.equal(isMitraRoute('/mitra/akun'), true)
+  assert.equal(isMitraRoute('/mitra-lain'), false)
+  assert.equal(isMitraRoute('/'), false)
+})
+
+test('shouldResumeMitra only resumes from app root', () => {
+  assert.equal(shouldResumeMitra({ audience: 'mitra', isApp: true, pathname: '/', search: '' }), true)
+  assert.equal(shouldResumeMitra({ audience: 'mitra', isApp: false, pathname: '/', search: '' }), false)
+  assert.equal(shouldResumeMitra({ audience: 'mitra', isApp: true, pathname: '/', search: '?x=1' }), false)
+  assert.equal(shouldResumeMitra({ audience: 'mitra', isApp: true, pathname: '/mitra/akun', search: '' }), false)
+  assert.equal(shouldResumeMitra({ audience: 'peserta', isApp: true, pathname: '/', search: '' }), false)
+})
