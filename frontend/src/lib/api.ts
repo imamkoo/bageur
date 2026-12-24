@@ -152,7 +152,7 @@ export type RegistrationPayload = {
   /** Community enrollment identity for institution_type = KOMUNITAS. */
   community_id?: number
   period_id?: number
-  /** Kode voucher pembayaran tunai dari relawan (6 karakter). */
+  /** Kode voucher pembayaran tunai dari Mitra (6 karakter). */
   voucher_code?: string
 }
 
@@ -526,28 +526,21 @@ export async function verifyVoucher(code: string, edition?: string): Promise<Vou
   return response.data
 }
 
-export type VolunteerIdentity = {
+export type MitraIdentity = {
   name?: string | null
   phone_number?: string | null
 }
 
-export async function volunteerLogin(volunteerPhone: string, pin: string): Promise<VolunteerIdentity> {
-  const response = await apiRequest<VolunteerIdentity>('/vouchers/volunteer/login', {
+export async function mitraLogin(phone: string, pin: string): Promise<MitraIdentity> {
+  const response = await apiRequest<MitraIdentity>('/mitra/login', {
     method: 'POST',
-    body: JSON.stringify({ volunteer_phone: volunteerPhone, pin }),
+    body: JSON.stringify({ phone, pin }),
   })
 
   return response.data
 }
 
-export async function registerVolunteer(name: string, volunteerPhone: string, pin: string): Promise<void> {
-  await apiRequest('/vouchers/volunteer/register', {
-    method: 'POST',
-    body: JSON.stringify({ name, volunteer_phone: volunteerPhone, pin }),
-  })
-}
-
-export type VolunteerVoucher = {
+export type MitraVoucher = {
   code: string
   status: string
   amount?: number | null
@@ -556,11 +549,72 @@ export type VolunteerVoucher = {
   payment?: number | null
 }
 
-export async function getMyVouchers(volunteerPhone: string, pin: string): Promise<VolunteerVoucher[]> {
-  const response = await apiRequest<VolunteerVoucher[]>('/vouchers/my-vouchers', {
+export async function getMyVouchers(phone: string, pin: string): Promise<MitraVoucher[]> {
+  const response = await apiRequest<MitraVoucher[]>('/mitra/my-vouchers', {
     method: 'POST',
-    body: JSON.stringify({ volunteer_phone: volunteerPhone, pin }),
+    body: JSON.stringify({ phone, pin }),
   })
+
+  return response.data
+}
+
+export type VoucherOrderStatus = 'menunggu' | 'lunas' | 'gagal' | 'kedaluwarsa'
+
+export type VoucherOrder = {
+  order_code: string
+  status: VoucherOrderStatus
+  quantity: number
+  unit_price: number
+  cashback_per_voucher: number
+  total_amount: number
+  paid_at?: string | null
+  expires_at?: string | null
+  created_at?: string | null
+  created_user?: boolean
+  vouchers?: { code: string; status: string }[]
+}
+
+export async function createVoucherOrder(payload: {
+  name: string
+  phone: string
+  pin: string
+  quantity: number
+}): Promise<VoucherOrder> {
+  const response = await apiRequest<VoucherOrder>('/mitra/voucher-orders', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+
+  return response.data
+}
+
+export async function getVoucherOrder(orderCode: string): Promise<VoucherOrder> {
+  const response = await apiRequest<VoucherOrder>(`/mitra/voucher-orders/${encodeURIComponent(orderCode)}`)
+
+  return response.data
+}
+
+export type VoucherOrderSnapToken = {
+  order_code: string
+  snap_token: string
+  client_key: string
+  is_production: boolean
+}
+
+export async function createVoucherOrderSnapToken(orderCode: string): Promise<VoucherOrderSnapToken> {
+  const response = await apiRequest<VoucherOrderSnapToken>(
+    `/mitra/voucher-orders/${encodeURIComponent(orderCode)}/snap-token`,
+    { method: 'POST' },
+  )
+
+  return response.data
+}
+
+export async function syncVoucherOrder(orderCode: string): Promise<VoucherOrder> {
+  const response = await apiRequest<VoucherOrder>(
+    `/mitra/voucher-orders/${encodeURIComponent(orderCode)}/sync`,
+    { method: 'POST' },
+  )
 
   return response.data
 }
@@ -585,13 +639,13 @@ export type BulkRegistrationResult = {
   error: string | null
 }
 
-export async function bulkRegisterVolunteer(payload: {
-  volunteer_phone: string
+export async function bulkRegisterMitra(payload: {
+  phone: string
   pin: string
   idempotency_key: string
   registrations: BulkRegistrationItem[]
 }): Promise<BulkRegistrationResult[]> {
-  const response = await apiRequest<{ results: BulkRegistrationResult[] }>('/vouchers/bulk-register', {
+  const response = await apiRequest<{ results: BulkRegistrationResult[] }>('/mitra/bulk-register', {
     method: 'POST',
     body: JSON.stringify(payload),
   })

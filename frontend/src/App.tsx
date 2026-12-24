@@ -18,8 +18,14 @@ const PrivacyPage = lazy(() =>
 const SupportPage = lazy(() =>
   import('./pages/SupportPage').then((module) => ({ default: module.SupportPage })),
 )
-const RelawanPage = lazy(() =>
-  import('./pages/RelawanPage').then((module) => ({ default: module.RelawanPage })),
+const MitraPage = lazy(() =>
+  import('./pages/MitraPage').then((module) => ({ default: module.MitraPage })),
+)
+const MitraCheckoutPage = lazy(() =>
+  import('./pages/MitraCheckoutPage').then((module) => ({ default: module.MitraCheckoutPage })),
+)
+const MitraOrderPage = lazy(() =>
+  import('./pages/MitraOrderPage').then((module) => ({ default: module.MitraOrderPage })),
 )
 
 const BookingPage = lazy(() =>
@@ -152,7 +158,9 @@ function App() {
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/support" element={<SupportPage />} />
-            <Route path="/relawan" element={<RelawanPage />} />
+            <Route path="/mitra" element={<MitraPage />} />
+            <Route path="/mitra/checkout" element={<MitraCheckoutPage />} />
+            <Route path="/mitra/pesanan/:kode" element={<MitraOrderPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

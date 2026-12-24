@@ -1,6 +1,6 @@
 /**
  * Kode voucher: huruf besar tanpa I, L, O dan angka tanpa 0, 1 supaya
- * relawan tidak salah ketik saat membaca dari kertas di jaringan buruk.
+ * Mitra tidak salah ketik saat membaca dari kertas di jaringan buruk.
  */
 export const VOUCHER_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 

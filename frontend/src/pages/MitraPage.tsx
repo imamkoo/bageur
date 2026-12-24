@@ -1,25 +1,26 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
 import { VoucherPrintModal } from '../components/VoucherPrintModal'
 import { VoucherQr } from '../components/VoucherQr'
 import { VoucherScannerModal } from '../components/VoucherScannerModal'
 import { ScanQrIcon } from '../components/icons'
 import {
-  bulkRegisterVolunteer,
+  bulkRegisterMitra,
   getDistricts,
   getMyVouchers,
   getPriceCategories,
-  registerVolunteer,
-  volunteerLogin,
+  mitraLogin,
   type ApiDistrict,
   type ApiPriceCategory,
   type BulkRegistrationItem,
   type EducationLevel,
   type InstitutionType,
-  type VolunteerIdentity,
-  type VolunteerVoucher,
+  type MitraIdentity,
+  type MitraVoucher,
 } from '../lib/api'
+import { BRAND_COLOR, PROGRAM_NAME, TAGLINE } from '../lib/brand'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
 import { normalizeVoucherCode, VOUCHER_CODE_LENGTH } from '../lib/voucher.mjs'
 
@@ -29,9 +30,6 @@ const labelClass = 'text-xs font-black uppercase tracking-[0.14em] text-ink/60'
 const errorClass = 'mt-1.5 text-xs font-semibold text-[#b91c1c]'
 
 const educationLevels: EducationLevel[] = ['SD', 'SMP', 'SMA', 'UMUM']
-const PROGRAM_NAME = 'BAGEUR'
-const BRAND_COLOR = '#c2410c'
-const TAGLINE = "Gerakan Menulis Al-Qur'an · Bandung"
 const VOUCHERS_PER_PAGE = 12
 const PRINT_QUANTITY_PRESETS = [10, 25, 50, 100]
 const institutionChoices: { value: InstitutionType; label: string }[] = [
@@ -184,7 +182,7 @@ function formatDateTime(value: string): string {
   })
 }
 
-function voucherMeta(voucher: VolunteerVoucher): string[] {
+function voucherMeta(voucher: MitraVoucher): string[] {
   const meta: string[] = []
 
   if (voucher.amount) {
@@ -202,23 +200,17 @@ function voucherMeta(voucher: VolunteerVoucher): string[] {
   return meta
 }
 
-export function RelawanPage() {
+export function MitraPage() {
   const [phone, setPhone] = useState('')
   const [pin, setPin] = useState('')
-  const [identity, setIdentity] = useState<VolunteerIdentity | null>(null)
+  const [identity, setIdentity] = useState<MitraIdentity | null>(null)
   const [isLoggingIn, setIsLoggingIn] = useState(false)
   const [loginError, setLoginError] = useState('')
 
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login')
-  const [registerName, setRegisterName] = useState('')
-  const [isRegistering, setIsRegistering] = useState(false)
-  const [registerError, setRegisterError] = useState('')
-  const [registerMessage, setRegisterMessage] = useState('')
-
-  const [vouchers, setVouchers] = useState<VolunteerVoucher[]>([])
+  const [vouchers, setVouchers] = useState<MitraVoucher[]>([])
   const [voucherError, setVoucherError] = useState('')
   const [isLoadingVouchers, setIsLoadingVouchers] = useState(false)
-  const [printVouchers, setPrintVouchers] = useState<VolunteerVoucher[] | null>(null)
+  const [printVouchers, setPrintVouchers] = useState<MitraVoucher[] | null>(null)
   const [voucherPage, setVoucherPage] = useState(1)
   const [voucherFilter, setVoucherFilter] = useState<VoucherFilter>('semua')
   const [printQuantity, setPrintQuantity] = useState(50)
@@ -262,12 +254,12 @@ export function RelawanPage() {
     }
   }, [])
 
-  async function loadVouchers(volunteerPhone: string, volunteerPin: string) {
+  async function loadVouchers(mitraPhone: string, mitraPin: string) {
     setIsLoadingVouchers(true)
     setVoucherError('')
 
     try {
-      const fetched = await getMyVouchers(volunteerPhone, volunteerPin)
+      const fetched = await getMyVouchers(mitraPhone, mitraPin)
       setVouchers([...fetched].sort((a, b) => statusRank(a.status) - statusRank(b.status)))
     } catch (error) {
       setVoucherError(error instanceof Error ? error.message : 'Voucher belum dapat dimuat.')
@@ -284,33 +276,14 @@ export function RelawanPage() {
     const normalizedPhone = normalizeIndonesianPhone(phone)
 
     try {
-      const nextIdentity = await volunteerLogin(normalizedPhone, pin)
+      const nextIdentity = await mitraLogin(normalizedPhone, pin)
       setIdentity(nextIdentity)
       setPhone(normalizedPhone)
       await loadVouchers(normalizedPhone, pin)
     } catch (error) {
-      setLoginError(error instanceof Error ? error.message : 'Login relawan gagal. Periksa nomor HP dan PIN.')
+      setLoginError(error instanceof Error ? error.message : 'Login Mitra gagal. Periksa nomor HP dan PIN.')
     } finally {
       setIsLoggingIn(false)
-    }
-  }
-
-  async function handleRegister(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setRegisterError('')
-    setRegisterMessage('')
-    setIsRegistering(true)
-
-    try {
-      await registerVolunteer(registerName.trim(), normalizeIndonesianPhone(phone), pin)
-      setRegisterMessage('Pendaftaran diterima. Akun bisa dipakai setelah disetujui admin.')
-      setRegisterName('')
-      setPin('')
-      setAuthMode('login')
-    } catch (error) {
-      setRegisterError(error instanceof Error ? error.message : 'Pendaftaran relawan gagal. Coba lagi.')
-    } finally {
-      setIsRegistering(false)
     }
   }
 
@@ -324,9 +297,6 @@ export function RelawanPage() {
     setVoucherError('')
     setResults({})
     setSubmitMessage('')
-    setAuthMode('login')
-    setRegisterError('')
-    setRegisterMessage('')
   }
 
   function updateRow(id: string, field: keyof ParticipantRow, value: string) {
@@ -417,8 +387,8 @@ export function RelawanPage() {
     setSubmitMessage('')
 
     try {
-      const response = await bulkRegisterVolunteer({
-        volunteer_phone: phone,
+      const response = await bulkRegisterMitra({
+        phone,
         pin,
         idempotency_key: createId(),
         registrations: targetRows.map(toBulkItem),
@@ -534,7 +504,7 @@ export function RelawanPage() {
     setPrintVouchers(filteredVouchers.slice(0, next))
   }
 
-  function openPrint(vouchersToPrint: VolunteerVoucher[]) {
+  function openPrint(vouchersToPrint: MitraVoucher[]) {
     setPrintQuantity(vouchersToPrint.length)
     setPrintVouchers(vouchersToPrint)
   }
@@ -545,26 +515,13 @@ export function RelawanPage() {
 
       <main className="mx-auto w-full max-w-[820px] px-5 pb-28 pt-10 sm:pt-14 lg:pb-20">
         {!identity ? (
-          authMode === 'register' ? (
             <form
-              onSubmit={handleRegister}
+              onSubmit={handleLogin}
               className="mt-8 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9"
             >
-              <h2 className="text-xl font-black tracking-[-0.03em]">Daftar sebagai relawan</h2>
-              <p className="mt-2 text-sm font-medium text-ink/60">Akun bisa dipakai setelah disetujui admin.</p>
+              <h2 className="text-xl font-black tracking-[-0.03em]">Masuk sebagai Mitra</h2>
 
               <div className="mt-5 grid gap-4">
-                <label className="flex flex-col gap-1">
-                  <span className={labelClass}>Nama Lengkap</span>
-                  <input
-                    type="text"
-                    value={registerName}
-                    placeholder="Nama relawan"
-                    onChange={(event) => setRegisterName(event.target.value)}
-                    className={inputClass}
-                  />
-                </label>
-
                 <label className="flex flex-col gap-1">
                   <span className={labelClass}>Nomor HP</span>
                   <input
@@ -584,61 +541,6 @@ export function RelawanPage() {
                     inputMode="numeric"
                     pattern="[0-9]*"
                     value={pin}
-                    placeholder="PIN yang ingin dipakai (min. 4 karakter)"
-                    onChange={(event) => setPin(event.target.value)}
-                    className={inputClass}
-                  />
-                </label>
-              </div>
-
-              {registerError ? <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{registerError}</p> : null}
-
-              <button
-                type="submit"
-                disabled={isRegistering || !registerName || !phone || pin.length < 4}
-                className="mt-6 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isRegistering ? 'Mendaftar...' : 'Daftar'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('login')
-                  setRegisterError('')
-                }}
-                className="mt-4 w-full text-center text-xs font-bold text-brand underline"
-              >
-                Sudah punya akun? Masuk
-              </button>
-            </form>
-          ) : (
-            <form
-              onSubmit={handleLogin}
-              className="mt-8 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9"
-            >
-              <h2 className="text-xl font-black tracking-[-0.03em]">Masuk sebagai relawan</h2>
-
-              <div className="mt-5 grid gap-4">
-                <label className="flex flex-col gap-1">
-                  <span className={labelClass}>Nomor HP Relawan</span>
-                  <input
-                    type="tel"
-                    inputMode="tel"
-                    value={phone}
-                    placeholder="Contoh: 081234567890"
-                    onChange={(event) => setPhone(event.target.value)}
-                    className={inputClass}
-                  />
-                </label>
-
-                <label className="flex flex-col gap-1">
-                  <span className={labelClass}>PIN Relawan</span>
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={pin}
                     placeholder="Masukkan PIN Anda"
                     onChange={(event) => setPin(event.target.value)}
                     className={inputClass}
@@ -647,7 +549,6 @@ export function RelawanPage() {
               </div>
 
               {loginError ? <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{loginError}</p> : null}
-              {registerMessage ? <p className="mt-4 rounded-2xl bg-[#ecfdf5] p-4 text-sm font-bold text-[#047857]">{registerMessage}</p> : null}
 
               <button
                 type="submit"
@@ -657,26 +558,20 @@ export function RelawanPage() {
                 {isLoggingIn ? 'Memeriksa...' : 'Masuk'}
               </button>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('register')
-                  setLoginError('')
-                  setRegisterMessage('')
-                }}
-                className="mt-4 w-full text-center text-xs font-bold text-brand underline"
+              <Link
+                to="/mitra/checkout"
+                className="mt-4 block w-full text-center text-xs font-bold text-brand underline"
               >
-                Belum punya akun? Daftar sebagai relawan
-              </button>
+                Belum punya akun? Beli voucher untuk menjadi Mitra
+              </Link>
             </form>
-          )
         ) : (
           <div className="mt-8 space-y-6">
             <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)]">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-xs font-black uppercase tracking-[0.14em] text-ink/50">Masuk sebagai</p>
-                  <p className="mt-1 text-lg font-black">{identity.name ?? 'Relawan'}</p>
+                  <p className="mt-1 text-lg font-black">{identity.name ?? 'Mitra'}</p>
                   <p className="text-sm font-semibold text-ink/60">{identity.phone_number ?? phone}</p>
                 </div>
                 <button
@@ -687,6 +582,19 @@ export function RelawanPage() {
                   Keluar
                 </button>
               </div>
+
+              <Link
+                to="/mitra/checkout"
+                className="mt-5 flex items-center justify-between gap-3 rounded-2xl bg-brand px-5 py-4 text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.55)] transition hover:bg-brand-dark"
+              >
+                <span>
+                  <span className="block text-base font-black">Beli voucher</span>
+                  <span className="block text-[11px] font-semibold text-white/75">
+                    Tambah voucher untuk mendaftarkan peserta
+                  </span>
+                </span>
+                <span className="text-xl leading-none">→</span>
+              </Link>
 
               <div className="mt-5 grid gap-3 sm:grid-cols-3">
                 <button
@@ -1210,7 +1118,7 @@ export function RelawanPage() {
                 programName={PROGRAM_NAME}
                 brandColor={BRAND_COLOR}
                 tagline={TAGLINE}
-                volunteerName={identity?.name ?? undefined}
+                mitraName={identity?.name ?? undefined}
                 totalAvailable={filteredVouchers.length}
                 onQuantityChange={setFilteredPrintQuantity}
                 onClose={() => setPrintVouchers(null)}

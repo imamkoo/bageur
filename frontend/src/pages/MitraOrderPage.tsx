@@ -1,0 +1,378 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { AppNavbar } from '../components/AppNavbar'
+import { VoucherPrintModal } from '../components/VoucherPrintModal'
+import { VoucherQr } from '../components/VoucherQr'
+import {
+  ApiError,
+  createVoucherOrderSnapToken,
+  getVoucherOrder,
+  syncVoucherOrder,
+  type MitraVoucher,
+  type VoucherOrder,
+  type VoucherOrderStatus,
+} from '../lib/api'
+import { BRAND_COLOR, PROGRAM_NAME, TAGLINE } from '../lib/brand'
+import { openMidtransSnap } from '../lib/midtransSnap'
+
+const STATUS_LABEL: Record<VoucherOrderStatus, string> = {
+  menunggu: 'Menunggu pembayaran',
+  lunas: 'Lunas',
+  gagal: 'Gagal',
+  kedaluwarsa: 'Kedaluwarsa',
+}
+
+const STATUS_BADGE_CLASS: Record<VoucherOrderStatus, string> = {
+  menunggu: 'bg-[#fffbeb] text-[#b45309]',
+  lunas: 'bg-[#ecfdf5] text-[#047857]',
+  gagal: 'bg-[#fef2f2] text-[#b91c1c]',
+  kedaluwarsa: 'bg-black/[0.06] text-ink/60',
+}
+
+function formatRupiah(value: number): string {
+  return `Rp ${value.toLocaleString('id-ID')}`
+}
+
+function formatDateTime(value?: string | null): string {
+  if (!value) {
+    return '-'
+  }
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return value
+  }
+
+  return date.toLocaleString('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+export function MitraOrderPage() {
+  const { kode = '' } = useParams<{ kode: string }>()
+  const [order, setOrder] = useState<VoucherOrder | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [notFound, setNotFound] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [isSyncing, setIsSyncing] = useState(false)
+  const [syncNote, setSyncNote] = useState('')
+  const [isPaying, setIsPaying] = useState(false)
+  const [payError, setPayError] = useState('')
+  const [printVouchers, setPrintVouchers] = useState<MitraVoucher[] | null>(null)
+
+  useEffect(() => {
+    let active = true
+
+    async function fetchOrder() {
+      try {
+        const data = await getVoucherOrder(kode)
+
+        if (!active) {
+          return
+        }
+
+        setOrder(data)
+        setNotFound(false)
+        setLoadError('')
+      } catch (error) {
+        if (!active) {
+          return
+        }
+
+        if (error instanceof ApiError && error.status === 404) {
+          setNotFound(true)
+        } else {
+          setLoadError(error instanceof Error ? error.message : 'Pesanan belum dapat dimuat.')
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false)
+        }
+      }
+    }
+
+    void fetchOrder()
+
+    return () => {
+      active = false
+    }
+  }, [kode])
+
+  // Selama menunggu bayar, status ditarik ulang berkala; berhenti setelah final.
+  useEffect(() => {
+    if (order?.status !== 'menunggu') {
+      return
+    }
+
+    const timer = window.setInterval(() => {
+      getVoucherOrder(kode)
+        .then((data) => setOrder(data))
+        .catch(() => {
+          // Abaikan gangguan sementara; tombol cek status tetap tersedia.
+        })
+    }, 6000)
+
+    return () => window.clearInterval(timer)
+  }, [order?.status, kode])
+
+  async function reload() {
+    setIsLoading(true)
+
+    try {
+      const data = await getVoucherOrder(kode)
+      setOrder(data)
+      setNotFound(false)
+      setLoadError('')
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        setNotFound(true)
+      } else {
+        setLoadError(error instanceof Error ? error.message : 'Pesanan belum dapat dimuat.')
+      }
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  async function handleSync() {
+    setIsSyncing(true)
+    setSyncNote('')
+
+    try {
+      const updated = await syncVoucherOrder(kode)
+      setOrder(updated)
+
+      if (updated.status === 'menunggu') {
+        setSyncNote('Pembayaran belum tercatat di gateway. Jika baru membayar, tunggu beberapa saat lalu cek lagi.')
+      }
+    } catch (error) {
+      setSyncNote(error instanceof Error ? error.message : 'Status pembayaran belum dapat diperiksa. Coba lagi.')
+    } finally {
+      setIsSyncing(false)
+    }
+  }
+
+  async function handlePay() {
+    setIsPaying(true)
+    setPayError('')
+
+    try {
+      const token = await createVoucherOrderSnapToken(kode)
+      await openMidtransSnap(token.snap_token, token.client_key, token.is_production, {
+        onClose: () => {
+          void reload()
+        },
+      })
+    } catch (error) {
+      setPayError(error instanceof Error ? error.message : 'Halaman pembayaran belum dapat dibuka. Coba lagi.')
+    } finally {
+      setIsPaying(false)
+    }
+  }
+
+  function openPrint() {
+    if (!order?.vouchers?.length) {
+      return
+    }
+
+    setPrintVouchers(
+      order.vouchers.map((voucher) => ({
+        code: voucher.code,
+        status: voucher.status,
+        amount: order.unit_price,
+        expired_at: null,
+        used_at: null,
+        payment: null,
+      })),
+    )
+  }
+
+  return (
+    <div className="min-h-dvh bg-cream text-ink">
+      <AppNavbar />
+
+      <main className="mx-auto w-full max-w-[820px] px-5 pb-28 pt-10 sm:pt-14 lg:pb-20">
+        <Link to="/mitra" className="text-xs font-black uppercase tracking-[0.14em] text-brand underline">
+          ← Kembali ke Mitra
+        </Link>
+
+        {isLoading ? (
+          <div className="mt-8 flex items-center gap-3 rounded-3xl border border-black/[0.06] bg-white p-6" role="status">
+            <span className="h-6 w-6 rounded-full border-2 border-primary/20 border-t-brand motion-safe:animate-spin" />
+            <p className="text-sm font-bold text-ink/60">Memuat pesanan...</p>
+          </div>
+        ) : notFound ? (
+          <section className="mt-8 rounded-3xl border border-black/[0.06] bg-white p-6 text-center shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9">
+            <h1 className="text-2xl font-black tracking-[-0.04em]">Pesanan tidak ditemukan</h1>
+            <p className="mt-2 text-sm font-medium text-ink/60">
+              Periksa kembali kode pesanan Anda, atau buat pesanan baru.
+            </p>
+            <Link
+              to="/mitra/checkout"
+              className="mt-6 inline-block rounded-full bg-brand px-6 py-3 text-sm font-black text-white transition hover:bg-brand-dark"
+            >
+              Beli voucher
+            </Link>
+          </section>
+        ) : loadError ? (
+          <section className="mt-8 rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9">
+            <h1 className="text-2xl font-black tracking-[-0.04em]">Pesanan gagal dimuat</h1>
+            <p className="mt-2 text-sm font-medium text-ink/60">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => void reload()}
+              className="mt-6 rounded-full bg-brand px-6 py-3 text-sm font-black text-white transition hover:bg-brand-dark"
+            >
+              Coba lagi
+            </button>
+          </section>
+        ) : order ? (
+          <div className="mt-6 space-y-5">
+            <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-8">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-[0.14em] text-ink/50">Kode pesanan</p>
+                  <p className="mt-1 font-mono text-xl font-black tracking-[0.08em]">{order.order_code}</p>
+                  <p className="mt-1 text-xs font-semibold text-ink/50">Dibuat {formatDateTime(order.created_at)}</p>
+                </div>
+                <span
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.12em] ${STATUS_BADGE_CLASS[order.status]}`}
+                >
+                  {STATUS_LABEL[order.status]}
+                </span>
+              </div>
+
+              <dl className="mt-5 grid gap-2 rounded-2xl bg-black/[0.03] p-4 text-sm font-semibold text-ink/70 sm:grid-cols-2">
+                <div className="flex justify-between gap-3 sm:block">
+                  <dt className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/45">Jumlah voucher</dt>
+                  <dd className="font-black text-ink">{order.quantity}</dd>
+                </div>
+                <div className="flex justify-between gap-3 sm:block">
+                  <dt className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/45">Harga satuan</dt>
+                  <dd className="font-black text-ink">{formatRupiah(order.unit_price)}</dd>
+                </div>
+                <div className="flex justify-between gap-3 sm:block">
+                  <dt className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/45">Cashback</dt>
+                  <dd className="font-black text-[#047857]">
+                    −{formatRupiah(order.cashback_per_voucher * order.quantity)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3 sm:block">
+                  <dt className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/45">Total bayar</dt>
+                  <dd className="font-black text-ink">{formatRupiah(order.total_amount)}</dd>
+                </div>
+              </dl>
+
+              {order.status === 'menunggu' ? (
+                <div className="mt-5 rounded-2xl bg-[#fffbeb] p-4">
+                  <p className="text-sm font-black text-[#b45309]">Selesaikan pembayaran</p>
+                  <p className="mt-1 text-xs font-semibold leading-5 text-ink/60">
+                    Voucher terbit otomatis begitu pembayaran diterima. Batas bayar {formatDateTime(order.expires_at)}.
+                  </p>
+
+                  {syncNote ? (
+                    <p className="mt-3 rounded-xl bg-white p-3 text-xs font-bold text-ink/70">{syncNote}</p>
+                  ) : null}
+                  {payError ? (
+                    <p className="mt-3 rounded-xl bg-[#fef2f2] p-3 text-xs font-bold text-[#b91c1c]">{payError}</p>
+                  ) : null}
+
+                  <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                    <button
+                      type="button"
+                      onClick={() => void handlePay()}
+                      disabled={isPaying}
+                      className="flex-1 rounded-full bg-brand px-5 py-3 text-sm font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isPaying ? 'Membuka...' : 'Bayar sekarang'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleSync()}
+                      disabled={isSyncing}
+                      className="flex-1 rounded-full border border-brand px-5 py-3 text-sm font-black text-brand transition hover:bg-brand hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isSyncing ? 'Memeriksa...' : 'Cek status pembayaran'}
+                    </button>
+                  </div>
+                </div>
+              ) : null}
+
+              {order.status === 'lunas' ? (
+                <div className="mt-5 rounded-2xl bg-[#ecfdf5] p-4">
+                  <p className="text-sm font-black text-[#047857]">Pembayaran diterima</p>
+                  <p className="mt-1 text-xs font-semibold leading-5 text-ink/60">
+                    {order.quantity} voucher sudah masuk ke akun Mitra Anda.
+                    {order.paid_at ? ` Dibayar ${formatDateTime(order.paid_at)}.` : ''}
+                  </p>
+                </div>
+              ) : null}
+
+              {order.status === 'gagal' || order.status === 'kedaluwarsa' ? (
+                <div className="mt-5 rounded-2xl bg-[#fef2f2] p-4">
+                  <p className="text-sm font-black text-[#b91c1c]">Pesanan tidak dilanjutkan</p>
+                  <p className="mt-1 text-xs font-semibold leading-5 text-ink/60">
+                    Tidak ada voucher yang diterbitkan. Silakan buat pesanan baru.
+                  </p>
+                  <Link
+                    to="/mitra/checkout"
+                    className="mt-3 inline-block rounded-full bg-brand px-5 py-2.5 text-xs font-black text-white transition hover:bg-brand-dark"
+                  >
+                    Beli voucher lagi
+                  </Link>
+                </div>
+              ) : null}
+            </section>
+
+            {order.status === 'lunas' && order.vouchers?.length ? (
+              <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-8">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-sm font-black uppercase tracking-[0.14em] text-ink/60">Voucher Anda</h2>
+                  <button
+                    type="button"
+                    onClick={openPrint}
+                    className="rounded-full bg-brand px-4 py-2 text-xs font-black text-white transition hover:bg-brand-dark"
+                  >
+                    Cetak semua ({order.vouchers.length})
+                  </button>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {order.vouchers.map((voucher) => (
+                    <div
+                      key={voucher.code}
+                      className="flex flex-col items-center rounded-2xl border border-black/[0.08] bg-white p-3 text-center shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)]"
+                    >
+                      <p className="font-mono text-sm font-black tracking-[0.12em]">{voucher.code}</p>
+                      <div className="mt-2">
+                        <VoucherQr code={voucher.code} className="h-24 w-24 rounded-lg bg-white p-1" />
+                      </div>
+                      <span className="mt-2 rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[10px] font-black uppercase text-ink/60">
+                        {voucher.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </div>
+        ) : null}
+      </main>
+
+      {printVouchers ? (
+        <VoucherPrintModal
+          vouchers={printVouchers}
+          programName={PROGRAM_NAME}
+          brandColor={BRAND_COLOR}
+          tagline={TAGLINE}
+          onClose={() => setPrintVouchers(null)}
+        />
+      ) : null}
+    </div>
+  )
+}

@@ -1174,7 +1174,7 @@ export function BookingPage() {
               <div className="mt-6 rounded-[26px] border border-[#c2410c]/20 bg-[#fff7ed]/60 p-5">
                 <p className="text-xs font-black uppercase tracking-[0.16em] text-[#92400e]">Voucher Pembayaran Tunai</p>
                 <p className="mt-2 text-sm font-semibold leading-6 text-[#292524]/70">
-                  Punya voucher dari relawan? Masukkan kode 6 karakternya di sini. Voucher hanya bisa dipakai satu kali.
+                  Punya voucher dari Mitra? Masukkan kode 6 karakternya di sini. Voucher hanya bisa dipakai satu kali.
                 </p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
                   <Field

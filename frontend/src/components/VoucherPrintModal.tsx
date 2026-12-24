@@ -1,5 +1,5 @@
 import { VoucherQr } from './VoucherQr'
-import type { VolunteerVoucher } from '../lib/api'
+import type { MitraVoucher } from '../lib/api'
 
 function formatRupiah(value: number): string {
   return `Rp ${value.toLocaleString('id-ID')}`
@@ -18,11 +18,11 @@ function formatExpiry(value: string): string {
 const QUANTITY_PRESETS = [10, 25, 50, 100]
 
 type Props = {
-  vouchers: VolunteerVoucher[]
+  vouchers: MitraVoucher[]
   programName: string
   brandColor: string
   tagline?: string
-  volunteerName?: string
+  mitraName?: string
   totalAvailable?: number
   onQuantityChange?: (quantity: number) => void
   onClose: () => void
@@ -33,7 +33,7 @@ export function VoucherPrintModal({
   programName,
   brandColor,
   tagline,
-  volunteerName,
+  mitraName,
   totalAvailable,
   onQuantityChange,
   onClose,
@@ -151,7 +151,7 @@ export function VoucherPrintModal({
                 <div className="mt-2 text-[11px] font-semibold leading-5 text-ink/60">
                   {voucher.amount ? <p>Nominal: {formatRupiah(voucher.amount)}</p> : null}
                   {voucher.expired_at ? <p>Berlaku s.d. {formatExpiry(voucher.expired_at)}</p> : null}
-                  {volunteerName ? <p>{volunteerName}</p> : null}
+                  {mitraName ? <p>{mitraName}</p> : null}
                 </div>
               </div>
               <div

@@ -112,9 +112,9 @@ test('skrip pemindai QR dimuat sekali dari CDN jsQR', async () => {
   await assert.rejects(first, /Pemindai QR belum siap/)
 })
 
-test('/relawan menyediakan tombol scan QR untuk mengisi kode voucher', async () => {
+test('/mitra menyediakan tombol scan QR untuk mengisi kode voucher', async () => {
   const [page, scanner, manifest, headers, htaccess, vercel] = await Promise.all([
-    read('src/pages/RelawanPage.tsx'),
+    read('src/pages/MitraPage.tsx'),
     read('src/components/VoucherScannerModal.tsx'),
     read('android/app/src/main/AndroidManifest.xml'),
     read('../backend/app/Http/Middleware/SecurityHeaders.php'),
