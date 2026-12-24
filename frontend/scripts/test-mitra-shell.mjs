@@ -51,3 +51,16 @@ test('mitra shell uses a distinct dark header and gold-accented nav', async () =
   assert.match(nav, /aria-current/)
   assert.match(nav, /text-gold/)
 })
+
+test('dark mitra shell is limited to compact viewports; wide screens keep the navbar', async () => {
+  const shell = await readFile(new URL('../src/components/MitraShell.tsx', import.meta.url), 'utf8')
+
+  assert.match(shell, /max-width: 1023px/, 'shell gelap hanya untuk layar sempit')
+  assert.match(shell, /isApp && isCompact/, 'desktop PWA standalone tetap memakai AppNavbar')
+})
+
+test('logout returns to the role picker instead of staying in the shell', async () => {
+  const akun = await readFile(new URL('../src/pages/MitraAkunPage.tsx', import.meta.url), 'utf8')
+
+  assert.match(akun, /window\.location\.assign\('\/'\)/, 'logout me-reset app ke pemilih peran')
+})

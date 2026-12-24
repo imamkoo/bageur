@@ -1,15 +1,31 @@
 import { Capacitor } from '@capacitor/core'
+import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { useMitraSession } from '../hooks/MitraSessionContext'
 import { MitraSessionProvider } from '../hooks/MitraSessionProvider'
 import { AppNavbar } from './AppNavbar'
 import { MitraBottomNav } from './MitraBottomNav'
 
+const COMPACT_QUERY = '(max-width: 1023px)'
+
 function isStandalonePwa() {
   return (
     window.matchMedia('(display-mode: standalone)').matches ||
     (window.navigator as Navigator & { standalone?: boolean }).standalone === true
   )
+}
+
+function useIsCompact() {
+  const [isCompact, setIsCompact] = useState(() => window.matchMedia(COMPACT_QUERY).matches)
+
+  useEffect(() => {
+    const media = window.matchMedia(COMPACT_QUERY)
+    const update = () => setIsCompact(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
+
+  return isCompact
 }
 
 export function MitraShell() {
@@ -21,14 +37,15 @@ export function MitraShell() {
 }
 
 function MitraShellLayout() {
+  const isCompact = useIsCompact()
   const isApp = Capacitor.isNativePlatform() || isStandalonePwa()
   const { identity } = useMitraSession()
 
-  if (!isApp) {
+  if (!(isApp && isCompact)) {
     return (
       <div className="min-h-dvh bg-cream text-ink">
         <AppNavbar />
-        <main className="mx-auto w-full max-w-[820px] px-5 pb-24 pt-10 sm:pt-14">
+        <main className="mx-auto w-full max-w-[820px] px-5 pb-28 pt-10 sm:pt-14 lg:pb-20">
           <Outlet />
         </main>
       </div>

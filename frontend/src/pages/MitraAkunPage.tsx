@@ -1,10 +1,8 @@
-import { useNavigate } from 'react-router-dom'
 import { MitraLoginForm } from '../components/MitraLoginForm'
 import { useMitraSession } from '../hooks/MitraSessionContext'
 import { saveAudience } from '../lib/mitraSession.mjs'
 
 export function MitraAkunPage() {
-  const navigate = useNavigate()
   const { identity, isRestoringSession, logout } = useMitraSession()
 
   if (isRestoringSession) {
@@ -21,12 +19,13 @@ export function MitraAkunPage() {
 
   function switchToPeserta() {
     saveAudience('peserta')
-    navigate('/')
+    window.location.assign('/')
   }
 
   async function handleLogout() {
     await logout()
-    navigate('/mitra')
+    // Muat ulang ke root agar layar pilih peran muncul lagi (peran sudah dihapus).
+    window.location.assign('/')
   }
 
   return (
