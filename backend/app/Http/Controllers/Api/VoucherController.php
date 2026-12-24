@@ -11,6 +11,7 @@ use App\Support\IndonesianPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class VoucherController extends Controller
 {
@@ -193,9 +194,10 @@ class VoucherController extends Controller
     private function resolveMitra(Request $request): User
     {
         if ($request->bearerToken() !== null) {
-            $user = $request->user('sanctum');
+            $token = PersonalAccessToken::findToken($request->bearerToken());
+            $user = $token?->tokenable;
 
-            if ($user instanceof User) {
+            if ($user instanceof User && ($token->expires_at === null || $token->expires_at->isFuture())) {
                 return $user;
             }
 

@@ -63,6 +63,38 @@ test('storage failures and garbage values never throw', () => {
   assert.doesNotThrow(() => clearMitraToken(broken))
 })
 
+test('keeps the token in memory when storage rejects writes', () => {
+  const broken = {
+    getItem() {
+      return null
+    },
+    setItem() {
+      throw new Error('denied')
+    },
+    removeItem() {
+      throw new Error('denied')
+    },
+  }
+
+  saveMitraToken('tok_mem', broken)
+  assert.equal(readMitraToken(broken), 'tok_mem')
+  clearMitraToken(broken)
+  assert.equal(readMitraToken(broken), null)
+})
+
+test('rejects missing or serialized-undefined tokens', () => {
+  const storage = memoryStorage()
+
+  saveMitraToken(undefined, storage)
+  assert.equal(readMitraToken(storage), null)
+
+  storage.setItem(MITRA_TOKEN_STORAGE_KEY, 'undefined')
+  assert.equal(readMitraToken(storage), null)
+
+  storage.setItem(MITRA_TOKEN_STORAGE_KEY, 'null')
+  assert.equal(readMitraToken(storage), null)
+})
+
 test('only a 401 clears the stored token', () => {
   assert.equal(shouldClearMitraToken({ status: 401 }), true)
   assert.equal(shouldClearMitraToken({ status: 500 }), false)
@@ -77,8 +109,11 @@ test('mitra page restores the session before showing the login form', async () =
 
   assert.match(pageSource, /readMitraToken/, 'halaman membaca token tersimpan')
   assert.match(pageSource, /isRestoringSession/, 'ada state pemulihan sesi')
-  assert.match(pageSource, /shouldClearMitraToken/, 'token hanya dibersihkan saat 401')
   assert.match(pageSource, /mitraLogout/, 'logout memanggil backend')
+
+  const sessionGuards = pageSource.match(/shouldClearMitraToken\(/g) ?? []
+  assert.ok(sessionGuards.length >= 4, 'restore, voucher load, dan bulk register menangani sesi kedaluwarsa')
+  assert.match(pageSource, /saveAudience\('mitra'\)/, 'login sukses mengingat peran Mitra')
   assert.match(apiSource, /readMitraToken/, 'API client memakai token tersimpan')
   assert.match(apiSource, /Authorization/, 'API client mengirim header Authorization')
 })

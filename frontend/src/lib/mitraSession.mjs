@@ -1,27 +1,45 @@
 export const MITRA_TOKEN_STORAGE_KEY = 'bageur:mitra-token'
 export const AUDIENCE_STORAGE_KEY = 'bageur:audience'
 
+// Fallback saat storage ditolak (mode privat/quota): sesi tetap jalan sampai app ditutup.
+let memoryToken = null
+
 function safeStorage(storage) {
   return storage ?? (typeof globalThis.localStorage === 'undefined' ? null : globalThis.localStorage)
 }
 
+function normalizeToken(value) {
+  if (typeof value !== 'string') return null
+  const token = value.trim()
+  return token === '' || token === 'undefined' || token === 'null' ? null : token
+}
+
 export function readMitraToken(storage) {
+  if (memoryToken !== null) return memoryToken
+
   try {
-    return safeStorage(storage)?.getItem(MITRA_TOKEN_STORAGE_KEY) || null
+    return normalizeToken(safeStorage(storage)?.getItem(MITRA_TOKEN_STORAGE_KEY))
   } catch {
     return null
   }
 }
 
 export function saveMitraToken(token, storage) {
+  const normalized = normalizeToken(token)
+  if (normalized === null) return
+
+  memoryToken = normalized
+
   try {
-    safeStorage(storage)?.setItem(MITRA_TOKEN_STORAGE_KEY, token)
+    safeStorage(storage)?.setItem(MITRA_TOKEN_STORAGE_KEY, normalized)
   } catch {
-    // Penyimpanan ditolak (mode privat): sesi tetap berjalan sampai app ditutup.
+    // Penyimpanan ditolak: token tetap dipakai dari memori sampai app ditutup.
   }
 }
 
 export function clearMitraToken(storage) {
+  memoryToken = null
+
   try {
     safeStorage(storage)?.removeItem(MITRA_TOKEN_STORAGE_KEY)
   } catch {

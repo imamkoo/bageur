@@ -216,7 +216,7 @@ export function MitraPage() {
   const [pin, setPin] = useState('')
   const [identity, setIdentity] = useState<MitraIdentity | null>(null)
   const [isLoggingIn, setIsLoggingIn] = useState(false)
-  const [isRestoringSession, setIsRestoringSession] = useState(true)
+  const [isRestoringSession, setIsRestoringSession] = useState(() => readMitraToken() !== null)
   const [loginError, setLoginError] = useState('')
 
   const [vouchers, setVouchers] = useState<MitraVoucher[]>([])
@@ -274,6 +274,11 @@ export function MitraPage() {
       const fetched = await getMyVouchers()
       setVouchers([...fetched].sort((a, b) => statusRank(a.status) - statusRank(b.status)))
     } catch (error) {
+      if (shouldClearMitraToken(error)) {
+        clearMitraToken()
+        setIdentity(null)
+        setLoginError('Sesi Mitra berakhir. Silakan masuk kembali dengan PIN Anda.')
+      }
       setVoucherError(error instanceof Error ? error.message : 'Voucher belum dapat dimuat.')
     } finally {
       setIsLoadingVouchers(false)
@@ -285,7 +290,6 @@ export function MitraPage() {
     const token = readMitraToken()
 
     if (!token) {
-      setIsRestoringSession(false)
       return
     }
 
@@ -326,6 +330,7 @@ export function MitraPage() {
     try {
       const session = await mitraLogin(normalizedPhone, pin)
       saveMitraToken(session.token)
+      saveAudience('mitra')
       setIdentity(session)
       setPhone(normalizedPhone)
       await loadVouchers()
@@ -485,6 +490,11 @@ export function MitraPage() {
           : `${response.length - failed} peserta berhasil, ${failed} gagal. Periksa alasan di tiap baris.`,
       )
     } catch (error) {
+      if (shouldClearMitraToken(error)) {
+        clearMitraToken()
+        setIdentity(null)
+        setLoginError('Sesi Mitra berakhir. Silakan masuk kembali dengan PIN Anda.')
+      }
       setSubmitMessage(error instanceof Error ? error.message : 'Pendaftaran belum dapat diproses. Coba lagi.')
     } finally {
       setIsSubmitting(false)

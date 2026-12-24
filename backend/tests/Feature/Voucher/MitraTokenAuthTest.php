@@ -51,6 +51,23 @@ it('revokes the token on logout', function () {
     $this->withToken($token)->getJson('/api/mitra/me')->assertUnauthorized();
 });
 
+it('prefers the bearer token over an existing web session', function () {
+    $mitra = tokenMitraUser();
+    $voucher = Voucher::factory()->create(['mitra_id' => $mitra->id]);
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $token = $this->postJson('/api/mitra/login', [
+        'phone' => '081200000101',
+        'pin' => '123456',
+    ])->json('data.token');
+
+    $this->actingAs($admin)
+        ->withToken($token)
+        ->postJson('/api/mitra/my-vouchers')
+        ->assertOk()
+        ->assertJsonPath('data.0.code', $voucher->code);
+});
+
 it('rejects an invalid bearer token instead of falling back to pin validation', function () {
     $this->withToken('token-tidak-valid')
         ->postJson('/api/mitra/my-vouchers')
