@@ -3,8 +3,9 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
 import { MobileAppNavigation } from '../components/MobileAppNavigation'
-import { createVoucherOrder, createVoucherOrderSnapToken, getMitraSettings } from '../lib/api'
+import { createVoucherOrder, createVoucherOrderSnapToken, getMitraSettings, mitraLogin } from '../lib/api'
 import { openMidtransSnap } from '../lib/midtransSnap'
+import { saveMitraToken } from '../lib/mitraSession.mjs'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
 
 const inputClass =
@@ -76,6 +77,13 @@ export function MitraCheckoutPage() {
         pin,
         quantity: Math.trunc(quantityNumber),
       })
+
+      try {
+        const session = await mitraLogin(normalizeIndonesianPhone(phone), pin)
+        saveMitraToken(session.token)
+      } catch {
+        // Pesanan tetap lanjut; Mitra bisa masuk manual dengan PIN nanti.
+      }
 
       try {
         const token = await createVoucherOrderSnapToken(order.order_code)
