@@ -342,14 +342,14 @@ export function MitraDaftarPage() {
               className="inline-flex items-center gap-1.5 rounded-full border-2 border-brand bg-white px-4 py-2 text-xs font-black text-brand transition hover:bg-brand hover:text-white"
             >
               <ScanQrIcon className="h-4 w-4" />
-              Scan voucher berikutnya
+              Scan voucher
             </button>
             <button
               type="button"
               onClick={addRow}
               className="rounded-full bg-brand px-4 py-2 text-xs font-black text-white transition hover:bg-brand-dark"
             >
-              Tambah manual
+              Tambah peserta
             </button>
           </div>
         </div>

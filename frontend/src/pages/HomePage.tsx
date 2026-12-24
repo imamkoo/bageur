@@ -183,6 +183,20 @@ export function HomePage() {
         </section>
       </main>
 
+      <section className="relative mx-auto w-full max-w-[1280px] px-5 pb-6 lg:hidden">
+        <button
+          type="button"
+          onClick={chooseMitra}
+          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-4 text-left text-white shadow-[0_18px_40px_-28px_rgba(17,17,17,0.7)] transition hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40"
+        >
+          <span>
+            <span className="block text-[11px] font-black uppercase tracking-[0.16em] text-gold">Mode Mitra</span>
+            <span className="mt-0.5 block text-base font-black">Kelola voucher &amp; daftarkan peserta massal</span>
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-gold" />
+        </button>
+      </section>
+
       <footer className="border-t border-black/[0.08] bg-cream px-5 py-10 pb-28 lg:pb-10">
         <div className="mx-auto flex max-w-[1180px] flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
@@ -212,20 +226,6 @@ export function HomePage() {
           </div>
         </div>
       </footer>
-      <section className="relative mx-auto w-full max-w-[1280px] px-5 pb-6 lg:hidden">
-        <button
-          type="button"
-          onClick={chooseMitra}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-ink px-5 py-4 text-left text-white shadow-[0_18px_40px_-28px_rgba(17,17,17,0.7)] transition hover:bg-ink-soft focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40"
-        >
-          <span>
-            <span className="block text-[11px] font-black uppercase tracking-[0.16em] text-gold">Mode Mitra</span>
-            <span className="mt-0.5 block text-base font-black">Kelola voucher &amp; daftarkan peserta massal</span>
-          </span>
-          <ArrowRight className="h-4 w-4 shrink-0 text-gold" />
-        </button>
-      </section>
-
       <MobileAppNavigation />
     </>
   )
