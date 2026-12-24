@@ -10,9 +10,13 @@ class Setting extends Model
 
     public const KEY_CASHBACK_PER_VOUCHER = 'mitra.cashback_per_voucher';
 
+    public const KEY_MIN_CASHBACK_QTY = 'mitra.min_cashback_qty';
+
     public const DEFAULT_MIN_VOUCHER_QTY = 5;
 
     public const DEFAULT_CASHBACK_PER_VOUCHER = 2500;
+
+    public const DEFAULT_MIN_CASHBACK_QTY = 5;
 
     protected $fillable = [
         'key',
@@ -42,5 +46,10 @@ class Setting extends Model
     public static function cashbackPerVoucher(): int
     {
         return max(0, static::getInt(self::KEY_CASHBACK_PER_VOUCHER, self::DEFAULT_CASHBACK_PER_VOUCHER));
+    }
+
+    public static function minCashbackQty(): int
+    {
+        return max(1, static::getInt(self::KEY_MIN_CASHBACK_QTY, self::DEFAULT_MIN_CASHBACK_QTY));
     }
 }

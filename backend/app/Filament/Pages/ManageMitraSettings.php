@@ -38,6 +38,7 @@ class ManageMitraSettings extends Page
         $this->form->fill([
             'min_voucher_qty' => Setting::minVoucherQty(),
             'cashback_per_voucher' => Setting::cashbackPerVoucher(),
+            'min_cashback_qty' => Setting::minCashbackQty(),
         ]);
     }
 
@@ -67,6 +68,12 @@ class ManageMitraSettings extends Page
                             ->required()
                             ->suffix('Rp')
                             ->helperText('Potongan langsung saat checkout. Nominal voucher tetap Rp35.000.'),
+                        TextInput::make('min_cashback_qty')
+                            ->label('Minimum voucher untuk cashback')
+                            ->numeric()
+                            ->minValue(1)
+                            ->required()
+                            ->helperText('Cashback hanya berlaku bila jumlah voucher mencapai batas ini. Isi 1 agar semua pembelian dapat cashback.'),
                     ]),
             ]);
     }
@@ -93,6 +100,7 @@ class ManageMitraSettings extends Page
 
         Setting::put(Setting::KEY_MIN_VOUCHER_QTY, (int) $data['min_voucher_qty']);
         Setting::put(Setting::KEY_CASHBACK_PER_VOUCHER, (int) $data['cashback_per_voucher']);
+        Setting::put(Setting::KEY_MIN_CASHBACK_QTY, (int) $data['min_cashback_qty']);
 
         Notification::make()
             ->title('Pengaturan Mitra disimpan.')

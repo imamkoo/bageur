@@ -74,6 +74,7 @@ it('rejects checkout with a wrong pin for an existing account', function () {
 it('uses the configured minimum and cashback for new orders', function () {
     Setting::put(Setting::KEY_MIN_VOUCHER_QTY, 3);
     Setting::put(Setting::KEY_CASHBACK_PER_VOUCHER, 1000);
+    Setting::put('mitra.min_cashback_qty', 3);
 
     $this->postJson('/api/mitra/voucher-orders', [
         'name' => 'Mitra Baru',
@@ -82,4 +83,44 @@ it('uses the configured minimum and cashback for new orders', function () {
         'quantity' => 3,
     ])->assertCreated()
         ->assertJsonPath('data.total_amount', 3 * (VoucherOrder::UNIT_PRICE - 1000));
+});
+
+it('gives no cashback below the cashback minimum', function () {
+    User::factory()->mitra()->create([
+        'phone_number' => '6281200000099',
+        'pin_hash' => '4321',
+    ]);
+
+    $this->postJson('/api/mitra/voucher-orders', [
+        'name' => 'Mitra Lama',
+        'phone' => '081200000099',
+        'pin' => '4321',
+        'quantity' => 4,
+    ])->assertCreated()
+        ->assertJsonPath('data.cashback_per_voucher', 0)
+        ->assertJsonPath('data.total_amount', 4 * VoucherOrder::UNIT_PRICE);
+
+    $this->assertDatabaseHas('voucher_orders', [
+        'quantity' => 4,
+        'cashback_per_voucher' => 0,
+        'total_amount' => 4 * VoucherOrder::UNIT_PRICE,
+    ]);
+});
+
+it('gives cashback from the configured cashback minimum', function () {
+    Setting::put('mitra.min_cashback_qty', 2);
+
+    User::factory()->mitra()->create([
+        'phone_number' => '6281200000099',
+        'pin_hash' => '4321',
+    ]);
+
+    $this->postJson('/api/mitra/voucher-orders', [
+        'name' => 'Mitra Lama',
+        'phone' => '081200000099',
+        'pin' => '4321',
+        'quantity' => 2,
+    ])->assertCreated()
+        ->assertJsonPath('data.cashback_per_voucher', Setting::DEFAULT_CASHBACK_PER_VOUCHER)
+        ->assertJsonPath('data.total_amount', 2 * (VoucherOrder::UNIT_PRICE - Setting::DEFAULT_CASHBACK_PER_VOUCHER));
 });

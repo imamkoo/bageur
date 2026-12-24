@@ -65,7 +65,9 @@ final class VoucherOrderService
             }
 
             $unitPrice = VoucherOrder::UNIT_PRICE;
-            $cashback = min(Setting::cashbackPerVoucher(), $unitPrice - 1);
+            $cashback = $quantity >= Setting::minCashbackQty()
+                ? min(Setting::cashbackPerVoucher(), $unitPrice - 1)
+                : 0;
             $total = $quantity * ($unitPrice - $cashback);
 
             $order = VoucherOrder::query()->create([
