@@ -342,14 +342,14 @@ export function MitraDaftarPage() {
               className="inline-flex items-center gap-1.5 rounded-full border-2 border-brand bg-white px-4 py-2 text-xs font-black text-brand transition hover:bg-brand hover:text-white"
             >
               <ScanQrIcon className="h-4 w-4" />
-              Scan beruntun
+              Scan voucher berikutnya
             </button>
             <button
               type="button"
               onClick={addRow}
               className="rounded-full bg-brand px-4 py-2 text-xs font-black text-white transition hover:bg-brand-dark"
             >
-              Tambah baris
+              Tambah manual
             </button>
           </div>
         </div>
@@ -399,7 +399,7 @@ export function MitraDaftarPage() {
                       </div>
                     </label>
                     <span className="text-[11px] font-semibold text-ink/45">
-                      Scan QR voucher atau ketik kode {VOUCHER_CODE_LENGTH} karakter.
+                      Scan QR pada voucher, atau ketik 6 karakter kode.
                     </span>
                     {errors.voucher_code ? <span className={errorClass}>{errors.voucher_code}</span> : null}
                   </div>

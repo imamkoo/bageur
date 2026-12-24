@@ -186,7 +186,8 @@ test('/mitra menyediakan tombol scan QR untuk mengisi kode voucher', async () =>
   assert.match(daftarPage, /updateRow\(target, 'voucher_code', code\)/)
 
   // Scan beruntun mengisi baris kosong terakhir atau menambah baris.
-  assert.match(daftarPage, /Scan beruntun/)
+  assert.match(daftarPage, /Scan voucher berikutnya/)
+  assert.match(daftarPage, /Tambah manual/)
   assert.match(daftarPage, /continuous=\{scanTarget === 'new'\}/)
   assert.match(daftarPage, /isDuplicate=/)
   assert.match(scanner, /continuous/)

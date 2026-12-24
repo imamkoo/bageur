@@ -356,28 +356,30 @@ export function MitraPage() {
                 return (
                   <div
                     key={voucher.code}
-                    className={`relative flex flex-col justify-between overflow-hidden rounded-2xl border border-black/[0.08] bg-white p-4 shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)] ${
-                      isUsed ? 'opacity-80' : ''
+                    className={`relative flex flex-col overflow-hidden rounded-2xl border border-black/[0.08] bg-white p-4 shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)] ${
+                      isUsed ? 'bg-black/[0.03] opacity-75' : ''
                     }`}
                   >
                     {isUsed ? (
-                      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-ink/40">
-                        <span className="rounded-full bg-white/95 px-3 py-1 text-[10px] font-black uppercase tracking-[0.12em] text-ink shadow-sm">
+                      <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-2xl bg-ink/35">
+                        <span className="rounded-full bg-white px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.12em] text-ink shadow-md">
                           Sudah terpakai
                         </span>
                       </div>
                     ) : null}
-                    <div className={isUsed ? 'grayscale' : ''}>
-                      <p className="font-mono text-base font-black tracking-[0.12em] text-ink">{voucher.code}</p>
-                      <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
-                        {voucher.status}
-                      </span>
+                    <div className={`flex flex-col ${isUsed ? 'pointer-events-none grayscale' : ''}`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-mono text-base font-black tracking-[0.12em] text-ink">{voucher.code}</p>
+                        <span className={`inline-block shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${statusBadgeClass(voucher.status)}`}>
+                          {voucher.status}
+                        </span>
+                      </div>
                       <div className="mt-3 flex justify-center">
                         <VoucherQr code={voucher.code} className="h-28 w-28 rounded-lg bg-white p-1" />
                       </div>
                       <p className="mt-1 text-center text-[9px] font-bold uppercase tracking-[0.12em] text-ink/35">Scan kode</p>
                       {voucherMeta(voucher).length > 0 ? (
-                        <p className="mt-2 text-[11px] font-semibold leading-4 text-ink/55">{voucherMeta(voucher).join(' · ')}</p>
+                        <p className="mt-2 text-center text-[11px] font-semibold leading-4 text-ink/55">{voucherMeta(voucher).join(' · ')}</p>
                       ) : null}
                     </div>
                     <button
