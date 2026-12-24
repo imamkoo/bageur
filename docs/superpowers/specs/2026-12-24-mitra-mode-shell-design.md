@@ -55,6 +55,21 @@ ulang. Desktop tidak berubah.
   kerangka desktop lama.
 - Navigasi tab mobile memakai `Link`/`NavLink` dan menandai tab aktif.
 
+## Perbedaan Visual Antar Mode (mobile/APK/PWA)
+
+Kedua mode harus terlihat jelas berbeda, bukan sekadar beda isi:
+
+- **Shell peserta**: tetap seperti sekarang — `AppNavbar`/`MobileAppNavigation`
+  dengan latar `primary-strong`/putih dan aksen `brand`; beranda cream.
+- **Shell Mitra**: header sendiri berlatar gelap `bg-ink` dengan teks putih,
+  lencana "Mode Mitra" berwarna `gold`, dan identitas Mitra di kanan; latar
+  konten `bg-ink/[0.03]`/`bg-cream` dengan kartu yang sama; bottom nav Mitra
+  berlatar `bg-ink` dengan tab aktif beraksen `gold`. Aksen tombol utama tetap
+  `brand` agar konsisten dengan merek.
+- Tab aktif ditandai jelas (warna + `aria-current`).
+- Memakai token warna yang sudah ada (`ink`, `gold`, `brand`, `cream`) sehingga
+  otomatis mengikuti palet bageur, gemma449, dan jejaka500.
+
 ## Perubahan Teknis (arah, detail di plan)
 
 - Komponen baru `MitraShell` (header khusus Mitra dengan penanda "Mode Mitra",
