@@ -1,11 +1,10 @@
 <?php
 
-use App\Support\IndonesianPhone;
-
 use App\Models\District;
 use App\Models\Registration;
 use App\Models\User;
 use App\Models\Voucher;
+use App\Support\IndonesianPhone;
 use Illuminate\Support\Facades\Http;
 
 beforeEach(fn () => Http::fake());
