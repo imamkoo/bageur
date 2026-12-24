@@ -140,14 +140,16 @@ export function MitraCheckoutPage() {
               <p className={labelClass}>Perkiraan</p>
               <p className="mt-1 text-2xl font-black">{formatRupiah(estimate)}</p>
               <p className="mt-1 text-[11px] font-semibold leading-4 text-ink/50">
-                {formatRupiah(UNIT_PRICE)}/voucher sebelum potongan cashback. Total akhir tampil di halaman pembayaran.
+                {formatRupiah(UNIT_PRICE)}/voucher. Cashback hanya berlaku bila jumlah voucher mencapai minimum cashback
+                yang diatur admin. Total akhir tampil di halaman pembayaran.
               </p>
             </div>
           </div>
 
           <p className="mt-4 rounded-2xl bg-white/70 p-4 text-xs font-semibold leading-5 text-ink/60">
             Pembelian pertama membuat akun Mitra sekaligus dan memiliki jumlah minimum yang diatur admin. Akun Mitra
-            yang sudah ada bisa membeli mulai dari 1 voucher. Nomor HP yang sama dengan akun lama memakai PIN akun itu.
+            yang sudah ada bisa membeli mulai dari 1 voucher, tetapi cashback hanya diberikan bila jumlah voucher
+            mencapai minimum cashback yang diatur admin. Nomor HP yang sama dengan akun lama memakai PIN akun itu.
           </p>
 
           {error ? (
