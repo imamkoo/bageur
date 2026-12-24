@@ -17,6 +17,7 @@ import {
 } from '../lib/api'
 import { shouldClearMitraToken } from '../lib/mitraSession.mjs'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
+import { applyRowChange } from '../lib/mitraRow.mjs'
 import { normalizeVoucherCode, VOUCHER_CODE_LENGTH } from '../lib/voucher.mjs'
 
 const inputClass =
@@ -191,8 +192,18 @@ export function MitraDaftarPage() {
 
   function updateRow(id: string, field: keyof ParticipantRow, value: string) {
     setRows((current) =>
-      current.map((row) => (row.id === id ? { ...row, [field]: value } : row)),
+      current.map((row) => (row.id === id ? applyRowChange(row, field, value) : row)),
     )
+
+    setRowErrors((current) => {
+      if (!current[id]) {
+        return current
+      }
+
+      const next = { ...current }
+      delete next[id]
+      return next
+    })
   }
 
   function addRow() {
