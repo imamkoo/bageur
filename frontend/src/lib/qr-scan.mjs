@@ -4,8 +4,10 @@ import { VOUCHER_ALPHABET, VOUCHER_CODE_LENGTH } from './voucher.mjs'
  * Logika scan QR voucher: memuat jsQR dari CDN (tanpa dependency npm),
  * mengubah hasil scan menjadi kode voucher yang valid.
  */
-export const QR_SCAN_SCRIPT_ID = 'jsqr-cdn'
-export const QR_SCAN_SCRIPT_SRC = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'
+export const QR_SCAN_SCRIPT_ID = 'jsqr-local'
+// Disalin ke public/vendor agar tetap jalan di APK tanpa internet/CDN.
+export const QR_SCAN_SCRIPT_SRC = '/vendor/jsqr.js'
+export const QR_SCAN_SCRIPT_FALLBACK_SRC = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js'
 
 let scanScriptPromise = null
 
@@ -44,7 +46,9 @@ export function extractVoucherCode(rawText, length = VOUCHER_CODE_LENGTH) {
  * Mengembalikan string kosong bila QR tidak terbaca atau bukan kode voucher.
  */
 export function decodeVoucherFromFrame(jsQR, imageData) {
-  const result = jsQR(imageData.data, imageData.width, imageData.height)
+  const result = jsQR(imageData.data, imageData.width, imageData.height, {
+    inversionAttempts: 'attemptBoth',
+  })
   const code = extractVoucherCode(result?.data)
 
   return code.length === VOUCHER_CODE_LENGTH ? code : ''
@@ -90,11 +94,23 @@ export function loadQrScanScript(
       return
     }
 
+    const loadFallback = () => {
+      const fallback = doc.createElement('script')
+      fallback.id = QR_SCAN_SCRIPT_ID
+      fallback.src = QR_SCAN_SCRIPT_FALLBACK_SRC
+      fallback.addEventListener('load', finish)
+      fallback.addEventListener('error', fail)
+      doc.body.appendChild(fallback)
+    }
+
     const script = doc.createElement('script')
     script.id = QR_SCAN_SCRIPT_ID
     script.src = QR_SCAN_SCRIPT_SRC
     script.addEventListener('load', finish)
-    script.addEventListener('error', fail)
+    script.addEventListener('error', () => {
+      script.remove()
+      loadFallback()
+    })
     doc.body.appendChild(script)
   })
 

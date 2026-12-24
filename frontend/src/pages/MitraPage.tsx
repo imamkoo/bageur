@@ -854,7 +854,7 @@ export function MitraPage() {
 
             {isRegistrationOpen ? (
               <div
-                className="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/60 p-4 sm:items-center sm:p-8"
+                className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-black/60 p-4 pt-[calc(var(--app-safe-top)+1rem)] pb-[calc(var(--app-safe-bottom)+1rem)] sm:items-center sm:p-8"
                 role="dialog"
                 aria-modal="true"
                 aria-label="Daftarkan peserta"

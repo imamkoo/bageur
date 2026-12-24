@@ -215,7 +215,7 @@ function StatusModal({ statuses, onClose, onAfterPayment }: StatusModalProps) {
   const [activeIndex, setActiveIndex] = useState(0)
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#c2410c]/62 px-4 py-6 backdrop-blur-md">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#c2410c]/62 px-4 pt-[calc(var(--app-safe-top)+1.5rem)] pb-[calc(var(--app-safe-bottom)+1.5rem)] backdrop-blur-md">
       <section role="dialog" aria-modal="true" aria-label="Hasil lacak pendaftaran" className="max-h-[92vh] w-full max-w-[980px] overflow-y-auto rounded-[30px] bg-white/95 p-3 shadow-[0_34px_120px_rgba(0,0,0,0.24)] sm:p-4">
         <div className="overflow-hidden rounded-[26px] border border-black/6 bg-white">
           <div className="flex flex-col gap-4 border-b border-white/10 bg-[#c2410c] p-5 text-white sm:flex-row sm:items-start sm:justify-between sm:p-6">
@@ -433,7 +433,7 @@ function StatusAction({ label, status }: StatusActionProps) {
 
 function NotFoundModal({ onClose }: { onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#292524]/60 px-4 py-6 backdrop-blur-md">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-[#292524]/60 px-4 pt-[calc(var(--app-safe-top)+1.5rem)] pb-[calc(var(--app-safe-bottom)+1.5rem)] backdrop-blur-md">
       <section
         role="dialog"
         aria-modal="true"

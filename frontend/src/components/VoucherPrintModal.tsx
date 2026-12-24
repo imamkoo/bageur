@@ -51,7 +51,7 @@ export function VoucherPrintModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/50 p-4 sm:p-8"
+      className="fixed inset-0 z-[70] overflow-y-auto bg-black/50 p-4 pt-[calc(var(--app-safe-top)+1rem)] pb-[calc(var(--app-safe-bottom)+1rem)] sm:p-8"
       role="dialog"
       aria-modal="true"
       aria-label="Cetak voucher"

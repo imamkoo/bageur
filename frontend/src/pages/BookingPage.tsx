@@ -1230,7 +1230,7 @@ export function BookingPage() {
 
       {/* Modal Kategori */}
       {isEditionModalOpen ? (
-        <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#c2410c]/70 px-5 py-8 backdrop-blur-md lg:items-center">
+        <div className="fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-[#c2410c]/70 px-5 pt-[calc(var(--app-safe-top)+2rem)] pb-[calc(var(--app-safe-bottom)+2rem)] backdrop-blur-md lg:items-center">
           <section className="w-full max-w-[1080px] rounded-[32px] bg-white p-5 shadow-[0_30px_120px_rgba(0,0,0,0.28)] sm:p-7">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
               <div>
@@ -1323,7 +1323,7 @@ export function BookingPage() {
       {/* Modal PIN kategori terbatas */}
       {pinEdition ? (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#1c1917]/70 px-5 py-8 backdrop-blur-md"
+          className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#1c1917]/70 px-5 pt-[calc(var(--app-safe-top)+2rem)] pb-[calc(var(--app-safe-bottom)+2rem)] backdrop-blur-md"
           role="dialog"
           aria-modal="true"
           aria-labelledby="pin-modal-title"

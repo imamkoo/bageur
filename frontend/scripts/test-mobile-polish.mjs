@@ -15,6 +15,21 @@ const [appNavbar, homeAside, homeHero, homePage, districtPage, styles] = await P
   read('android/app/src/main/res/values/styles.xml'),
 ])
 
+test('overlay dan snap Midtrans patuh safe-area APK', async () => {
+  const [styles, scanner, printModal, nav] = await Promise.all([
+    read('src/index.css'),
+    read('src/components/VoucherScannerModal.tsx'),
+    read('src/components/VoucherPrintModal.tsx'),
+    read('src/components/MobileAppNavigation.tsx'),
+  ])
+
+  assert.match(styles, /#snap-midtrans\s*\{[^}]*top:\s*var\(--app-safe-top\)/)
+  assert.match(styles, /#snap-midtrans\s*\{[^}]*height:\s*calc\(100% - var\(--app-safe-top\) - var\(--app-safe-bottom\)\)/)
+  assert.match(scanner, /pt-\[calc\(var\(--app-safe-top\)\+1rem\)\]/)
+  assert.match(printModal, /pt-\[calc\(var\(--app-safe-top\)\+1rem\)\]/)
+  assert.match(nav, /padding|pb-\[calc|pt-\[calc/)
+})
+
 test('requested campaign copy appears on home', () => {
   assert.match(homeAside, /Satu Jejak Huruf Al&nbsp;Quran, Satu Doa\./)
   assert.match(homeHero, /Satu Anak · Satu Halaman/)

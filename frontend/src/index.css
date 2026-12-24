@@ -51,10 +51,18 @@
     content: '';
     position: fixed;
     inset: 0 0 auto 0;
-    z-index: 55;
+    z-index: 45;
     height: var(--app-safe-top);
     background-color: #fdfaf5;
     pointer-events: none;
+  }
+
+  /* Popup Snap Midtrans dipasang langsung di body dengan top:0 dan tinggi
+     penuh, sehingga tombol tutupnya masuk ke area status bar APK. Geser
+     turun di bawah status bar dan berhenti di atas navigation bar. */
+  #snap-midtrans {
+    top: var(--app-safe-top) !important;
+    height: calc(100% - var(--app-safe-top) - var(--app-safe-bottom)) !important;
   }
 
   * {

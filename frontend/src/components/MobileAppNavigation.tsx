@@ -154,7 +154,7 @@ export function MobileAppNavigation() {
 
       {isLookupOpen ? (
         <div
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/60 p-4 sm:items-center"
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-4 pb-[calc(var(--app-safe-bottom)+1rem)] pt-[calc(var(--app-safe-top)+1rem)] sm:items-center"
           onClick={handleBackdropClick}
         >
           <section

@@ -1,5 +1,6 @@
 export declare const QR_SCAN_SCRIPT_ID: string
 export declare const QR_SCAN_SCRIPT_SRC: string
+export declare const QR_SCAN_SCRIPT_FALLBACK_SRC: string
 
 export type ScanQr = (data: Uint8ClampedArray, width: number, height: number) => { data?: string } | null
 

@@ -6,6 +6,7 @@ import {
   decodeVoucherFromFrame,
   extractVoucherCode,
   loadQrScanScript,
+  QR_SCAN_SCRIPT_FALLBACK_SRC,
   QR_SCAN_SCRIPT_ID,
   QR_SCAN_SCRIPT_SRC,
 } from '../src/lib/qr-scan.mjs'
@@ -82,18 +83,23 @@ test('decode frame menolak QR yang bukan kode voucher lengkap', () => {
   assert.equal(decodeVoucherFromFrame(() => ({ data: 'ab2c3d' }), frame), 'AB2C3D')
 })
 
-test('skrip pemindai QR dimuat sekali dari CDN jsQR', async () => {
+test('skrip pemindai QR dimuat sekali dari salinan lokal dengan fallback CDN', async () => {
   const appended = []
   const listeners = {}
+  const makeScript = () => ({
+    id: '',
+    src: '',
+    removed: false,
+    remove() {
+      this.removed = true
+    },
+    addEventListener: (event, handler) => {
+      listeners[event] = handler
+    },
+  })
   const fakeDoc = {
     getElementById: () => null,
-    createElement: () => ({
-      id: '',
-      src: '',
-      addEventListener: (event, handler) => {
-        listeners[event] = handler
-      },
-    }),
+    createElement: makeScript,
     body: {
       appendChild: (script) => {
         appended.push(script)
@@ -109,18 +115,64 @@ test('skrip pemindai QR dimuat sekali dari CDN jsQR', async () => {
   assert.equal(appended.length, 1)
   assert.equal(appended[0].id, QR_SCAN_SCRIPT_ID)
   assert.equal(appended[0].src, QR_SCAN_SCRIPT_SRC)
+  assert.match(QR_SCAN_SCRIPT_SRC, /^\/vendor\//)
   await assert.rejects(first, /Pemindai QR belum siap/)
 })
 
+test('skrip pemindai QR jatuh ke CDN bila salinan lokal gagal dimuat', async () => {
+  const appended = []
+  const fakeWindow = {}
+  const fakeDoc = {
+    getElementById: () => null,
+    createElement: () => {
+      const listeners = {}
+      return {
+        id: '',
+        src: '',
+        remove() {},
+        addEventListener: (event, handler) => {
+          listeners[event] = handler
+        },
+        _listeners: listeners,
+      }
+    },
+    body: {
+      appendChild: (script) => {
+        appended.push(script)
+        queueMicrotask(() => {
+          if (script.src === QR_SCAN_SCRIPT_SRC) {
+            script._listeners.error()
+          } else {
+            fakeWindow.jsQR = () => null
+            script._listeners.load()
+          }
+        })
+      },
+    },
+  }
+
+  await loadQrScanScript(fakeWindow, fakeDoc)
+
+  assert.equal(appended.length, 2)
+  assert.equal(appended[0].src, QR_SCAN_SCRIPT_SRC)
+  assert.equal(appended[1].src, QR_SCAN_SCRIPT_FALLBACK_SRC)
+})
+
 test('/mitra menyediakan tombol scan QR untuk mengisi kode voucher', async () => {
-  const [page, scanner, manifest, headers, htaccess, vercel] = await Promise.all([
+  const [page, scanner, manifest, headers, htaccess, vercel, localJsQr] = await Promise.all([
     read('src/pages/MitraPage.tsx'),
     read('src/components/VoucherScannerModal.tsx'),
     read('android/app/src/main/AndroidManifest.xml'),
     read('../backend/app/Http/Middleware/SecurityHeaders.php'),
     read('deploy/cpanel/spa.htaccess'),
     read('vercel.json'),
+    readFile(new URL('public/vendor/jsqr.js', root), 'utf8'),
   ])
+
+  // Skrip QR tersedia lokal di APK (tidak hanya bergantung CDN).
+  assert.match(localJsQr, /webpackUniversalModuleDefinition/)
+  assert.match(scanner, /app-safe-top/)
+  assert.match(scanner, /CENTER_CROP_SIZE/)
 
   // Tombol scan di halaman utama dan di tiap baris form pendaftaran.
   assert.match(page, /Scan QR voucher/)

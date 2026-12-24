@@ -8,8 +8,9 @@ type Props = {
   onClose: () => void
 }
 
-const SCAN_INTERVAL_MS = 180
-const MAX_FRAME_WIDTH = 720
+const SCAN_INTERVAL_MS = 150
+const MAX_FRAME_WIDTH = 960
+const CENTER_CROP_SIZE = 640
 
 function cameraErrorMessage(error: unknown): string {
   const name = error instanceof DOMException ? error.name : ''
@@ -67,13 +68,38 @@ export function VoucherScannerModal({ onScan, onClose }: Props) {
 
       if (now - lastScanAt >= SCAN_INTERVAL_MS && video.readyState >= HTMLMediaElement.HAVE_ENOUGH_DATA && video.videoWidth > 0) {
         lastScanAt = now
-        const scale = Math.min(1, MAX_FRAME_WIDTH / video.videoWidth)
-        canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
-        canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
+        const vw = video.videoWidth
+        const vh = video.videoHeight
+        const scale = Math.min(1, MAX_FRAME_WIDTH / vw)
+        canvas.width = Math.max(1, Math.round(vw * scale))
+        canvas.height = Math.max(1, Math.round(vh * scale))
         context.drawImage(video, 0, 0, canvas.width, canvas.height)
 
-        const imageData = context.getImageData(0, 0, canvas.width, canvas.height)
-        const code = decodeVoucherFromFrame(jsQR, imageData)
+        const fullFrame = context.getImageData(0, 0, canvas.width, canvas.height)
+        let code = decodeVoucherFromFrame(jsQR, fullFrame)
+
+        // Layar preview memakai object-cover (persegi di tengah). Coba juga
+        // crop tengah beresolusi penuh agar QR yang tampak "pas di kotak"
+        // tetap terbaca meskipun di bingkai penuh terlihat kecil.
+        if (!code) {
+          const side = Math.min(vw, vh)
+          const cropSize = Math.min(side, CENTER_CROP_SIZE)
+          canvas.width = cropSize
+          canvas.height = cropSize
+          context.drawImage(
+            video,
+            Math.round((vw - side) / 2),
+            Math.round((vh - side) / 2),
+            side,
+            side,
+            0,
+            0,
+            cropSize,
+            cropSize,
+          )
+          const centerFrame = context.getImageData(0, 0, canvas.width, canvas.height)
+          code = decodeVoucherFromFrame(jsQR, centerFrame)
+        }
 
         if (code) {
           isCancelled = true
@@ -140,7 +166,7 @@ export function VoucherScannerModal({ onScan, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-4 sm:items-center sm:p-8"
+      className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-black/70 p-4 pt-[calc(var(--app-safe-top)+1rem)] pb-[calc(var(--app-safe-bottom)+1rem)] sm:items-center sm:p-8"
       role="dialog"
       aria-modal="true"
       aria-label="Scan QR voucher"

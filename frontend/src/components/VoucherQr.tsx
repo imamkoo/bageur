@@ -10,10 +10,22 @@ type QrWindow = Window & {
   qrcode?: (typeNumber: number, errorCorrectionLevel: string) => QrInstance
 }
 
-const QR_SCRIPT_ID = 'qrcode-generator-cdn'
-const QR_SCRIPT_SRC = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'
+const QR_SCRIPT_ID = 'qrcode-generator-local'
+const QR_SCRIPT_SRC = '/vendor/qrcode-generator.js'
+const QR_SCRIPT_FALLBACK_SRC = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'
 
 let qrScriptPromise: Promise<void> | null = null
+
+function loadScript(src: string): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    const script = document.createElement('script')
+    script.id = QR_SCRIPT_ID
+    script.src = src
+    script.addEventListener('load', () => resolve())
+    script.addEventListener('error', () => reject(new Error(`Gagal memuat ${src}`)))
+    document.body.appendChild(script)
+  })
+}
 
 function loadQrScript(): Promise<void> {
   if ((window as QrWindow).qrcode) {
@@ -24,19 +36,10 @@ function loadQrScript(): Promise<void> {
     return qrScriptPromise
   }
 
-  qrScriptPromise = new Promise<void>((resolve) => {
-    const existing = document.getElementById(QR_SCRIPT_ID) as HTMLScriptElement | null
-
-    if (existing) {
-      existing.addEventListener('load', () => resolve())
-      return
-    }
-
-    const script = document.createElement('script')
-    script.id = QR_SCRIPT_ID
-    script.src = QR_SCRIPT_SRC
-    script.addEventListener('load', () => resolve())
-    document.body.appendChild(script)
+  qrScriptPromise = loadScript(QR_SCRIPT_SRC).catch(() => {
+    const existing = document.getElementById(QR_SCRIPT_ID)
+    existing?.remove()
+    return loadScript(QR_SCRIPT_FALLBACK_SRC)
   })
 
   return qrScriptPromise
@@ -79,7 +82,9 @@ export function VoucherQr({ code, className }: Props) {
     const qr = qrcode(0, 'M')
     qr.addData(code)
     qr.make()
-    qrRef.current.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2 })
+    // Quiet zone 4 modul sesuai spesifikasi QR agar terbaca kamera saat
+    // dipindai dari layar (moiré dan tepi kartu tidak memotong finder pattern).
+    qrRef.current.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4 })
   }, [code, isReady])
 
   return (
