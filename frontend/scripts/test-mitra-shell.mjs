@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { MITRA_TABS, isMitraRoute, mitraActiveTab, shouldResumeMitra } from '../src/lib/mitraShell.mjs'
 
@@ -35,4 +36,18 @@ test('shouldResumeMitra only resumes from app root', () => {
   assert.equal(shouldResumeMitra({ audience: 'mitra', isApp: true, pathname: '/', search: '?x=1' }), false)
   assert.equal(shouldResumeMitra({ audience: 'mitra', isApp: true, pathname: '/mitra/akun', search: '' }), false)
   assert.equal(shouldResumeMitra({ audience: 'peserta', isApp: true, pathname: '/', search: '' }), false)
+})
+
+test('mitra shell uses a distinct dark header and gold-accented nav', async () => {
+  const [shell, nav] = await Promise.all([
+    readFile(new URL('../src/components/MitraShell.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/MitraBottomNav.tsx', import.meta.url), 'utf8'),
+  ])
+  assert.match(shell, /bg-ink/)
+  assert.match(shell, /Mode Mitra/)
+  assert.match(shell, /<Outlet/)
+  assert.match(nav, /aria-label="Navigasi Mitra"/)
+  assert.match(nav, /MITRA_TABS/)
+  assert.match(nav, /aria-current/)
+  assert.match(nav, /text-gold/)
 })

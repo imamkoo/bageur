@@ -1,33 +1,37 @@
-import { NavLink } from 'react-router-dom'
-import { MITRA_TABS } from '../lib/mitraShell.mjs'
-
-const tabClass = ({ isActive }: { isActive: boolean }) =>
-  `flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40 ${
-    isActive ? 'text-gold' : 'text-white/65 hover:bg-white/10 hover:text-white'
-  }`
+import { Link, useLocation } from 'react-router-dom'
+import { MITRA_TABS, mitraActiveTab } from '../lib/mitraShell.mjs'
 
 export function MitraBottomNav() {
+  const { pathname } = useLocation()
+  const activeTab = mitraActiveTab(pathname)
+
   return (
     <nav
       aria-label="Navigasi Mitra"
       className="mobile-mitra-navigation fixed inset-x-0 bottom-0 z-[60] border-t border-white/10 bg-ink/95 px-3 pt-2 text-white shadow-[0_-8px_30px_rgba(0,0,0,0.32)] backdrop-blur-xl"
     >
       <div className="mx-auto grid max-w-lg grid-cols-4 gap-2 pb-[calc(var(--app-safe-bottom)+0.5rem)]">
-        {MITRA_TABS.map((tab) => (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            end={'end' in tab ? tab.end : false}
-            aria-label={tab.label}
-            className={tabClass}
-          >
-            {tab.to === '/mitra' ? <HomeIcon /> : null}
-            {tab.to === '/mitra/daftar' ? <ListIcon /> : null}
-            {tab.to === '/mitra/checkout' ? <CartIcon /> : null}
-            {tab.to === '/mitra/akun' ? <UserIcon /> : null}
-            <span>{tab.label}</span>
-          </NavLink>
-        ))}
+        {MITRA_TABS.map((tab) => {
+          const isActive = activeTab === tab.to
+
+          return (
+            <Link
+              key={tab.to}
+              to={tab.to}
+              aria-label={tab.label}
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-gold/40 ${
+                isActive ? 'text-gold' : 'text-white/65 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              {tab.to === '/mitra' ? <HomeIcon /> : null}
+              {tab.to === '/mitra/daftar' ? <ListIcon /> : null}
+              {tab.to === '/mitra/checkout' ? <CartIcon /> : null}
+              {tab.to === '/mitra/akun' ? <UserIcon /> : null}
+              <span>{tab.label}</span>
+            </Link>
+          )
+        })}
       </div>
     </nav>
   )
