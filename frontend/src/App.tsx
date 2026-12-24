@@ -1,10 +1,11 @@
 import { AnimatePresence, domAnimation, LazyMotion } from 'framer-motion'
 import { Capacitor } from '@capacitor/core'
-import { Component, lazy, Suspense, useEffect, useState, type ErrorInfo, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AppUpdatePrompt } from './components/AppUpdatePrompt'
 import { AppWelcomeScreen } from './components/AppWelcomeScreen'
-import { shouldShowWelcomeScreen } from './lib/appWelcomeGate.mjs'
+import { shouldResumeMitra, shouldShowWelcomeScreen } from './lib/appWelcomeGate.mjs'
+import { readAudience, saveAudience } from './lib/mitraSession.mjs'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
 import { ScrollProgress } from './components/motion/ScrollProgress'
 import { HomePage } from './pages/HomePage'
@@ -109,16 +110,29 @@ function App() {
   const [hasEntered, setHasEntered] = useState(
     () => window.location.pathname !== '/' || window.location.search !== '',
   )
+  const [audience, setAudience] = useState(() => readAudience())
+  const resumedRef = useRef(false)
   const isStandalone =
     window.matchMedia?.('(display-mode: standalone)').matches ||
     ('standalone' in navigator && Boolean(navigator.standalone))
+  const isApp = Capacitor.isNativePlatform() || isStandalone
   const showWelcome = shouldShowWelcomeScreen({
     isNative: Capacitor.getPlatform() === 'android',
     isStandalone,
     pathname: location.pathname,
     search: location.search,
     hasEntered,
+    audience,
   })
+
+  useEffect(() => {
+    if (resumedRef.current) return
+    resumedRef.current = true
+
+    if (shouldResumeMitra({ audience, isApp, pathname: location.pathname, search: location.search })) {
+      navigate('/mitra', { replace: true })
+    }
+  }, [audience, isApp, location.pathname, location.search, navigate])
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
@@ -137,6 +151,18 @@ function App() {
   function checkCode() {
     setHasEntered(true)
     navigate('/booking/details')
+  }
+
+  function choosePeserta() {
+    saveAudience('peserta')
+    setAudience('peserta')
+    enterHome()
+  }
+
+  function chooseMitra() {
+    saveAudience('mitra')
+    setAudience('mitra')
+    navigate('/mitra')
   }
 
   return (
@@ -167,7 +193,7 @@ function App() {
       </AppErrorBoundary>
       <AnimatePresence mode="sync">
         {showWelcome ? (
-          <AppWelcomeScreen onEnterHome={enterHome} onCheckCode={checkCode} />
+          <AppWelcomeScreen onEnterHome={choosePeserta} onEnterMitra={chooseMitra} onCheckCode={checkCode} />
         ) : null}
       </AnimatePresence>
       <PwaUpdatePrompt />

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import { shouldShowWelcomeScreen } from '../src/lib/appWelcomeGate.mjs'
+import { shouldResumeMitra, shouldShowWelcomeScreen } from '../src/lib/appWelcomeGate.mjs'
 
 const root = new URL('../', import.meta.url)
 const read = (path) => readFile(new URL(path, root), 'utf8')
@@ -46,6 +46,29 @@ test('welcome gate helper correctly identifies standalone/native root sessions',
     false,
     'setelah user masuk, welcome gate tidak muncul lagi saat kembali ke root',
   )
+
+  // Pilihan peran yang sudah tersimpan tidak menampilkan gate lagi
+  assert.equal(
+    shouldShowWelcomeScreen({
+      isNative: true,
+      isStandalone: false,
+      pathname: '/',
+      hasEntered: false,
+      audience: 'mitra',
+    }),
+    false,
+    'pilihan peran yang sudah tersimpan tidak menampilkan gate lagi',
+  )
+})
+
+test('mitra audience resumes only from the app root', () => {
+  assert.equal(shouldResumeMitra({ audience: 'mitra', isApp: true, pathname: '/', search: '' }), true)
+  assert.equal(shouldResumeMitra({ audience: 'peserta', isApp: true, pathname: '/', search: '' }), false)
+  assert.equal(shouldResumeMitra({ audience: 'mitra', isApp: true, pathname: '/booking', search: '' }), false)
+  assert.equal(
+    shouldResumeMitra({ audience: 'mitra', isApp: true, pathname: '/mitra/checkout', search: '' }),
+    false,
+  )
 })
 
 test('welcome screen component provides smooth animated transition with Daftar and Cek Kode buttons', async () => {
@@ -58,9 +81,10 @@ test('welcome screen component provides smooth animated transition with Daftar a
   assert.match(welcomeSource, /SealEmblem/, 'menggunakan SealEmblem yang sama dengan splash')
   assert.match(welcomeSource, /bg-cream/, 'background senada dengan splash')
 
-  // Dua tombol aksi
+  // Tiga aksi: peserta, mitra, cek kode
   assert.match(welcomeSource, /Cek Kode/, 'tombol Cek Kode ada')
   assert.match(welcomeSource, /Daftar/, 'tombol Daftar ada')
+  assert.match(welcomeSource, /Mitra/, 'tombol Mitra ada')
 
   // Desain tombol bergaya shadcn/tailwind
   assert.match(welcomeSource, /rounded-full|rounded-2xl|rounded-xl/, 'tombol modern dengan rounded corners')

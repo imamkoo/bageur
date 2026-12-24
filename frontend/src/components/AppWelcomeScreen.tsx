@@ -3,10 +3,11 @@ import { SealEmblem } from './SealEmblem'
 
 type AppWelcomeScreenProps = {
   onEnterHome: () => void
+  onEnterMitra: () => void
   onCheckCode: () => void
 }
 
-export function AppWelcomeScreen({ onEnterHome, onCheckCode }: AppWelcomeScreenProps) {
+export function AppWelcomeScreen({ onEnterHome, onEnterMitra, onCheckCode }: AppWelcomeScreenProps) {
   const shouldReduceMotion = useReducedMotion()
 
   return (
@@ -42,20 +43,29 @@ export function AppWelcomeScreen({ onEnterHome, onCheckCode }: AppWelcomeScreenP
         }}
         className="flex w-full max-w-xs flex-col gap-3"
       >
-        {/* Tombol Utama: Daftar (masuk ke halaman Home) */}
+        {/* Tombol Utama: Peserta (masuk ke halaman Home) */}
         <button
           type="button"
           onClick={onEnterHome}
           className="inline-flex h-12 w-full items-center justify-center rounded-2xl bg-brand px-6 text-sm font-black text-white shadow-md shadow-brand/20 transition-all duration-200 hover:bg-brand-dark active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
         >
-          Daftar
+          Daftar sebagai Peserta
         </button>
 
-        {/* Tombol Kedua: Cek Kode (langsung lacak status/kode pendaftaran) */}
+        {/* Tombol Kedua: Mitra (kelola voucher, daftar peserta massal) */}
+        <button
+          type="button"
+          onClick={onEnterMitra}
+          className="inline-flex h-12 w-full items-center justify-center rounded-2xl border border-ink/15 bg-white/80 px-6 text-sm font-black text-ink shadow-sm backdrop-blur transition-all duration-200 hover:bg-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15"
+        >
+          Masuk sebagai Mitra
+        </button>
+
+        {/* Tautan Ketiga: Cek Kode (lacak status/kode pendaftaran) */}
         <button
           type="button"
           onClick={onCheckCode}
-          className="inline-flex h-12 w-full items-center justify-center rounded-2xl border border-ink/15 bg-white/80 px-6 text-sm font-black text-ink shadow-sm backdrop-blur transition-all duration-200 hover:bg-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15"
+          className="inline-flex h-11 w-full items-center justify-center rounded-2xl px-6 text-xs font-black uppercase tracking-[0.14em] text-ink/60 transition-all duration-200 hover:bg-ink/[0.04] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15"
         >
           Cek Kode
         </button>
