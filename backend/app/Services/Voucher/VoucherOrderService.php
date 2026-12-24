@@ -137,6 +137,55 @@ final class VoucherOrderService
         });
     }
 
+    /**
+     * Tandai pesanan menunggu bayar yang melewati batas bayar sebagai
+     * kedaluwarsa. Dipanggil scheduler tiap menit dan saat pesanan dibuka.
+     */
+    public function expireOverdue(int $limit = 500): int
+    {
+        $count = 0;
+
+        VoucherOrder::query()
+            ->where('status', VoucherOrder::STATUS_MENUNGGU)
+            ->whereNotNull('expires_at')
+            ->where('expires_at', '<=', now())
+            ->orderBy('id')
+            ->chunkById($limit, function ($orders) use (&$count): void {
+                foreach ($orders as $order) {
+                    if ($this->expireIfOverdue($order)) {
+                        $count++;
+                    }
+                }
+            });
+
+        return $count;
+    }
+
+    public function expireIfOverdue(VoucherOrder $order): bool
+    {
+        if (! $order->isOverdue()) {
+            return false;
+        }
+
+        $expired = DB::transaction(function () use ($order): bool {
+            $locked = VoucherOrder::query()->whereKey($order->id)->lockForUpdate()->first();
+
+            if ($locked === null || ! $locked->isOverdue()) {
+                return false;
+            }
+
+            $locked->update(['status' => VoucherOrder::STATUS_KEDALUWARSA]);
+
+            return true;
+        });
+
+        if ($expired) {
+            $order->refresh();
+        }
+
+        return $expired;
+    }
+
     public function markFailed(VoucherOrder $order, string $status, ?string $note = null): VoucherOrder
     {
         if ($order->status === VoucherOrder::STATUS_LUNAS) {

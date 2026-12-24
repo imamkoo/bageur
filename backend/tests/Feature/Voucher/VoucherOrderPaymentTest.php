@@ -192,6 +192,41 @@ it('rejects a manual sync whose gateway amount does not match the order', functi
         ->and(Voucher::query()->where('voucher_order_id', $order->id)->count())->toBe(0);
 });
 
+it('expires an overdue pending order when it is opened', function () {
+    $order = makePayableVoucherOrder(['expires_at' => now()->subMinute()]);
+
+    $this->getJson("/api/mitra/voucher-orders/{$order->order_code}")
+        ->assertOk()
+        ->assertJsonPath('data.status', VoucherOrder::STATUS_KEDALUWARSA)
+        ->assertJsonCount(0, 'data.vouchers');
+
+    expect($order->fresh()->status)->toBe(VoucherOrder::STATUS_KEDALUWARSA)
+        ->and(Voucher::query()->where('voucher_order_id', $order->id)->count())->toBe(0);
+});
+
+it('refuses a snap token once the payment deadline has passed', function () {
+    $order = makePayableVoucherOrder(['expires_at' => now()->subMinute()]);
+
+    $this->mock(CreatesSnapPaymentToken::class, function (MockInterface $mock): void {
+        $mock->shouldNotReceive('createTokenForVoucherOrder');
+    });
+
+    $this->postJson("/api/mitra/voucher-orders/{$order->order_code}/snap-token")
+        ->assertStatus(409);
+});
+
+it('expires overdue pending orders from the scheduled command', function () {
+    $overdue = makePayableVoucherOrder(['expires_at' => now()->subMinutes(5)]);
+    $active = makePayableVoucherOrder(['expires_at' => now()->addMinutes(30)]);
+    $paid = VoucherOrder::factory()->paid()->create(['expires_at' => now()->subHour()]);
+
+    $this->artisan('voucher-orders:expire')->assertSuccessful();
+
+    expect($overdue->fresh()->status)->toBe(VoucherOrder::STATUS_KEDALUWARSA)
+        ->and($active->fresh()->status)->toBe(VoucherOrder::STATUS_MENUNGGU)
+        ->and($paid->fresh()->status)->toBe(VoucherOrder::STATUS_LUNAS);
+});
+
 it('returns 404 for an unknown voucher order code', function () {
     $this->getJson('/api/mitra/voucher-orders/TIDAK-ADA')->assertNotFound()->assertJsonPath('success', false);
     $this->postJson('/api/mitra/voucher-orders/TIDAK-ADA/sync')->assertNotFound()->assertJsonPath('success', false);

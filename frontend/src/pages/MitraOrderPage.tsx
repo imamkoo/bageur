@@ -15,6 +15,7 @@ import {
 } from '../lib/api'
 import { BRAND_COLOR, PROGRAM_NAME, TAGLINE } from '../lib/brand'
 import { openMidtransSnap } from '../lib/midtransSnap'
+import { usePaymentCountdown } from '../hooks/usePaymentCountdown'
 
 const STATUS_LABEL: Record<VoucherOrderStatus, string> = {
   menunggu: 'Menunggu pembayaran',
@@ -65,6 +66,8 @@ export function MitraOrderPage() {
   const [isPaying, setIsPaying] = useState(false)
   const [payError, setPayError] = useState('')
   const [printVouchers, setPrintVouchers] = useState<MitraVoucher[] | null>(null)
+  const countdown = usePaymentCountdown(order?.expires_at, order?.created_at)
+  const isExpired = order?.status === 'menunggu' && countdown.expired
 
   useEffect(() => {
     let active = true
@@ -242,9 +245,11 @@ export function MitraOrderPage() {
                   <p className="mt-1 text-xs font-semibold text-ink/50">Dibuat {formatDateTime(order.created_at)}</p>
                 </div>
                 <span
-                  className={`rounded-full px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.12em] ${STATUS_BADGE_CLASS[order.status]}`}
+                  className={`rounded-full px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.12em] ${
+                    isExpired ? STATUS_BADGE_CLASS.kedaluwarsa : STATUS_BADGE_CLASS[order.status]
+                  }`}
                 >
-                  {STATUS_LABEL[order.status]}
+                  {isExpired ? STATUS_LABEL.kedaluwarsa : STATUS_LABEL[order.status]}
                 </span>
               </div>
 
@@ -269,11 +274,24 @@ export function MitraOrderPage() {
                 </div>
               </dl>
 
-              {order.status === 'menunggu' ? (
+              {order.status === 'menunggu' && !isExpired ? (
                 <div className="mt-5 rounded-2xl bg-[#fffbeb] p-4">
                   <p className="text-sm font-black text-[#b45309]">Selesaikan pembayaran</p>
                   <p className="mt-1 text-xs font-semibold leading-5 text-ink/60">
-                    Voucher terbit otomatis begitu pembayaran diterima. Batas bayar {formatDateTime(order.expires_at)}.
+                    Voucher terbit otomatis begitu pembayaran diterima. Batas bayar {formatDateTime(order.expires_at)}
+                    {countdown.label ? (
+                      <>
+                        {' · '}
+                        <span
+                          className={
+                            countdown.tone === 'urgent' ? 'font-black text-[#b91c1c]' : 'font-black text-[#b45309]'
+                          }
+                        >
+                          sisa {countdown.label}
+                        </span>
+                      </>
+                    ) : null}
+                    .
                   </p>
 
                   {syncNote ? (
@@ -314,7 +332,7 @@ export function MitraOrderPage() {
                 </div>
               ) : null}
 
-              {order.status === 'gagal' || order.status === 'kedaluwarsa' ? (
+              {isExpired || order.status === 'gagal' || order.status === 'kedaluwarsa' ? (
                 <div className="mt-5 rounded-2xl bg-[#fef2f2] p-4">
                   <p className="text-sm font-black text-[#b91c1c]">Pesanan tidak dilanjutkan</p>
                   <p className="mt-1 text-xs font-semibold leading-5 text-ink/60">

@@ -101,7 +101,7 @@ class VoucherOrderController extends Controller
      * Status pesanan untuk halaman hasil. Kode voucher hanya ditampilkan
      * setelah pesanan benar-benar lunas.
      */
-    public function show(string $orderCode): JsonResponse
+    public function show(string $orderCode, VoucherOrderService $service): JsonResponse
     {
         $order = VoucherOrder::query()
             ->where('order_code', $this->normalizeCode($orderCode))
@@ -111,6 +111,10 @@ class VoucherOrderController extends Controller
         if ($order === null) {
             return $this->orderNotFound();
         }
+
+        // Batas bayar lewat: langsung tandai kedaluwarsa walau scheduler
+        // belum sempat berjalan (mis. cron cPanel belum aktif).
+        $service->expireIfOverdue($order);
 
         return response()->json([
             'success' => true,
@@ -138,6 +142,8 @@ class VoucherOrderController extends Controller
         if ($order instanceof JsonResponse) {
             return $order;
         }
+
+        $service->expireIfOverdue($order);
 
         try {
             $order = $service->syncFromGateway($order, $client);

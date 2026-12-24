@@ -75,6 +75,17 @@ class VoucherOrder extends Model
             && ($this->expires_at === null || $this->expires_at->isFuture());
     }
 
+    /**
+     * Menunggu bayar tetapi batas bayar sudah lewat. Status di database baru
+     * diubah oleh scheduler / saat pesanan diperiksa.
+     */
+    public function isOverdue(): bool
+    {
+        return $this->status === self::STATUS_MENUNGGU
+            && $this->expires_at !== null
+            && ! $this->expires_at->isFuture();
+    }
+
     public function grossAmount(): int
     {
         return $this->quantity * $this->unit_price;

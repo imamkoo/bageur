@@ -11,3 +11,4 @@ Artisan::command('inspire', function () {
 Schedule::command('communities:expire-payments')->everyMinute()->withoutOverlapping();
 Schedule::command('registrations:expire-unpaid')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('communities:dispatch-deliveries')->everyMinute()->withoutOverlapping();
+Schedule::command('voucher-orders:expire')->everyMinute()->withoutOverlapping();

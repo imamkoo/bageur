@@ -22,6 +22,12 @@ test('mobile APK bottom navigation includes a Mitra entry', () => {
   assert.match(mobileNav, /<span>Mitra<\/span>/)
 })
 
+test('mitra order page shows a payment countdown and expired state', () => {
+  assert.match(orderPage, /usePaymentCountdown\(order\?\.expires_at, order\?\.created_at\)/)
+  assert.match(orderPage, /isExpired/)
+  assert.match(orderPage, /sisa \{countdown\.label\}/)
+})
+
 test('mitra pages render the mobile APK bottom navigation', () => {
   for (const source of [mitraPage, checkoutPage, orderPage]) {
     assert.match(source, /import \{ MobileAppNavigation \} from '\.\.\/components\/MobileAppNavigation'/)
