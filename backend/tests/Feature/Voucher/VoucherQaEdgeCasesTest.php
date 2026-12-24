@@ -2,6 +2,7 @@
 
 use App\Exceptions\VoucherException;
 use App\Filament\Resources\Vouchers\Pages\CreateVoucher;
+use App\Filament\Resources\Vouchers\VoucherResource;
 use App\Models\District;
 use App\Models\Registration;
 use App\Models\User;
@@ -188,7 +189,8 @@ it('creates many vouchers from one admin save', function () {
             'notes' => 'QA bulk create',
         ])
         ->call('create')
-        ->assertHasNoFormErrors();
+        ->assertHasNoFormErrors()
+        ->assertRedirect(VoucherResource::getUrl('index'));
 
     expect(Voucher::query()->where('notes', 'QA bulk create')->count())->toBe(3);
 });

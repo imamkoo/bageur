@@ -12,6 +12,16 @@ class CreateVoucher extends CreateRecord
     protected static string $resource = VoucherResource::class;
 
     /**
+     * Satu simpan bisa membuat banyak voucher sekaligus, jadi kembali ke
+     * daftar voucher agar admin bisa langsung mencetak atau mengatur
+     * semuanya, bukan terjebak di halaman edit voucher pertama.
+     */
+    protected function getRedirectUrl(): string
+    {
+        return $this->getResource()::getUrl('index');
+    }
+
+    /**
      * Satu simpan bisa membuat banyak voucher (field "Jumlah voucher").
      * Halaman diarahkan ke voucher pertama dari hasil pembuatan.
      *
