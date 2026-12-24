@@ -16,20 +16,11 @@ class CreateUser extends CreateRecord
     protected function mutateFormDataBeforeCreate(array $data): array
     {
         if (filled($data['pin'] ?? null)) {
-            $data['volunteer_pin_hash'] = $data['pin'];
+            $data['pin_hash'] = $data['pin'];
         }
 
         unset($data['pin']);
 
         return $data;
-    }
-
-    protected function afterCreate(): void
-    {
-        if ($this->record->volunteer_pin_hash === null) {
-            return;
-        }
-
-        $this->record->forceFill(['volunteer_approved_at' => now()])->save();
     }
 }

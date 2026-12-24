@@ -8,7 +8,7 @@ use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;
 use Illuminate\Database\Eloquent\Model;
 
-class VoucherCashflowByVolunteerWidget extends TableWidget
+class VoucherCashflowByMitraWidget extends TableWidget
 {
     /**
      * @param  Model|array<string, mixed>  $record
@@ -25,23 +25,23 @@ class VoucherCashflowByVolunteerWidget extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->heading('Cashflow per Relawan')
+            ->heading('Cashflow per Mitra')
             ->query(
                 Voucher::query()
-                    ->selectRaw('COALESCE(vouchers.volunteer_id, 0) as record_key')
-                    ->selectRaw('vouchers.volunteer_id as volunteer_id')
-                    ->selectRaw('MAX(users.name) as volunteer_name')
+                    ->selectRaw('COALESCE(vouchers.mitra_id, 0) as record_key')
+                    ->selectRaw('vouchers.mitra_id as mitra_id')
+                    ->selectRaw('MAX(users.name) as mitra_name')
                     ->selectRaw("SUM(CASE WHEN vouchers.status IN ('tersedia', 'terbit') THEN 1 ELSE 0 END) as voucher_tersisa")
                     ->selectRaw("SUM(CASE WHEN vouchers.status = 'terpakai' THEN 1 ELSE 0 END) as voucher_terpakai")
                     ->selectRaw("SUM(CASE WHEN vouchers.status = 'terpakai' THEN COALESCE(registrations.total_payment, vouchers.amount) ELSE 0 END) as voucher_uang")
-                    ->leftJoin('users', 'vouchers.volunteer_id', '=', 'users.id')
+                    ->leftJoin('users', 'vouchers.mitra_id', '=', 'users.id')
                     ->leftJoin('registrations', 'vouchers.used_by_registration_id', '=', 'registrations.id')
-                    ->groupBy('vouchers.volunteer_id')
+                    ->groupBy('vouchers.mitra_id')
             )
             ->columns([
-                TextColumn::make('volunteer_name')
-                    ->label('Relawan')
-                    ->placeholder('Tanpa relawan'),
+                TextColumn::make('mitra_name')
+                    ->label('Mitra')
+                    ->placeholder('Tanpa Mitra'),
                 TextColumn::make('voucher_tersisa')
                     ->label('Voucher Tersisa')
                     ->description('Tersedia + terbit'),

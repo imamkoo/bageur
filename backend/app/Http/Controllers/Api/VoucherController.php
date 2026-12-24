@@ -7,17 +7,16 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Services\Voucher\VoucherService;
+use App\Support\IndonesianPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 
 class VoucherController extends Controller
 {
     /**
      * Cek publik kode voucher: valid, belum dipakai, belum kedaluwarsa.
-     * Tidak pernah membocorkan data peserta atau relawan.
+     * Tidak pernah membocorkan data peserta atau Mitra.
      */
     public function verify(Request $request, VoucherService $service): JsonResponse
     {
@@ -49,63 +48,30 @@ class VoucherController extends Controller
     }
 
     /**
-     * Login ringan relawan: nomor HP + PIN. Tidak membuat session; PIN
-     * dikirim ulang di setiap request berikutnya (cocok untuk koneksi 3T).
+     * Login ringan Mitra: nomor HP + PIN. Tidak membuat session; PIN dikirim
+     * ulang di setiap request berikutnya (cocok untuk koneksi 3T).
      */
-    public function volunteerLogin(Request $request): JsonResponse
+    public function login(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'volunteer_phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:20'],
             'pin' => ['required', 'string', 'max:10'],
         ]);
 
         try {
-            $user = $this->authenticateVolunteer($validated['volunteer_phone'], $validated['pin']);
+            $user = $this->authenticateMitra($validated['phone'], $validated['pin']);
         } catch (VoucherException $e) {
             return $this->voucherErrorResponse($e);
         }
 
         return response()->json([
             'success' => true,
-            'message' => 'Login relawan berhasil.',
+            'message' => 'Login Mitra berhasil.',
             'data' => [
                 'name' => $user->name,
                 'phone_number' => $user->phone_number,
             ],
         ]);
-    }
-
-    /**
-     * Pendaftaran relawan mandiri. Akun dibuat dengan status menunggu:
-     * admin harus menyetujui sebelum relawan bisa masuk.
-     */
-    public function volunteerRegister(Request $request): JsonResponse
-    {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100'],
-            'volunteer_phone' => ['required', 'string', 'max:20'],
-            'pin' => ['required', 'string', 'min:4', 'max:10'],
-        ]);
-
-        if (User::query()->where('phone_number', $validated['volunteer_phone'])->exists()) {
-            throw ValidationException::withMessages([
-                'volunteer_phone' => 'Nomor HP sudah terdaftar.',
-            ]);
-        }
-
-        User::query()->create([
-            'name' => $validated['name'],
-            'email' => $validated['volunteer_phone'].'@relawan.local',
-            'phone_number' => $validated['volunteer_phone'],
-            'role' => 'volunteer',
-            'password' => Str::random(40),
-            'volunteer_pin_hash' => $validated['pin'],
-        ]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Pendaftaran diterima. Akun aktif setelah disetujui admin.',
-        ], 201);
     }
 
     /**
@@ -116,7 +82,7 @@ class VoucherController extends Controller
     public function bulkRegister(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'volunteer_phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:20'],
             'pin' => ['required', 'string', 'max:10'],
             'idempotency_key' => ['required', 'string', 'max:64'],
             'registrations' => ['required', 'array', 'min:1', 'max:50'],
@@ -124,7 +90,7 @@ class VoucherController extends Controller
         ]);
 
         try {
-            $user = $this->authenticateVolunteer($validated['volunteer_phone'], $validated['pin']);
+            $user = $this->authenticateMitra($validated['phone'], $validated['pin']);
         } catch (VoucherException $e) {
             return $this->voucherErrorResponse($e);
         }
@@ -171,23 +137,23 @@ class VoucherController extends Controller
     }
 
     /**
-     * Voucher milik relawan yang login (PIN), 50 terbaru.
+     * Voucher milik Mitra yang login (PIN), 50 terbaru.
      */
     public function myVouchers(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'volunteer_phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:20'],
             'pin' => ['required', 'string', 'max:10'],
         ]);
 
         try {
-            $user = $this->authenticateVolunteer($validated['volunteer_phone'], $validated['pin']);
+            $user = $this->authenticateMitra($validated['phone'], $validated['pin']);
         } catch (VoucherException $e) {
             return $this->voucherErrorResponse($e);
         }
 
         $vouchers = Voucher::query()
-            ->where('volunteer_id', $user->id)
+            ->where('mitra_id', $user->id)
             ->latest('id')
             ->with('usedByRegistration:id,total_payment')
             ->get(['code', 'status', 'amount', 'expired_at', 'used_at', 'used_by_registration_id']);
@@ -205,19 +171,16 @@ class VoucherController extends Controller
         ]);
     }
 
-    private function authenticateVolunteer(string $phone, string $pin): User
+    private function authenticateMitra(string $phone, string $pin): User
     {
+        $phone = IndonesianPhone::normalizeWhatsAppTarget($phone);
         $user = User::query()->where('phone_number', $phone)->first();
 
         if ($user === null) {
             throw new VoucherException('INVALID_PIN', 'PIN salah');
         }
 
-        $user->verifyVolunteerPin($pin);
-
-        if ($user->volunteer_approved_at === null) {
-            throw new VoucherException('VOLUNTEER_NOT_APPROVED', 'Akun relawan menunggu persetujuan admin.');
-        }
+        $user->verifyMitraPin($pin);
 
         return $user;
     }
@@ -227,7 +190,6 @@ class VoucherController extends Controller
         $status = match ($e->errorCode()) {
             'PIN_LOCKED' => 423,
             'INVALID_PIN' => 401,
-            'VOLUNTEER_NOT_APPROVED' => 403,
             default => 422,
         };
 

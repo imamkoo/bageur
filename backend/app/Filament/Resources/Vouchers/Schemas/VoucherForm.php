@@ -17,7 +17,7 @@ class VoucherForm
     {
         return $schema->components([
             Section::make('Voucher')
-                ->description('Kode dibuat otomatis (6 karakter, tanpa huruf/angka ambigu) agar relawan mudah mengetik ulang.')
+                ->description('Kode dibuat otomatis (6 karakter, tanpa huruf/angka ambigu) agar Mitra mudah mengetik ulang.')
                 ->columns(2)
                 ->schema([
                     TextInput::make('code')
@@ -62,10 +62,10 @@ class VoucherForm
                         ->placeholder('Semua edisi')
                         ->helperText('Opsional. Batasi voucher hanya untuk edisi ini; kosong = semua edisi.')
                         ->searchable(),
-                    Select::make('volunteer_id')
-                        ->label('Relawan pemegang')
-                        ->relationship('volunteer', 'name')
-                        ->helperText('Opsional. Relawan yang memegang voucher ini; voucher tampil di halaman /relawan miliknya.')
+                    Select::make('mitra_id')
+                        ->label('Mitra pemegang')
+                        ->relationship('mitra', 'name')
+                        ->helperText('Opsional. Mitra yang memegang voucher ini; voucher tampil di halaman /mitra miliknya.')
                         ->searchable()
                         ->preload(),
                     Select::make('batch_id')

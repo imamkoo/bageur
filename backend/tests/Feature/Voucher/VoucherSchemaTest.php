@@ -8,5 +8,5 @@ it('creates voucher schema', function () {
         ->and(Schema::hasTable('voucher_uses'))->toBeTrue()
         ->and(Schema::hasColumn('registrations', 'voucher_id'))->toBeTrue()
         ->and(Schema::hasColumn('registrations', 'payment_method'))->toBeTrue()
-        ->and(Schema::hasColumns('users', ['volunteer_pin_hash', 'pin_failed_attempts', 'pin_locked_until', 'volunteer_approved_at']))->toBeTrue();
+        ->and(Schema::hasColumns('users', ['pin_hash', 'pin_failed_attempts', 'pin_locked_until']))->toBeTrue();
 });

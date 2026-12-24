@@ -23,5 +23,5 @@ it('does not leak personal data', function () {
     $response = $this->postJson('/api/vouchers/verify', ['code' => $voucher->code]);
 
     expect($response->json('data'))
-        ->not->toHaveKeys(['used_by_registration_id', 'volunteer_id', 'created_by']);
+        ->not->toHaveKeys(['used_by_registration_id', 'mitra_id', 'created_by']);
 });

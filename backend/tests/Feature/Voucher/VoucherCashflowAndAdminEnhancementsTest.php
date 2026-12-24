@@ -8,6 +8,7 @@ use App\Models\District;
 use App\Models\Registration;
 use App\Models\User;
 use App\Models\Voucher;
+use App\Support\IndonesianPhone;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 
@@ -16,12 +17,11 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create(['role' => 'admin']));
 });
 
-function cashflowVolunteer(string $phone): User
+function cashflowMitra(string $phone): User
 {
     return User::factory()->create([
-        'phone_number' => $phone,
-        'volunteer_pin_hash' => '123456',
-        'volunteer_approved_at' => now(),
+        'phone_number' => IndonesianPhone::normalizeWhatsAppTarget($phone),
+        'pin_hash' => '123456',
     ]);
 }
 
@@ -33,13 +33,13 @@ function cashflowDistrict(string $suffix): District
     ]);
 }
 
-it('returns all volunteer vouchers beyond fifty', function () {
-    $volunteer = cashflowVolunteer('6281200000061');
+it('returns all mitra vouchers beyond fifty', function () {
+    $mitra = cashflowMitra('6281200000061');
 
-    Voucher::factory()->count(60)->create(['volunteer_id' => $volunteer->id]);
+    Voucher::factory()->count(60)->create(['mitra_id' => $mitra->id]);
 
-    $this->postJson('/api/vouchers/my-vouchers', [
-        'volunteer_phone' => '6281200000061',
+    $this->postJson('/api/mitra/my-vouchers', [
+        'phone' => '6281200000061',
         'pin' => '123456',
     ])->assertOk()->assertJsonCount(60, 'data');
 });

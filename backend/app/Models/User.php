@@ -6,6 +6,7 @@ use App\Exceptions\VoucherException;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -23,7 +24,7 @@ class User extends Authenticatable implements FilamentUser
         'phone_number',
         'avatar',
         'role',
-        'volunteer_pin_hash',
+        'pin_hash',
     ];
 
     protected $hidden = [
@@ -31,7 +32,7 @@ class User extends Authenticatable implements FilamentUser
         'remember_token',
         'two_factor_recovery_codes',
         'two_factor_secret',
-        'volunteer_pin_hash',
+        'pin_hash',
     ];
 
     protected function casts(): array
@@ -39,10 +40,9 @@ class User extends Authenticatable implements FilamentUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'volunteer_pin_hash' => 'hashed',
+            'pin_hash' => 'hashed',
             'pin_failed_attempts' => 'integer',
             'pin_locked_until' => 'datetime',
-            'volunteer_approved_at' => 'datetime',
             'two_factor_confirmed_at' => 'datetime',
         ];
     }
@@ -53,9 +53,19 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasOne(Registration::class);
     }
 
+    public function vouchers(): HasMany
+    {
+        return $this->hasMany(Voucher::class, 'mitra_id');
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isMitra(): bool
+    {
+        return $this->role === 'mitra';
     }
 
     public function isPinLocked(): bool
@@ -64,17 +74,17 @@ class User extends Authenticatable implements FilamentUser
     }
 
     /**
-     * Verifikasi PIN relawan dengan penguncian sementara setelah 5 kali gagal.
+     * Verifikasi PIN Mitra dengan penguncian sementara setelah 5 kali gagal.
      *
      * @throws VoucherException
      */
-    public function verifyVolunteerPin(string $pin): bool
+    public function verifyMitraPin(string $pin): bool
     {
         if ($this->isPinLocked()) {
             throw new VoucherException('PIN_LOCKED', 'PIN terkunci sementara. Coba lagi nanti.');
         }
 
-        if ($this->volunteer_pin_hash !== null && Hash::check($pin, $this->volunteer_pin_hash)) {
+        if ($this->pin_hash !== null && Hash::check($pin, $this->pin_hash)) {
             $this->forceFill(['pin_failed_attempts' => 0, 'pin_locked_until' => null])->save();
 
             return true;

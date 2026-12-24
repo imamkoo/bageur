@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\SchoolOptionController;
 use App\Http\Controllers\Api\SupportComplaintController;
 use App\Http\Controllers\Api\UniversityController;
 use App\Http\Controllers\Api\VoucherController;
+use App\Http\Controllers\Api\VoucherOrderController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:20,1,register')->post('/register', [RegistrationController::class, 'store']);
@@ -65,11 +66,20 @@ Route::post('/maintenance/reset-test-data', [MaintenanceResetDataController::cla
 // Voucher: verifikasi publik dibatasi ketat untuk mencegah brute force kode.
 Route::middleware('throttle:10,1,voucher-verify')->post('/vouchers/verify', [VoucherController::class, 'verify']);
 
-// Voucher relawan: PIN + throttle ketat (anti brute force PIN).
-Route::middleware('throttle:10,1,voucher-pin')->group(function () {
-    Route::post('/vouchers/volunteer/login', [VoucherController::class, 'volunteerLogin']);
-    Route::post('/vouchers/my-vouchers', [VoucherController::class, 'myVouchers']);
+// Mitra: login ringan HP + PIN dan daftar voucher miliknya. Throttle ketat
+// untuk mencegah brute force PIN.
+Route::middleware('throttle:10,1,mitra-pin')->group(function () {
+    Route::post('/mitra/login', [VoucherController::class, 'login']);
+    Route::post('/mitra/my-vouchers', [VoucherController::class, 'myVouchers']);
 });
-// Pendaftaran relawan mandiri: dibatasi agar tidak spam akun.
-Route::middleware('throttle:5,1,voucher-register')->post('/vouchers/volunteer/register', [VoucherController::class, 'volunteerRegister']);
-Route::middleware('throttle:5,1,voucher-bulk')->post('/vouchers/bulk-register', [VoucherController::class, 'bulkRegister']);
+
+// Checkout voucher: buat pesanan, terbitkan token Snap, rekonsiliasi status.
+Route::middleware('throttle:5,1,mitra-order')->group(function () {
+    Route::post('/mitra/voucher-orders', [VoucherOrderController::class, 'store']);
+    Route::post('/mitra/voucher-orders/{orderCode}/snap-token', [VoucherOrderController::class, 'snapToken']);
+    Route::post('/mitra/voucher-orders/{orderCode}/sync', [VoucherOrderController::class, 'sync']);
+});
+Route::middleware('throttle:30,1,mitra-order-status')->get('/mitra/voucher-orders/{orderCode}', [VoucherOrderController::class, 'show']);
+
+// Pendaftaran peserta massal memakai voucher milik Mitra.
+Route::middleware('throttle:5,1,voucher-bulk')->post('/mitra/bulk-register', [VoucherController::class, 'bulkRegister']);

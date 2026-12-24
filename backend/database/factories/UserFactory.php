@@ -57,4 +57,16 @@ class UserFactory extends Factory
             'two_factor_confirmed_at' => now(),
         ]);
     }
+
+    /**
+     * Akun Mitra: login HP + PIN, tanpa akses panel admin.
+     */
+    public function mitra(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'mitra',
+            'phone_number' => '628'.fake()->unique()->numerify('##########'),
+            'pin_hash' => '123456',
+        ]);
+    }
 }

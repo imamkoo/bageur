@@ -46,8 +46,8 @@ class VouchersTable
                 TextColumn::make('price_category_slug')
                     ->label('Edisi')
                     ->placeholder('Semua edisi'),
-                TextColumn::make('volunteer.name')
-                    ->label('Relawan')
+                TextColumn::make('mitra.name')
+                    ->label('Mitra')
                     ->placeholder('-'),
                 TextColumn::make('usedByRegistration.name')
                     ->label('Dipakai oleh')

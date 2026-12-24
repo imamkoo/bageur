@@ -8,6 +8,7 @@ use App\Models\Registration;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Services\Voucher\VoucherService;
+use App\Support\IndonesianPhone;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 
@@ -31,12 +32,11 @@ function qaRegistrationPayload(array $extra = []): array
     ], $extra);
 }
 
-function qaVolunteer(string $phone = '081299990001'): User
+function qaMitra(string $phone = '081299990001'): User
 {
     return User::factory()->create([
-        'phone_number' => $phone,
-        'volunteer_pin_hash' => '654321',
-        'volunteer_approved_at' => now(),
+        'phone_number' => IndonesianPhone::normalizeWhatsAppTarget($phone),
+        'pin_hash' => '654321',
     ]);
 }
 
@@ -132,31 +132,31 @@ it('refuses to attach a second voucher to a registration that already used one',
     expect($second->fresh()->status)->toBe(Voucher::STATUS_TERSEDIA);
 });
 
-it('unlocks the volunteer pin after fifteen minutes', function () {
-    qaVolunteer();
+it('unlocks the mitra pin after fifteen minutes', function () {
+    qaMitra();
 
     foreach (range(1, 5) as $i) {
-        $this->postJson('/api/vouchers/volunteer/login', [
-            'volunteer_phone' => '081299990001',
+        $this->postJson('/api/mitra/login', [
+            'phone' => '081299990001',
             'pin' => '000000',
         ])->assertStatus(401);
     }
 
     $this->travel(16)->minutes();
 
-    $this->postJson('/api/vouchers/volunteer/login', [
-        'volunteer_phone' => '081299990001',
+    $this->postJson('/api/mitra/login', [
+        'phone' => '081299990001',
         'pin' => '654321',
     ])->assertOk()->assertJsonPath('success', true);
 });
 
 it('rejects bulk register with a wrong pin without creating registrations', function () {
-    qaVolunteer();
+    qaMitra();
     $voucher = Voucher::factory()->create();
     $countBefore = Registration::query()->count();
 
-    $this->postJson('/api/vouchers/bulk-register', [
-        'volunteer_phone' => '081299990001',
+    $this->postJson('/api/mitra/bulk-register', [
+        'phone' => '081299990001',
         'pin' => '000000',
         'idempotency_key' => 'qa-wrong-pin',
         'registrations' => [
@@ -169,10 +169,10 @@ it('rejects bulk register with a wrong pin without creating registrations', func
 });
 
 it('rejects bulk register payloads above fifty items', function () {
-    qaVolunteer();
+    qaMitra();
 
-    $this->postJson('/api/vouchers/bulk-register', [
-        'volunteer_phone' => '081299990001',
+    $this->postJson('/api/mitra/bulk-register', [
+        'phone' => '081299990001',
         'pin' => '654321',
         'idempotency_key' => 'qa-too-many',
         'registrations' => array_fill(0, 51, ['voucher_code' => 'ZZZZZZ']),
@@ -229,19 +229,18 @@ it('rejects a soft deleted voucher at registration', function () {
         ->assertJsonPath('errors.voucher_code.0', 'Kode voucher tidak ditemukan');
 });
 
-it('lists only the logged in volunteer own vouchers', function () {
-    $volunteer = qaVolunteer();
+it('lists only the logged in mitra own vouchers', function () {
+    $mitra = qaMitra();
     $other = User::factory()->create([
-        'phone_number' => '081299990002',
-        'volunteer_pin_hash' => '111111',
-        'volunteer_approved_at' => now(),
+        'phone_number' => '6281299990002',
+        'pin_hash' => '111111',
     ]);
 
-    $own = Voucher::factory()->create(['volunteer_id' => $volunteer->id]);
-    Voucher::factory()->create(['volunteer_id' => $other->id]);
+    $own = Voucher::factory()->create(['mitra_id' => $mitra->id]);
+    Voucher::factory()->create(['mitra_id' => $other->id]);
 
-    $response = $this->postJson('/api/vouchers/my-vouchers', [
-        'volunteer_phone' => '081299990001',
+    $response = $this->postJson('/api/mitra/my-vouchers', [
+        'phone' => '081299990001',
         'pin' => '654321',
     ])->assertOk();
 

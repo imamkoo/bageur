@@ -6,6 +6,7 @@ use App\Exceptions\PaymentAttemptBlockedException;
 use App\Exceptions\RegistrationCampaignClosedException;
 use App\Http\Controllers\Controller;
 use App\Models\Registration;
+use App\Models\VoucherOrder;
 use App\Services\Campaign\RegistrationCampaignService;
 use App\Services\Midtrans\MidtransPaymentStatusMapper;
 use App\Services\Midtrans\MidtransRegistrationSyncService;
@@ -13,6 +14,7 @@ use App\Services\Midtrans\NotificationSignatureVerifier;
 use App\Services\Midtrans\PaymentAttemptService;
 use App\Services\Midtrans\PaymentExpiryGateway;
 use App\Services\Payments\PaymentTransitionService;
+use App\Services\Voucher\VoucherOrderService;
 use App\Services\WhatsApp\PaymentSuccessWhatsAppNotifier;
 use App\Support\OpsLog;
 use Illuminate\Http\JsonResponse;
@@ -142,6 +144,7 @@ class MidtransController extends Controller
         Request $request,
         NotificationSignatureVerifier $signatureVerifier,
         PaymentExpiryGateway $expiryGateway,
+        VoucherOrderService $voucherOrderService,
     ): JsonResponse {
         /** @var array<string, mixed> $payload */
         $payload = $request->all();
@@ -159,6 +162,12 @@ class MidtransController extends Controller
         [$registration, $resolvedFromAlias] = $this->findRegistrationForNotification($orderIdNormalized);
 
         if ($registration === null) {
+            $voucherOrder = VoucherOrder::query()->where('order_code', $orderIdNormalized)->first();
+
+            if ($voucherOrder !== null) {
+                return $this->handleVoucherOrderNotification($voucherOrder, $payload, $voucherOrderService);
+            }
+
             // Order ini bukan milik program ini (mis. akun Midtrans dipakai bersama
             // beberapa program). Balas 200 agar Midtrans tidak mengulang notifikasi
             // dan tidak menandai pengiriman sebagai gagal.
@@ -242,6 +251,44 @@ class MidtransController extends Controller
         if ($isStaleOrder && $result->to === 'success') {
             $this->retireActiveOrder($registration, $orderIdNormalized, $expiryGateway);
         }
+
+        return response()->json(['success' => true, 'message' => 'OK']);
+    }
+
+    /**
+     * Notifikasi untuk pesanan voucher Mitra. Voucher hanya terbit setelah
+     * settlement/capture yang sah dan nominalnya cocok; notifikasi ganda aman
+     * karena penerbitan bersifat idempoten.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function handleVoucherOrderNotification(
+        VoucherOrder $order,
+        array $payload,
+        VoucherOrderService $voucherOrderService,
+    ): JsonResponse {
+        $grossAmount = $payload['gross_amount'] ?? null;
+
+        if ($grossAmount !== null && (int) round((float) $grossAmount) !== $order->total_amount) {
+            OpsLog::warning('midtrans.voucher_order.amount_mismatch', [
+                'voucher_order_id' => $order->id,
+                'order_id' => $order->order_code,
+                'expected' => $order->total_amount,
+                'received' => $grossAmount,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Jumlah pembayaran tidak cocok.',
+            ], 400);
+        }
+
+        $voucherOrderService->applyGatewayStatus(
+            $order,
+            isset($payload['transaction_status']) ? (string) $payload['transaction_status'] : '',
+            isset($payload['fraud_status']) ? (string) $payload['fraud_status'] : null,
+            isset($payload['transaction_id']) ? (string) $payload['transaction_id'] : null,
+        );
 
         return response()->json(['success' => true, 'message' => 'OK']);
     }

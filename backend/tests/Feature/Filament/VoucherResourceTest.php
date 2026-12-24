@@ -25,7 +25,7 @@ it('marks a voucher cancelled from the admin', function () {
 });
 
 it('denies non-admins', function () {
-    $user = User::factory()->create(['role' => 'volunteer']);
+    $user = User::factory()->create(['role' => 'mitra']);
 
     $this->actingAs($user)->get('/admin/vouchers')->assertForbidden();
 });

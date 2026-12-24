@@ -8,13 +8,13 @@ beforeEach(function () {
     $this->actingAs(User::factory()->create(['role' => 'admin']));
 });
 
-it('renders the user list when a self-registered volunteer exists', function () {
-    $volunteer = User::factory()->create([
-        'role' => 'volunteer',
-        'volunteer_pin_hash' => '123456',
+it('renders the user list when a self-registered mitra exists', function () {
+    $mitra = User::factory()->create([
+        'role' => 'mitra',
+        'pin_hash' => '123456',
     ]);
 
     Livewire::test(ListUsers::class)
         ->assertSuccessful()
-        ->assertSee($volunteer->name);
+        ->assertSee($mitra->name);
 });

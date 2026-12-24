@@ -32,7 +32,8 @@ class Voucher extends Model
 
     protected $fillable = [
         'code',
-        'volunteer_id',
+        'mitra_id',
+        'voucher_order_id',
         'batch_id',
         'price_category_slug',
         'amount',
@@ -96,12 +97,12 @@ class Voucher extends Model
             || $this->price_category_slug === $edition;
     }
 
-    public function markAsIssued(?User $volunteer = null): void
+    public function markAsIssued(?User $mitra = null): void
     {
         $attributes = ['status' => self::STATUS_TERBIT];
 
-        if ($volunteer !== null) {
-            $attributes['volunteer_id'] = $volunteer->id;
+        if ($mitra !== null) {
+            $attributes['mitra_id'] = $mitra->id;
         }
 
         $this->update($attributes);
@@ -134,9 +135,14 @@ class Voucher extends Model
         ], fn ($value) => $value !== null));
     }
 
-    public function volunteer(): BelongsTo
+    public function mitra(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'volunteer_id');
+        return $this->belongsTo(User::class, 'mitra_id');
+    }
+
+    public function voucherOrder(): BelongsTo
+    {
+        return $this->belongsTo(VoucherOrder::class);
     }
 
     public function batch(): BelongsTo

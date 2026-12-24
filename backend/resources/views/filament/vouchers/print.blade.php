@@ -46,7 +46,7 @@
                 <div class="vp-meta">
                     @if ($voucher->price_category_slug) Edisi: {{ $voucher->price_category_slug }} @else Edisi: Semua edisi @endif<br>
                     @if ($voucher->amount) Nominal: Rp {{ number_format($voucher->amount, 0, ',', '.') }}<br> @endif
-                    @if ($voucher->volunteer) {{ $voucher->volunteer->name }}<br> @endif
+                    @if ($voucher->mitra) {{ $voucher->mitra->name }}<br> @endif
                     @if ($voucher->expired_at) Berlaku s.d. {{ $voucher->expired_at->format('d M Y') }} @endif
                 </div>
             </div>

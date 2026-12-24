@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\IndonesianPhone;
+
 use App\Models\District;
 use App\Models\Registration;
 use App\Models\User;
@@ -26,46 +28,45 @@ function bulkRegPayload(array $extra = []): array
     ], $extra);
 }
 
-function volunteerUser(string $phone = '081200000001'): User
+function mitraUser(string $phone = '081200000001'): User
 {
     return User::factory()->create([
-        'phone_number' => $phone,
-        'volunteer_pin_hash' => '123456',
-        'volunteer_approved_at' => now(),
+        'phone_number' => IndonesianPhone::normalizeWhatsAppTarget($phone),
+        'pin_hash' => '123456',
     ]);
 }
 
-it('logs a volunteer in with the correct pin', function () {
-    volunteerUser();
+it('logs a mitra in with the correct pin', function () {
+    mitraUser();
 
-    $this->postJson('/api/vouchers/volunteer/login', [
-        'volunteer_phone' => '081200000001',
+    $this->postJson('/api/mitra/login', [
+        'phone' => '081200000001',
         'pin' => '123456',
     ])->assertOk()->assertJsonPath('success', true);
 });
 
-it('locks the volunteer after five wrong pins', function () {
-    volunteerUser();
+it('locks the mitra after five wrong pins', function () {
+    mitraUser();
 
     foreach (range(1, 5) as $i) {
-        $this->postJson('/api/vouchers/volunteer/login', [
-            'volunteer_phone' => '081200000001',
+        $this->postJson('/api/mitra/login', [
+            'phone' => '081200000001',
             'pin' => '000000',
         ])->assertStatus(401);
     }
 
-    $this->postJson('/api/vouchers/volunteer/login', [
-        'volunteer_phone' => '081200000001',
+    $this->postJson('/api/mitra/login', [
+        'phone' => '081200000001',
         'pin' => '123456',
     ])->assertStatus(423);
 });
 
 it('bulk registers and is idempotent on retry', function () {
-    volunteerUser();
+    mitraUser();
     $vouchers = Voucher::factory()->count(2)->create();
 
     $payload = [
-        'volunteer_phone' => '081200000001',
+        'phone' => '081200000001',
         'pin' => '123456',
         'idempotency_key' => '9f8c-test-key',
         'registrations' => [
@@ -74,24 +75,24 @@ it('bulk registers and is idempotent on retry', function () {
         ],
     ];
 
-    $first = $this->postJson('/api/vouchers/bulk-register', $payload)->assertOk();
+    $first = $this->postJson('/api/mitra/bulk-register', $payload)->assertOk();
 
     expect($first->json('data.results'))->toHaveCount(2)
         ->and(collect($first->json('data.results'))->every(fn ($r) => $r['success']))->toBeTrue();
 
     $countBefore = Registration::query()->count();
-    $second = $this->postJson('/api/vouchers/bulk-register', $payload)->assertOk();
+    $second = $this->postJson('/api/mitra/bulk-register', $payload)->assertOk();
 
     expect($second->json('data.results'))->toBe($first->json('data.results'))
         ->and(Registration::query()->count())->toBe($countBefore);
 });
 
 it('reports per-item failures without aborting the rest', function () {
-    volunteerUser();
+    mitraUser();
     $voucher = Voucher::factory()->create();
 
     $payload = [
-        'volunteer_phone' => '081200000001',
+        'phone' => '081200000001',
         'pin' => '123456',
         'idempotency_key' => 'key-partial',
         'registrations' => [
@@ -100,7 +101,7 @@ it('reports per-item failures without aborting the rest', function () {
         ],
     ];
 
-    $results = $this->postJson('/api/vouchers/bulk-register', $payload)->assertOk()->json('data.results');
+    $results = $this->postJson('/api/mitra/bulk-register', $payload)->assertOk()->json('data.results');
 
     expect($results[0]['success'])->toBeTrue()
         ->and($results[1]['success'])->toBeFalse()

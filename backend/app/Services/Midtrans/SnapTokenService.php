@@ -5,6 +5,7 @@ namespace App\Services\Midtrans;
 use App\Contracts\CreatesSnapPaymentToken;
 use App\Exceptions\SnapOrderAlreadyTakenException;
 use App\Models\Registration;
+use App\Models\VoucherOrder;
 use Illuminate\Support\Facades\Http;
 use Midtrans\Config;
 use Midtrans\Sanitizer;
@@ -18,7 +19,22 @@ final class SnapTokenService implements CreatesSnapPaymentToken
         MidtransConfigurator::apply();
         MidtransConfigurator::assertConfigured();
 
-        $payload = $this->buildSnapPayload($registration);
+        return $this->requestToken($this->buildSnapPayload($registration));
+    }
+
+    public function createTokenForVoucherOrder(VoucherOrder $order): string
+    {
+        MidtransConfigurator::apply();
+        MidtransConfigurator::assertConfigured();
+
+        return $this->requestToken($this->buildVoucherOrderPayload($order));
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function requestToken(array $payload): string
+    {
         $url = Config::getSnapBaseUrl().'/transactions';
         $serverKey = (string) config('midtrans.server_key');
 
@@ -144,6 +160,96 @@ final class SnapTokenService implements CreatesSnapPaymentToken
 
         /** @var array<string, mixed> */
         return array_replace_recursive($creditCardDefaults, $params);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildVoucherOrderPayload(VoucherOrder $order): array
+    {
+        $order->loadMissing('user');
+        $customerName = $order->user?->name ?? 'Mitra';
+
+        $params = [
+            'transaction_details' => [
+                'order_id' => $order->midtransOrderId(),
+                'gross_amount' => $order->total_amount,
+            ],
+            'customer_details' => [
+                'first_name' => $this->firstName($customerName),
+                'last_name' => $this->lastName($customerName),
+                'phone' => $order->user?->phone_number ?? '',
+            ],
+            'item_details' => [
+                [
+                    'id' => 'voucher-order-'.$order->id,
+                    'price' => $order->total_amount,
+                    'quantity' => 1,
+                    'name' => mb_substr(self::programName().' - '.$order->quantity.' voucher', 0, 50),
+                ],
+            ],
+        ];
+
+        $expiryMinutes = $this->voucherOrderExpiryMinutes($order);
+        if ($expiryMinutes > 0) {
+            $params['expiry'] = [
+                'unit' => 'minutes',
+                'duration' => $expiryMinutes,
+            ];
+        }
+
+        if (Config::$isSanitized) {
+            Sanitizer::jsonRequest($params);
+        }
+
+        $callbacks = $this->buildCallbacks();
+        $finish = $this->voucherFinishUrl($order);
+        if ($finish !== null) {
+            $callbacks['finish'] = $finish;
+        }
+        if ($callbacks !== []) {
+            $params['callbacks'] = $callbacks;
+        }
+
+        return $params;
+    }
+
+    /**
+     * Sisa waktu pesanan dihitung dari tenggatnya, bukan dari saat popup
+     * dibuka ulang, supaya membuka Snap lagi tidak memperpanjang waktu bayar.
+     */
+    private function voucherOrderExpiryMinutes(VoucherOrder $order): int
+    {
+        $window = max(5, (int) config('midtrans.snap_expiry_minutes', 60));
+
+        if ($order->expires_at === null) {
+            return $window;
+        }
+
+        $remaining = (int) ceil(now()->diffInSeconds($order->expires_at, false) / 60);
+
+        return max(1, min($window, $remaining));
+    }
+
+    /**
+     * Halaman hasil pesanan Mitra memakai origin yang sama dengan halaman
+     * pendaftaran, hanya path-nya yang berbeda.
+     */
+    private function voucherFinishUrl(VoucherOrder $order): ?string
+    {
+        $base = trim((string) config('midtrans.finish_redirect_url'));
+        if ($base === '') {
+            return null;
+        }
+
+        $parts = parse_url($base);
+        $origin = ($parts['scheme'] ?? 'https').'://'.($parts['host'] ?? '');
+
+        if (isset($parts['port'])) {
+            $origin .= ':'.$parts['port'];
+        }
+
+        return rtrim($origin, '/').'/mitra/pesanan/'.rawurlencode($order->order_code);
     }
 
     /**

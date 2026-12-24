@@ -26,17 +26,12 @@ class UsersTable
                     ->searchable(),
                 TextColumn::make('role')
                     ->searchable(),
-                TextColumn::make('volunteer_status')
-                    ->label('Status relawan')
+                TextColumn::make('mitra_status')
+                    ->label('Status Mitra')
                     ->badge()
-                    ->state(fn (User $record): string => match (true) {
-                        $record->volunteer_pin_hash === null => '-',
-                        $record->volunteer_approved_at === null => 'Menunggu acc',
-                        default => 'Disetujui',
-                    })
+                    ->state(fn (User $record): string => $record->pin_hash === null ? '-' : 'Aktif')
                     ->color(fn (string $state): string => match ($state) {
-                        'Menunggu acc' => 'warning',
-                        'Disetujui' => 'success',
+                        'Aktif' => 'success',
                         default => 'gray',
                     }),
                 TextColumn::make('email_verified_at')

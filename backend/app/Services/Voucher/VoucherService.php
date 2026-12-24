@@ -78,7 +78,8 @@ final class VoucherService
                     'status' => Voucher::STATUS_TERSEDIA,
                     'amount' => $data['amount'] ?? null,
                     'expired_at' => $data['expired_at'] ?? null,
-                    'volunteer_id' => $data['volunteer_id'] ?? null,
+                    'mitra_id' => $data['mitra_id'] ?? null,
+                    'voucher_order_id' => $data['voucher_order_id'] ?? null,
                     'batch_id' => $data['batch_id'] ?? null,
                     'price_category_slug' => $data['price_category_slug'] ?? null,
                     'created_by' => $admin?->id,
@@ -110,8 +111,11 @@ final class VoucherService
 
         if ($voucher->amount !== null && $edition !== null) {
             $price = (int) PriceCategory::query()->where('slug', $edition)->value('amount');
-            if ($price > 0 && $voucher->amount < $price) {
-                throw new VoucherException('VOUCHER_AMOUNT_INSUFFICIENT', 'Nominal voucher tidak mencukupi untuk edisi ini');
+            if ($price > 0 && $voucher->amount !== $price) {
+                throw new VoucherException(
+                    'VOUCHER_AMOUNT_MISMATCH',
+                    'Voucher hanya berlaku untuk pendaftaran dengan biaya yang sama persis dengan nominal voucher',
+                );
             }
         }
 
