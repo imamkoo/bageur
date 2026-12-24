@@ -52,6 +52,7 @@ class VoucherCashflowByVolunteerWidget extends TableWidget
                     ->money('IDR', locale: 'id'),
             ])
             ->paginated([10, 25, 50])
+            ->defaultKeySort(false)
             ->defaultSort('voucher_uang', 'desc');
     }
 }
