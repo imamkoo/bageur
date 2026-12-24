@@ -82,9 +82,11 @@ export function VoucherQr({ code, className }: Props) {
     const qr = qrcode(0, 'M')
     qr.addData(code)
     qr.make()
-    // Quiet zone 4 modul sesuai spesifikasi QR agar terbaca kamera saat
-    // dipindai dari layar (moiré dan tepi kartu tidak memotong finder pattern).
-    qrRef.current.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4 })
+    // Quiet zone 4 modul sesuai spesifikasi QR. `margin` di qrcode-generator
+    // satuannya piksel, bukan modul: 4 modul = 4 * cellSize = 16px. Tanpa ini
+    // finder pattern mepet tepi dan kamera HP gagal membaca QR dari layar.
+    const cellSize = 4
+    qrRef.current.innerHTML = qr.createSvgTag({ cellSize, margin: cellSize * 4 })
   }, [code, isReady])
 
   return (
