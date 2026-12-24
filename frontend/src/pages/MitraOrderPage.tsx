@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AppNavbar } from '../components/AppNavbar'
-import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { VoucherPrintModal } from '../components/VoucherPrintModal'
 import { VoucherQr } from '../components/VoucherQr'
 import {
@@ -197,10 +195,8 @@ export function MitraOrderPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-cream text-ink">
-      <AppNavbar />
-
-      <main className="mx-auto w-full max-w-[820px] px-5 pb-28 pt-10 sm:pt-14 lg:pb-20">
+    <div className="text-ink">
+      <div>
         <Link to="/mitra" className="text-xs font-black uppercase tracking-[0.14em] text-brand underline">
           ← Kembali ke Mitra
         </Link>
@@ -381,7 +377,7 @@ export function MitraOrderPage() {
             ) : null}
           </div>
         ) : null}
-      </main>
+      </div>
 
       {printVouchers ? (
         <VoucherPrintModal
@@ -393,7 +389,6 @@ export function MitraOrderPage() {
         />
       ) : null}
 
-      <MobileAppNavigation />
     </div>
   )
 }

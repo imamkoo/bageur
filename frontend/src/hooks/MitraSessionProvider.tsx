@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   getMitraMe,
@@ -16,23 +16,7 @@ import {
   saveMitraToken,
   shouldClearMitraToken,
 } from '../lib/mitraSession.mjs'
-
-export type MitraSessionValue = {
-  identity: MitraIdentity | null
-  isRestoringSession: boolean
-  loginError: string
-  vouchers: MitraVoucher[]
-  voucherError: string
-  isLoadingVouchers: boolean
-  login(phone: string, pin: string): Promise<void>
-  logout(): Promise<void>
-  refreshVouchers(): Promise<void>
-  clearSessionError(): void
-  markSessionExpired(): void
-  setVouchers(vouchers: MitraVoucher[]): void
-}
-
-const MitraSessionContext = createContext<MitraSessionValue | null>(null)
+import { MitraSessionContext, type MitraSessionValue } from './MitraSessionContext'
 
 function statusRank(status: string): number {
   if (status === 'tersedia' || status === 'terbit') {
@@ -156,12 +140,3 @@ export function MitraSessionProvider({ children }: { children: ReactNode }) {
   return <MitraSessionContext.Provider value={value}>{children}</MitraSessionContext.Provider>
 }
 
-export function useMitraSession(): MitraSessionValue {
-  const value = useContext(MitraSessionContext)
-
-  if (!value) {
-    throw new Error('useMitraSession must be used within MitraSessionProvider')
-  }
-
-  return value
-}

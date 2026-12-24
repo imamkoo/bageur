@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { AppNavbar } from '../components/AppNavbar'
-import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { createVoucherOrder, createVoucherOrderSnapToken, getMitraSettings, mitraLogin } from '../lib/api'
 import { openMidtransSnap } from '../lib/midtransSnap'
 import { saveAudience, saveMitraToken } from '../lib/mitraSession.mjs'
@@ -105,10 +103,8 @@ export function MitraCheckoutPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-cream text-ink">
-      <AppNavbar />
-
-      <main className="mx-auto w-full max-w-[820px] px-5 pb-28 pt-10 sm:pt-14 lg:pb-20">
+    <div className="text-ink">
+      <div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-brand">Mitra</p>
@@ -208,9 +204,8 @@ export function MitraCheckoutPage() {
             {isSubmitting ? 'Menyiapkan pembayaran...' : 'Lanjut ke pembayaran'}
           </button>
         </form>
-      </main>
+      </div>
 
-      <MobileAppNavigation />
     </div>
   )
 }

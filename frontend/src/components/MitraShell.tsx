@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core'
 import { Outlet } from 'react-router-dom'
-import { MitraSessionProvider, useMitraSession } from '../hooks/MitraSessionContext'
+import { useMitraSession } from '../hooks/MitraSessionContext'
+import { MitraSessionProvider } from '../hooks/MitraSessionProvider'
 import { AppNavbar } from './AppNavbar'
 import { MitraBottomNav } from './MitraBottomNav'
 
