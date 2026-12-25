@@ -123,32 +123,6 @@ class Voucher extends Model
         ]);
     }
 
-    /**
-     * Buka kembali voucher yang terpakai menjadi tersedia (koreksi admin).
-     * Melepas tautan ke pendaftaran dan menghapus riwayat pemakaian voucher
-     * ini; pendaftaran yang sudah dibuat tetap tersimpan.
-     */
-    public function resetRedemption(): void
-    {
-        if (! $this->isRedeemed()) {
-            throw new VoucherException('VOUCHER_NOT_USED', 'Voucher ini belum terpakai.');
-        }
-
-        $registration = $this->usedByRegistration;
-
-        $this->uses()->delete();
-
-        $this->update([
-            'status' => self::STATUS_TERBIT,
-            'used_by_registration_id' => null,
-            'used_at' => null,
-        ]);
-
-        if ($registration !== null && $registration->voucher_id === $this->id) {
-            $registration->update(['voucher_id' => null]);
-        }
-    }
-
     public function markAsCancelled(?string $notes = null): void
     {
         if ($this->isRedeemed()) {

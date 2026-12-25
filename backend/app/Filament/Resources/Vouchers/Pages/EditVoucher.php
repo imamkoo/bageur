@@ -46,23 +46,6 @@ class EditVoucher extends EditRecord
                         ->success()
                         ->send();
                 }),
-            Action::make('resetRedemption')
-                ->label('Kembalikan jadi tersedia')
-                ->color('warning')
-                ->requiresConfirmation()
-                ->modalDescription('Voucher yang terpakai akan dikembalikan berstatus Terbit (tersedia) dan tautan ke pendaftaran dilepas. Pendaftaran yang sudah ada tidak dihapus.')
-                ->visible(fn (Voucher $record): bool => $record->isRedeemed())
-                ->action(function (Voucher $record): void {
-                    try {
-                        $record->resetRedemption();
-                    } catch (VoucherException $e) {
-                        Notification::make()->title($e->getMessage())->danger()->send();
-
-                        return;
-                    }
-
-                    Notification::make()->title('Voucher dikembalikan jadi tersedia')->success()->send();
-                }),
             DeleteAction::make(),
             RestoreAction::make(),
         ];
