@@ -44,7 +44,7 @@ class VoucherCashflowByMitraWidget extends TableWidget
                     ->placeholder('Tanpa Mitra'),
                 TextColumn::make('voucher_tersisa')
                     ->label('Voucher Tersisa')
-                    ->description('Tersedia + terbit'),
+                    ->description('Tersedia'),
                 TextColumn::make('voucher_terpakai')
                     ->label('Voucher Terpakai'),
                 TextColumn::make('voucher_uang')

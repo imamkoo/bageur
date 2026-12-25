@@ -14,3 +14,22 @@ export function normalizeVoucherCode(input) {
     .join('')
     .slice(0, VOUCHER_CODE_LENGTH)
 }
+
+/**
+ * Label status voucher untuk tampilan. Status `terbit` (voucher diserahkan
+ * ke Mitra) dan `tersedia` sama-sama ditampilkan "Tersedia" agar teks
+ * konsisten di seluruh aplikasi.
+ */
+export function voucherStatusLabel(status) {
+  switch (status) {
+    case 'tersedia':
+    case 'terbit':
+      return 'Tersedia'
+    case 'terpakai':
+      return 'Terpakai'
+    case 'batal':
+      return 'Batal'
+    default:
+      return status ? String(status) : '-'
+  }
+}

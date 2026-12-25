@@ -26,6 +26,7 @@ class VouchersRelationManager extends RelationManager
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => Voucher::statusLabel($state))
                     ->color(fn (string $state): string => match ($state) {
                         Voucher::STATUS_TERSEDIA => 'gray',
                         Voucher::STATUS_TERBIT => 'info',

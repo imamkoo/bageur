@@ -37,7 +37,7 @@ class VoucherForm
                         ->label('Status')
                         ->options(fn (?Voucher $record): array => array_filter([
                             Voucher::STATUS_TERSEDIA => 'Tersedia',
-                            Voucher::STATUS_TERBIT => 'Terbit',
+                            Voucher::STATUS_TERBIT => 'Tersedia',
                             Voucher::STATUS_TERPAKAI => $record?->isRedeemed() ? 'Terpakai' : null,
                             Voucher::STATUS_BATAL => 'Batal',
                         ]))

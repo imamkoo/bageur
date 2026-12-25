@@ -8,7 +8,7 @@ import { ScanQrIcon } from '../components/icons'
 import { useMitraSession } from '../hooks/MitraSessionContext'
 import type { MitraVoucher } from '../lib/api'
 import { BRAND_COLOR, PROGRAM_NAME, TAGLINE } from '../lib/brand'
-import { normalizeVoucherCode } from '../lib/voucher.mjs'
+import { normalizeVoucherCode, voucherStatusLabel } from '../lib/voucher.mjs'
 
 type VoucherFilter = 'semua' | 'tersisa' | 'terpakai'
 
@@ -398,7 +398,7 @@ export function MitraPage() {
                           {voucher.code}
                         </p>
                         <span className={`self-start whitespace-nowrap rounded-full px-2.5 py-0.5 text-[9px] font-black uppercase leading-none sm:text-[10px] ${statusBadgeClass(voucher.status)}`}>
-                          {voucher.status}
+                          {voucherStatusLabel(voucher.status)}
                         </span>
                       </div>
                       <div className="relative mt-3 flex justify-center">

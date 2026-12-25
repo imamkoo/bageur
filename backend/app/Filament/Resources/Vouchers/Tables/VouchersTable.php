@@ -32,6 +32,7 @@ class VouchersTable
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
+                    ->formatStateUsing(fn (string $state): string => Voucher::statusLabel($state))
                     ->color(fn (string $state): string => match ($state) {
                         Voucher::STATUS_TERSEDIA => 'gray',
                         Voucher::STATUS_TERBIT => 'info',
@@ -73,7 +74,7 @@ class VouchersTable
                     ->label('Status')
                     ->options([
                         Voucher::STATUS_TERSEDIA => 'Tersedia',
-                        Voucher::STATUS_TERBIT => 'Terbit',
+                        Voucher::STATUS_TERBIT => 'Tersedia',
                         Voucher::STATUS_TERPAKAI => 'Terpakai',
                         Voucher::STATUS_BATAL => 'Batal',
                     ]),

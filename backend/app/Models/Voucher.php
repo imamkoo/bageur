@@ -59,6 +59,20 @@ class Voucher extends Model
     }
 
     /**
+     * Label tampilan status. `terbit` (voucher diserahkan ke Mitra) dan
+     * `tersedia` sama-sama "Tersedia" agar teks konsisten di seluruh aplikasi.
+     */
+    public static function statusLabel(string $status): string
+    {
+        return match ($status) {
+            self::STATUS_TERSEDIA, self::STATUS_TERBIT => 'Tersedia',
+            self::STATUS_TERPAKAI => 'Terpakai',
+            self::STATUS_BATAL => 'Batal',
+            default => $status,
+        };
+    }
+
+    /**
      * Kode acak kriptografis, tidak berurutan, dan dijamin belum dipakai
      * (termasuk voucher yang sudah di-soft-delete).
      */

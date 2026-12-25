@@ -14,6 +14,14 @@ it('generates a six character code from the unambiguous alphabet', function () {
         ->and($code)->not->toMatch('/[ILO01]/');
 });
 
+it('labels terbit and tersedia the same so status text is consistent', function () {
+    expect(Voucher::statusLabel(Voucher::STATUS_TERSEDIA))->toBe('Tersedia')
+        ->and(Voucher::statusLabel(Voucher::STATUS_TERBIT))->toBe('Tersedia')
+        ->and(Voucher::statusLabel(Voucher::STATUS_TERPAKAI))->toBe('Terpakai')
+        ->and(Voucher::statusLabel(Voucher::STATUS_BATAL))->toBe('Batal')
+        ->and(Voucher::statusLabel('lainnya'))->toBe('lainnya');
+});
+
 it('generates distinct codes', function () {
     $codes = collect(range(1, 500))->map(fn () => Voucher::generateCode());
 
