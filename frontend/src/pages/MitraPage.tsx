@@ -236,23 +236,25 @@ export function MitraPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate('/mitra/daftar')}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-brand px-6 py-4 text-base font-black text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.55)] transition hover:bg-brand-dark"
-        >
-          Daftarkan peserta
-          <span className="text-lg leading-none">→</span>
-        </button>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => navigate('/mitra/daftar')}
+            className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-brand px-3 py-3 text-sm font-black text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.55)] transition hover:bg-brand-dark"
+          >
+            Tambah peserta
+            <span className="text-base leading-none">→</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setIsScannerOpen(true)}
-          className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-brand bg-white px-6 py-3.5 text-base font-black text-brand shadow-[0_14px_32px_-20px_rgba(0,0,0,0.45)] transition hover:bg-brand hover:text-white"
-        >
-          <ScanQrIcon className="h-5 w-5" />
-          Scan QR voucher
-        </button>
+          <button
+            type="button"
+            onClick={() => setIsScannerOpen(true)}
+            className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-brand bg-white px-3 py-3 text-sm font-black text-brand shadow-[0_14px_32px_-20px_rgba(0,0,0,0.45)] transition hover:bg-brand hover:text-white"
+          >
+            <ScanQrIcon className="h-4.5 w-4.5" />
+            Scan voucher
+          </button>
+        </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
           <button

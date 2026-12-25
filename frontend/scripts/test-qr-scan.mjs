@@ -175,8 +175,10 @@ test('/mitra menyediakan tombol scan QR untuk mengisi kode voucher', async () =>
   assert.match(scanner, /app-safe-top/)
   assert.match(scanner, /CENTER_CROP_SIZE/)
 
-  // Tombol scan di halaman utama dan di tiap baris form pendaftaran.
-  assert.match(page, /Scan QR voucher/)
+  // Tombol "Tambah peserta" dan "Scan voucher" sebari di halaman utama.
+  assert.match(page, /grid-cols-2 gap-3/)
+  assert.match(page, /Tambah peserta/)
+  assert.match(page, /Scan voucher/)
   assert.match(page, /<ScanQrIcon/)
   assert.match(page, /<VoucherScannerModal/)
   assert.match(daftarPage, /<ScanQrIcon/)
