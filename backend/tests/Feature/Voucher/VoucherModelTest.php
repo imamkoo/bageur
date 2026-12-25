@@ -60,7 +60,7 @@ it('deletes a used voucher and creates one replacement code via voucher:replace-
 
     expect(Voucher::withTrashed()->whereKey($voucher->id)->exists())->toBeFalse()
         ->and(Voucher::where('mitra_id', $mitra->id)->count())->toBe(1)
-        ->and(Voucher::where('mitra_id', $mitra->id)->firstOrFail()->status)->toBe(Voucher::STATUS_TERBIT)
+        ->and(Voucher::where('mitra_id', $mitra->id)->firstOrFail()->status)->toBe(Voucher::STATUS_TERSEDIA)
         ->and(Voucher::where('mitra_id', $mitra->id)->firstOrFail()->code)->not->toBe($voucher->code)
         ->and(Registration::find($registration->id)->voucher_id)->toBeNull();
 });

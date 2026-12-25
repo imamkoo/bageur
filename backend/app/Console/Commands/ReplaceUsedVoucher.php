@@ -94,7 +94,7 @@ class ReplaceUsedVoucher extends Command
                     'batch_id' => $locked->batch_id,
                     'price_category_slug' => $locked->price_category_slug,
                     'amount' => $locked->amount,
-                    'status' => Voucher::STATUS_TERBIT,
+                    'status' => Voucher::STATUS_TERSEDIA,
                     'expired_at' => $locked->expired_at,
                     'created_by' => $locked->created_by,
                     'notes' => $locked->notes,
@@ -109,7 +109,7 @@ class ReplaceUsedVoucher extends Command
                 continue;
             }
 
-            $this->info("Voucher {$result['old']} dihapus, dibuat kode baru {$result['new']} (status: terbit).");
+            $this->info("Voucher {$result['old']} dihapus, dibuat kode baru {$result['new']} (status: tersedia).");
         }
 
         return self::SUCCESS;
