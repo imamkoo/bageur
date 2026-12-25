@@ -53,6 +53,11 @@ commands:
             echo 'export COREPACK_HOME="$HOME/.cache/node/corepack"' >> "$BASH_ENV"
             echo 'export PATH="$COREPACK_HOME:$PATH"' >> "$BASH_ENV"
             pnpm --version
+      - restore_cache:
+          name: Restore pnpm store
+          keys:
+            - pnpm-store-v1-{{ checksum "frontend/pnpm-lock.yaml" }}
+            - pnpm-store-v1-
       - run:
           name: Install frontend deps
           command: |
@@ -60,6 +65,11 @@ commands:
             # Re-evaluasi optional native packages untuk OS Linux runner;
             # pnpm dapat melewatkan binding rolldown saat install frozen.
             pnpm install --frozen-lockfile --force
+      - save_cache:
+          name: Save pnpm store
+          key: pnpm-store-v1-{{ checksum "frontend/pnpm-lock.yaml" }}
+          paths:
+            - ~/.local/share/pnpm/store
   setup-backend-php:
     steps:
       - checkout-depth0
@@ -271,6 +281,15 @@ jobs:
       - checkout-depth0
       - setup-frontend
       - run:
+          name: Siapkan direktori Android SDK
+          command: |
+            sudo mkdir -p /opt/android-sdk
+            sudo chown -R "$(id -u):$(id -g)" /opt/android-sdk
+      - restore_cache:
+          name: Restore Android SDK
+          keys:
+            - android-sdk-35-v1
+      - run:
           name: Setup JDK 21 + Android SDK
           command: |
             set -euo pipefail
@@ -281,17 +300,27 @@ jobs:
             echo 'export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64' >> "$BASH_ENV"
             echo 'export PATH="$JAVA_HOME/bin:$PATH"' >> "$BASH_ENV"
             java -version
-            # Android SDK cmdline-tools
-            sudo mkdir -p /opt/android-sdk/cmdline-tools
-            sudo chown -R "$(id -u):$(id -g)" /opt/android-sdk
-            cd /tmp
-            curl -fsSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
-            unzip -q cmdtools.zip -d /opt/android-sdk/cmdline-tools
-            mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest
-            export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
-            yes | sdkmanager --licenses > /dev/null 2>&1 || true
-            sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1
+            if [ -d /opt/android-sdk/platforms/android-35 ] \
+              && [ -d /opt/android-sdk/build-tools/35.0.0 ] \
+              && [ -d /opt/android-sdk/platform-tools ]; then
+              echo "Android SDK dari cache; lewati unduhan."
+            else
+              # Android SDK cmdline-tools
+              cd /tmp
+              curl -fsSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+              unzip -q -o cmdtools.zip -d /opt/android-sdk/cmdline-tools
+              rm -rf /opt/android-sdk/cmdline-tools/latest
+              mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest
+              export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+              yes | sdkmanager --licenses > /dev/null 2>&1 || true
+              sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" > /dev/null 2>&1
+            fi
             echo "ANDROID_HOME=$ANDROID_HOME"
+      - save_cache:
+          name: Save Android SDK
+          key: android-sdk-35-v1
+          paths:
+            - /opt/android-sdk
       - run:
           name: Decode keystore
           command: |
@@ -302,6 +331,11 @@ jobs:
             fi
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/bageur-release.jks
             ls -la /tmp/bageur-release.jks
+      - restore_cache:
+          name: Restore Gradle cache
+          keys:
+            - gradle-v1-{{ checksum "frontend/android/build.gradle" }}-{{ checksum "frontend/android/variables.gradle" }}
+            - gradle-v1-
       - run:
           name: Build Android project
           command: |
@@ -327,6 +361,12 @@ jobs:
             grep -nE 'versionCode|versionName' app/build.gradle
             ./gradlew assembleRelease --no-daemon 2>&1
             find . -name '*.apk' -type f
+      - save_cache:
+          name: Save Gradle cache
+          key: gradle-v1-{{ checksum "frontend/android/build.gradle" }}-{{ checksum "frontend/android/variables.gradle" }}
+          paths:
+            - ~/.gradle/caches
+            - ~/.gradle/wrapper
       - run:
           name: Extract APK metadata
           command: |
