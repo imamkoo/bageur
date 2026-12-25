@@ -12,10 +12,16 @@ function formatExpiry(value: string): string {
     return value
   }
 
-  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 const QUANTITY_PRESETS = [10, 25, 50, 100]
+
+/**
+ * Jumlah voucher per lembar A4: grid 4 kolom x 5 baris = 20 voucher.
+ * Tiap sel ± 46,5mm x 53mm (A4 210x297mm dikurangi margin 8mm) dengan QR 20mm.
+ */
+export const VOUCHERS_PER_A4 = 20
 
 type Props = {
   vouchers: MitraVoucher[]
@@ -40,6 +46,7 @@ export function VoucherPrintModal({
 }: Props) {
   const maxQuantity = Math.max(totalAvailable ?? vouchers.length, 1)
   const showQuantityControl = Boolean(onQuantityChange) && maxQuantity > 1
+  const sheetCount = Math.max(1, Math.ceil(vouchers.length / VOUCHERS_PER_A4))
 
   function applyQuantity(rawValue: number) {
     if (!onQuantityChange || Number.isNaN(rawValue)) {
@@ -57,20 +64,49 @@ export function VoucherPrintModal({
       aria-label="Cetak voucher"
     >
       <style>{`
+        @page {
+          size: A4 portrait;
+          margin: 6mm;
+        }
         @media print {
+          html, body { background: #fff !important; }
           body * { visibility: hidden; }
           .vp-print-area, .vp-print-area * { visibility: visible; }
-          .vp-print-area { position: absolute; inset: 0; margin: 0; max-width: none; box-shadow: none; border-radius: 0; }
+          .vp-print-area { position: absolute; inset: 0; margin: 0; max-width: none; width: 100%; box-shadow: none; border-radius: 0; padding: 0; background: #fff; }
           .vp-no-print { display: none !important; }
+          .vp-sheet {
+            break-after: page;
+            page-break-after: always;
+            border: 0 !important;
+            border-radius: 0 !important;
+            padding: 0 !important;
+          }
+          .vp-sheet:last-child { break-after: auto; page-break-after: auto; }
+          .vp-grid { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 2mm !important; }
+          .vp-card {
+            break-inside: avoid;
+            page-break-inside: avoid;
+            height: 53mm;
+            border-width: 0.4mm !important;
+            border-radius: 2.5mm !important;
+            padding: 2.2mm !important;
+          }
+          .vp-qr { width: 24mm !important; height: 24mm !important; }
+          .vp-code { font-size: 14pt !important; letter-spacing: 0.12em !important; }
+          .vp-program { font-size: 5.5pt !important; }
+          .vp-tagline { font-size: 4.2pt !important; }
+          .vp-meta { font-size: 5.2pt !important; line-height: 1.25 !important; }
+          .vp-qr-label { font-size: 4.2pt !important; }
+          .vp-accent { width: 1mm !important; }
         }
       `}</style>
 
-      <div className="vp-print-area mx-auto w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+      <div className="vp-print-area mx-auto w-full max-w-4xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
         <div className="vp-no-print flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-black tracking-[-0.03em]">Cetak voucher</h2>
             <p className="text-xs font-semibold text-ink/55">
-              {vouchers.length} voucher siap dicetak dan dipotong.
+              {vouchers.length} voucher siap dicetak · {sheetCount} lembar A4 ({VOUCHERS_PER_A4} voucher/lembar)
             </p>
           </div>
           <div className="flex gap-2">
@@ -132,37 +168,67 @@ export function VoucherPrintModal({
           </div>
         ) : null}
 
-        <div className="mt-5 grid gap-4">
-          {vouchers.map((voucher) => (
-            <div
-              key={voucher.code}
-              className="relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border-2 bg-[#fffdf8] p-5"
-              style={{ borderColor: brandColor }}
-            >
-              <div className="absolute left-0 top-0 h-full w-1.5" style={{ background: brandColor }} />
-              <div className="pl-3">
-                <p className="text-[10px] font-black uppercase tracking-[0.18em]" style={{ color: brandColor }}>
-                  {programName}
+        <div className="mt-5 space-y-5">
+          {Array.from({ length: sheetCount }, (_, sheetIndex) => {
+            const sheetVouchers = vouchers.slice(sheetIndex * VOUCHERS_PER_A4, (sheetIndex + 1) * VOUCHERS_PER_A4)
+
+            return (
+              <div
+                key={sheetIndex}
+                className="vp-sheet rounded-2xl border border-dashed border-black/15 bg-white p-3"
+              >
+                <p className="vp-no-print mb-2 text-[10px] font-black uppercase tracking-[0.14em] text-ink/40">
+                  Lembar {sheetIndex + 1} · {sheetVouchers.length} voucher
                 </p>
-                {tagline ? (
-                  <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink/45">{tagline}</p>
-                ) : null}
-                <p className="mt-2 font-mono text-3xl font-black tracking-[0.16em] text-ink">{voucher.code}</p>
-                <div className="mt-2 text-[11px] font-semibold leading-5 text-ink/60">
-                  {voucher.amount ? <p>Nominal: {formatRupiah(voucher.amount)}</p> : null}
-                  {voucher.expired_at ? <p>Berlaku s.d. {formatExpiry(voucher.expired_at)}</p> : null}
-                  {mitraName ? <p>{mitraName}</p> : null}
+                <div className="vp-grid grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {sheetVouchers.map((voucher) => (
+                    <div
+                      key={voucher.code}
+                      className="vp-card relative flex min-w-0 flex-col overflow-hidden rounded-xl border-2 bg-[#fffdf8] p-2.5"
+                      style={{ borderColor: brandColor }}
+                    >
+                      <div
+                        className="vp-accent absolute left-0 top-0 h-full w-1"
+                        style={{ background: brandColor }}
+                      />
+                      <div className="pl-1.5">
+                        <p
+                          className="vp-program text-[8px] font-black uppercase leading-tight tracking-[0.14em]"
+                          style={{ color: brandColor }}
+                        >
+                          {programName}
+                        </p>
+                        {tagline ? (
+                          <p className="vp-tagline truncate text-[7px] font-bold uppercase leading-tight tracking-[0.08em] text-ink/45">
+                            {tagline}
+                          </p>
+                        ) : null}
+                        <p className="vp-code mt-1 truncate font-mono text-base font-black tracking-[0.14em] text-ink">
+                          {voucher.code}
+                        </p>
+                      </div>
+
+                      <div className="mt-1.5 flex flex-1 items-end justify-between gap-1.5">
+                        <div className="vp-meta min-w-0 text-[8px] font-semibold leading-[1.3] text-ink/65">
+                          {voucher.amount ? <p className="truncate">{formatRupiah(voucher.amount)}</p> : null}
+                          {voucher.expired_at ? (
+                            <p className="truncate">s.d. {formatExpiry(voucher.expired_at)}</p>
+                          ) : null}
+                          {mitraName ? <p className="truncate">{mitraName}</p> : null}
+                        </div>
+                        <div className="flex shrink-0 flex-col items-center gap-0.5">
+                          <VoucherQr code={voucher.code} className="vp-qr h-24 w-24 rounded bg-white p-0.5" />
+                          <p className="vp-qr-label text-[7px] font-bold uppercase tracking-[0.1em] text-ink/45">
+                            Scan
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
-              <div
-                className="flex shrink-0 flex-col items-center gap-2 border-l-2 border-dashed pl-4"
-                style={{ borderColor: brandColor }}
-              >
-                <VoucherQr code={voucher.code} className="h-24 w-24 rounded-lg bg-white p-1" />
-                <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-ink/45">Scan kode</p>
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </div>
     </div>

@@ -30,6 +30,16 @@ test('overlay dan snap Midtrans patuh safe-area APK', async () => {
   assert.match(nav, /padding|pb-\[calc|pt-\[calc/)
 })
 
+test('cetak voucher memuat 20 voucher per lembar A4 dengan QR tetap terbaca', async () => {
+  const printModal = await read('src/components/VoucherPrintModal.tsx')
+
+  assert.match(printModal, /VOUCHERS_PER_A4 = 20/)
+  assert.match(printModal, /size: A4 portrait/)
+  assert.match(printModal, /grid-template-columns: repeat\(4, 1fr\)/)
+  assert.match(printModal, /\.vp-qr \{ width: 24mm !important; height: 24mm !important; \}/)
+  assert.match(printModal, /break-after: page/)
+})
+
 test('requested campaign copy appears on home', () => {
   assert.match(homeAside, /Satu Jejak Huruf Al&nbsp;Quran, Satu Doa\./)
   assert.match(homeHero, /Satu Anak · Satu Halaman/)

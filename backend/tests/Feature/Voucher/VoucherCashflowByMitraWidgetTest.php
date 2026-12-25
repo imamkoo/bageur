@@ -86,7 +86,12 @@ it('renders the printable voucher view with QR codes', function () {
     expect($html)
         ->toContain('AB2C3D')
         ->toContain('data-qr="AB2C3D"')
-        ->toContain('qrcode-generator');
+        ->toContain('qrcode-generator')
+        // Grid 4 kolom (20 voucher per A4) dan quiet zone QR 4 modul (16px).
+        ->toContain('grid-template-columns: repeat(4, 1fr)')
+        ->toContain('size: A4 portrait')
+        ->toContain('margin: 16')
+        ->not->toContain('margin: 2 }');
 });
 
 it('offers a print action on each voucher row', function () {
