@@ -38,6 +38,9 @@ test('cetak voucher memuat 20 voucher per lembar A4 dengan QR tetap terbaca', as
   assert.match(printModal, /grid-template-columns: repeat\(4, 1fr\)/)
   assert.match(printModal, /\.vp-qr \{ width: 24mm !important; height: 24mm !important; \}/)
   assert.match(printModal, /break-after: page/)
+  // Klik area gelap di luar lembar menutup popup.
+  assert.match(printModal, /onClick=\{onClose\}/)
+  assert.match(printModal, /vp-no-print absolute inset-0/)
 })
 
 test('requested campaign copy appears on home', () => {

@@ -63,6 +63,12 @@ export function VoucherPrintModal({
       aria-modal="true"
       aria-label="Cetak voucher"
     >
+      {/* Area gelap di luar lembar: klik untuk menutup popup. */}
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        className="vp-no-print absolute inset-0"
+      />
       <style>{`
         @page {
           size: A4 portrait;
@@ -101,7 +107,7 @@ export function VoucherPrintModal({
         }
       `}</style>
 
-      <div className="vp-print-area mx-auto w-full max-w-4xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
+      <div className="vp-print-area relative mx-auto w-full max-w-4xl rounded-3xl bg-white p-6 shadow-2xl sm:p-8">
         <div className="vp-no-print flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-black tracking-[-0.03em]">Cetak voucher</h2>
