@@ -63,6 +63,16 @@ test('native home and district pages render a three-action mobile navigation', (
   })
 })
 
+test('navbar mobile browser memakai menu hamburger', () => {
+  assert.match(appNavbar, /aria-controls="mobile-nav-menu"/)
+  assert.match(appNavbar, /aria-expanded=\{isMenuOpen\}/)
+  assert.match(appNavbar, /aria-label=\{isMenuOpen \? 'Tutup menu' : 'Buka menu'\}/)
+  assert.match(appNavbar, /id="mobile-nav-menu"/)
+  assert.match(appNavbar, /lg:hidden/)
+  assert.match(appNavbar, /onClick=\{\(\) => setIsMenuOpen\(false\)\}/)
+  assert.match(appNavbar, /navLinks\.map/)
+})
+
 test('native splash uses one consistent design across API levels (segel, tanpa lockup terpisah)', async () => {
   assert.match(styles, /windowSplashScreenBackground.*@color\/splash_background/)
   assert.match(styles, /windowSplashScreenAnimatedIcon.*@drawable\/splash_icon/)

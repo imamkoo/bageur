@@ -335,19 +335,19 @@ export function MitraDaftarPage() {
       <form onSubmit={handleSubmit} className="rounded-3xl border border-black/[0.08] bg-white p-5 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-xl font-black tracking-[-0.03em]">Daftarkan peserta</h1>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full grid-cols-2 gap-2 sm:w-auto">
             <button
               type="button"
               onClick={() => openScanner('new')}
-              className="inline-flex items-center gap-1.5 rounded-full border-2 border-brand bg-white px-4 py-2 text-xs font-black text-brand transition hover:bg-brand hover:text-white"
+              className="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border-2 border-brand bg-white px-2.5 py-2 text-[11px] font-black text-brand transition hover:bg-brand hover:text-white sm:px-3 sm:text-xs"
             >
-              <ScanQrIcon className="h-4 w-4" />
+              <ScanQrIcon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
               Scan voucher
             </button>
             <button
               type="button"
               onClick={addRow}
-              className="rounded-full bg-brand px-4 py-2 text-xs font-black text-white transition hover:bg-brand-dark"
+              className="whitespace-nowrap rounded-full bg-brand px-2.5 py-2 text-[11px] font-black text-white transition hover:bg-brand-dark sm:px-3 sm:text-xs"
             >
               Tambah peserta
             </button>

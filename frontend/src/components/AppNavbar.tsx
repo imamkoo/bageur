@@ -22,6 +22,7 @@ const actionButtonClass =
 export function AppNavbar() {
   const { scrollY } = useScroll()
   const [scrolled, setScrolled] = useState(false)
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
   const location = useLocation()
   const isNative = Capacitor.isNativePlatform()
   const isMobileNavPage =
@@ -51,6 +52,7 @@ export function AppNavbar() {
         <Link
           to="/"
           aria-label="BAGEUR — Beranda"
+          onClick={() => setIsMenuOpen(false)}
           className="group flex items-center gap-3 rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/20"
         >
           <SealEmblem
@@ -101,8 +103,65 @@ export function AppNavbar() {
             <img src={icons.call} className="h-4 w-4 brightness-0 invert" alt="" />
             <span className="relative z-10 text-white">Bantuan</span>
           </Link>
+          <button
+            type="button"
+            aria-controls="mobile-nav-menu"
+            aria-expanded={isMenuOpen}
+            aria-label={isMenuOpen ? 'Tutup menu' : 'Buka menu'}
+            onClick={() => setIsMenuOpen((open) => !open)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30 lg:hidden"
+          >
+            {isMenuOpen ? (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="h-5 w-5">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" className="h-5 w-5">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            )}
+          </button>
         </div>
       </div>
+
+      {isMenuOpen ? (
+        <div
+          id="mobile-nav-menu"
+          className="absolute inset-x-0 top-full border-t border-white/10 bg-primary-strong/95 px-5 pb-5 pt-3 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.6)] backdrop-blur-2xl lg:hidden"
+        >
+          <div className="mx-auto grid max-w-[1200px] gap-1">
+            {navLinks.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={'end' in link ? link.end : false}
+                onClick={() => setIsMenuOpen(false)}
+                className={({ isActive }) =>
+                  `rounded-xl px-4 py-3 text-sm font-bold transition ${
+                    isActive ? 'bg-brand text-white' : 'text-white/80 hover:bg-white/10 hover:text-white'
+                  }`
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+            <Link
+              to="/booking/details"
+              onClick={() => setIsMenuOpen(false)}
+              className="rounded-xl px-4 py-3 text-sm font-bold text-white/80 transition hover:bg-white/10 hover:text-white"
+            >
+              Cek Kode
+            </Link>
+            <Link
+              to="/support"
+              onClick={() => setIsMenuOpen(false)}
+              className="rounded-xl px-4 py-3 text-sm font-bold text-white/80 transition hover:bg-white/10 hover:text-white"
+            >
+              Bantuan
+            </Link>
+          </div>
+        </div>
+      ) : null}
     </nav>
   )
 }
