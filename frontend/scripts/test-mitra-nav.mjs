@@ -33,6 +33,13 @@ test('home page offers a Mode Mitra entry for mobile', () => {
   assert.match(homePage, /navigate\('\/mitra'\)/)
 })
 
+test('mitra page on web offers Akun and Keluar without the app bottom nav', () => {
+  assert.match(mitraPage, /to="\/mitra\/akun"/)
+  assert.match(mitraPage, />\s*Keluar\s*</)
+  assert.match(mitraPage, /handleLogout/)
+  assert.match(mitraPage, /logout\(\)/)
+})
+
 test('mitra order page shows a payment countdown and expired state', () => {
   assert.match(orderPage, /usePaymentCountdown\(order\?\.expires_at, order\?\.created_at\)/)
   assert.match(orderPage, /isExpired/)

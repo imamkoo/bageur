@@ -76,7 +76,12 @@ function voucherMeta(voucher: MitraVoucher): string[] {
 
 export function MitraPage() {
   const navigate = useNavigate()
-  const { identity, isRestoringSession, vouchers, voucherError, isLoadingVouchers, refreshVouchers } = useMitraSession()
+  const { identity, isRestoringSession, vouchers, voucherError, isLoadingVouchers, refreshVouchers, logout } = useMitraSession()
+  async function handleLogout() {
+    await logout()
+    // Kembali ke halaman masuk Mitra setelah sesi dihapus.
+    window.location.assign('/mitra')
+  }
   const [printVouchers, setPrintVouchers] = useState<MitraVoucher[] | null>(null)
   const [voucherPage, setVoucherPage] = useState(1)
   const [voucherFilter, setVoucherFilter] = useState<VoucherFilter>('semua')
@@ -153,6 +158,31 @@ export function MitraPage() {
   return (
     <div className="space-y-6">
       <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)]">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-black/[0.03] px-4 py-3">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.14em] text-ink/50">Masuk sebagai</p>
+            <p className="mt-0.5 text-sm font-black text-ink">{identity.name ?? 'Mitra'}</p>
+            {identity.phone_number ? (
+              <p className="text-[11px] font-semibold text-ink/55">{identity.phone_number}</p>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/mitra/akun"
+              className="rounded-full border border-black/10 px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-black/[0.06]"
+            >
+              Akun
+            </Link>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="rounded-full border border-[#b91c1c]/25 px-3 py-1.5 text-xs font-black text-[#b91c1c] transition hover:bg-[#fef2f2]"
+            >
+              Keluar
+            </button>
+          </div>
+        </div>
+
         <Link
           to="/mitra/checkout"
           className="flex items-center justify-between gap-3 rounded-2xl bg-brand px-5 py-4 text-white shadow-[0_18px_40px_-18px_rgba(0,0,0,0.55)] transition hover:bg-brand-dark"
