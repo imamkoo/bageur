@@ -34,10 +34,16 @@ test('cetak voucher memuat 20 voucher per lembar A4 dengan QR tetap terbaca', as
   const printModal = await read('src/components/VoucherPrintModal.tsx')
 
   assert.match(printModal, /VOUCHERS_PER_A4 = 20/)
-  assert.match(printModal, /size: A4 portrait/)
-  assert.match(printModal, /grid-template-columns: repeat\(4, 1fr\)/)
-  assert.match(printModal, /\.vp-qr \{ width: 24mm !important; height: 24mm !important; \}/)
+  // A4 landscape: 5 kolom x 4 baris = 20 voucher, muat utuh 1 lembar.
+  assert.match(printModal, /size: A4 landscape/)
+  assert.match(printModal, /grid-template-columns: repeat\(5, 1fr\)/)
+  assert.match(printModal, /grid-template-rows: repeat\(4, 1fr\)/)
+  assert.match(printModal, /height: 193mm !important/)
+  assert.match(printModal, /\.vp-qr \{ width: 22mm !important; height: 22mm !important; \}/)
   assert.match(printModal, /break-after: page/)
+  // Wrapper dialog yang fixed/scroll tidak boleh mengklip sheet ke-2 dst saat print.
+  assert.match(printModal, /\.vp-dialog \{[^}]*position: static !important/)
+  assert.match(printModal, /\.vp-dialog \{[^}]*overflow: visible !important/)
   // Klik area gelap di luar lembar menutup popup.
   assert.match(printModal, /onClick=\{onClose\}/)
   assert.match(printModal, /vp-no-print absolute inset-0/)

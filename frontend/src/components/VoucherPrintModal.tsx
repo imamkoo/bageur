@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { VoucherQr } from './VoucherQr'
 import type { MitraVoucher } from '../lib/api'
 
@@ -18,8 +19,11 @@ function formatExpiry(value: string): string {
 const QUANTITY_PRESETS = [10, 25, 50, 100]
 
 /**
- * Jumlah voucher per lembar A4: grid 4 kolom x 5 baris = 20 voucher.
- * Tiap sel ± 46,5mm x 53mm (A4 210x297mm dikurangi margin 8mm) dengan QR 20mm.
+ * Jumlah voucher per lembar A4: grid 5 kolom x 4 baris = 20 voucher.
+ * A4 landscape (297x210mm) dengan margin @page 8mm menyisakan area cetak
+ * 281x194mm. Dengan tinggi 4 baris ± 45mm, layout tetap muat satu lembar
+ * walau Chrome Print Preview menambahkan header/footer; sebelumnya A4
+ * portrait 5 baris membuat baris ke-5 terpotong ke halaman berikutnya.
  */
 export const VOUCHERS_PER_A4 = 20
 
@@ -34,7 +38,7 @@ type Props = {
   onClose: () => void
 }
 
-export function VoucherPrintModal({
+export const VoucherPrintModal = memo(function VoucherPrintModal({
   vouchers,
   programName,
   brandColor,
@@ -58,7 +62,7 @@ export function VoucherPrintModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] overflow-y-auto bg-black/50 p-4 pt-[calc(var(--app-safe-top)+1rem)] pb-[calc(var(--app-safe-bottom)+1rem)] sm:p-8"
+      className="vp-dialog fixed inset-0 z-[70] overflow-y-auto bg-black/50 p-4 pt-[calc(var(--app-safe-top)+1rem)] pb-[calc(var(--app-safe-bottom)+1rem)] sm:p-8"
       role="dialog"
       aria-modal="true"
       aria-label="Cetak voucher"
@@ -71,38 +75,50 @@ export function VoucherPrintModal({
       />
       <style>{`
         @page {
-          size: A4 portrait;
-          margin: 6mm;
+          size: A4 landscape;
+          margin: 8mm;
         }
         @media print {
           html, body { background: #fff !important; }
           body * { visibility: hidden; }
+          .vp-dialog { position: static !important; overflow: visible !important; background: #fff !important; padding: 0 !important; }
           .vp-print-area, .vp-print-area * { visibility: visible; }
           .vp-print-area { position: absolute; inset: 0; margin: 0; max-width: none; width: 100%; box-shadow: none; border-radius: 0; padding: 0; background: #fff; }
           .vp-no-print { display: none !important; }
+          .vp-sheets { margin: 0 !important; }
           .vp-sheet {
             break-after: page;
             page-break-after: always;
             border: 0 !important;
             border-radius: 0 !important;
             padding: 0 !important;
+            margin: 0 !important;
+            background: #fff !important;
           }
           .vp-sheet:last-child { break-after: auto; page-break-after: auto; }
-          .vp-grid { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 2mm !important; }
+          .vp-grid {
+            display: grid !important;
+            grid-template-columns: repeat(5, 1fr) !important;
+            grid-template-rows: repeat(4, 1fr) !important;
+            gap: 2mm !important;
+            height: 193mm !important;
+          }
           .vp-card {
             break-inside: avoid;
             page-break-inside: avoid;
-            height: 53mm;
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: hidden !important;
             border-width: 0.4mm !important;
             border-radius: 2.5mm !important;
-            padding: 2.2mm !important;
+            padding: 2mm !important;
           }
-          .vp-qr { width: 24mm !important; height: 24mm !important; }
-          .vp-code { font-size: 14pt !important; letter-spacing: 0.12em !important; }
-          .vp-program { font-size: 5.5pt !important; }
-          .vp-tagline { font-size: 4.2pt !important; }
-          .vp-meta { font-size: 5.2pt !important; line-height: 1.25 !important; }
-          .vp-qr-label { font-size: 4.2pt !important; }
+          .vp-qr { width: 22mm !important; height: 22mm !important; }
+          .vp-code { font-size: 13pt !important; letter-spacing: 0.12em !important; }
+          .vp-program { font-size: 5.2pt !important; }
+          .vp-tagline { font-size: 4pt !important; }
+          .vp-meta { font-size: 5pt !important; line-height: 1.2 !important; }
+          .vp-qr-label { font-size: 4pt !important; }
           .vp-accent { width: 1mm !important; }
         }
       `}</style>
@@ -174,7 +190,7 @@ export function VoucherPrintModal({
           </div>
         ) : null}
 
-        <div className="mt-5 space-y-5">
+        <div className="vp-sheets mt-5 space-y-5">
           {Array.from({ length: sheetCount }, (_, sheetIndex) => {
             const sheetVouchers = vouchers.slice(sheetIndex * VOUCHERS_PER_A4, (sheetIndex + 1) * VOUCHERS_PER_A4)
 
@@ -186,7 +202,7 @@ export function VoucherPrintModal({
                 <p className="vp-no-print mb-2 text-[10px] font-black uppercase tracking-[0.14em] text-ink/40">
                   Lembar {sheetIndex + 1} · {sheetVouchers.length} voucher
                 </p>
-                <div className="vp-grid grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                <div className="vp-grid grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                   {sheetVouchers.map((voucher) => (
                     <div
                       key={voucher.code}
@@ -239,4 +255,4 @@ export function VoucherPrintModal({
       </div>
     </div>
   )
-}
+})
