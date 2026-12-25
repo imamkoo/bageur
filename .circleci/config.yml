@@ -362,6 +362,22 @@ jobs:
                 --notes "CircleCI build." \
                 "$APK"
             fi
+      - run:
+          name: Upload APK ke server
+          command: |
+            set -euo pipefail
+            # APK di-host langsung di server (Bogor) agar unduhan cepat dan
+            # tidak bergantung pada CDN GitHub. Ekstrak ke docroot/downloads/.
+            if [ -z "${CPANEL_DEPLOY_SECRET:-}" ]; then
+              echo "ERROR: CPANEL_DEPLOY_SECRET kosong"; exit 1
+            fi
+            TMP=$(mktemp -d)
+            APK=$(find . -maxdepth 1 -name 'BAGEUR-*.apk' -type f | head -1)
+            mkdir -p "$TMP/apk"
+            cp "$APK" "$TMP/apk/"
+            python3 .github/scripts/build_archive.py "$TMP/apk" "$TMP/bageur-apk.zip" "$TMP/manifest-apk.json" "apk"
+            CPANEL_DEPLOY_SECRET="$CPANEL_DEPLOY_SECRET" \
+              python3 .github/scripts/upload_chunks.py "$TMP/manifest-apk.json" "${CPANEL_DEPLOY_ENDPOINT:-https://bageur.followtheline.id/api/public/cpanel-deploy.php}"
 
 workflows:
   version: 2

@@ -249,7 +249,7 @@ if (realpath(ENTRY_DIR) === false || realpath(APP_ROOT_DIR) === false) {
     respond(500, 'Target directory unavailable');
 }
 
-if ($target === 'web' && realpath(WEB_ROOT_DIR) === false) {
+if (in_array($target, ['web', 'apk'], true) && realpath(WEB_ROOT_DIR) === false) {
     $zip->close();
     remove_directory(DEPLOY_STAGING_DIR);
     respond(500, 'Web root directory unavailable');
@@ -265,9 +265,11 @@ for ($entry = 0; $entry < $zip->numFiles; $entry++) {
         continue; // entri direktori
     }
 
-    $destination = $target === 'web'
-        ? resolve_web_destination($normalized, WEB_ROOT_DIR)
-        : resolve_destination($normalized, ENTRY_DIR, APP_ROOT_DIR);
+    $destination = match ($target) {
+        'web' => resolve_web_destination($normalized, WEB_ROOT_DIR),
+        'apk' => resolve_apk_destination($normalized, WEB_ROOT_DIR),
+        default => resolve_destination($normalized, ENTRY_DIR, APP_ROOT_DIR),
+    };
 
     if ($destination === null) {
         $zip->close();

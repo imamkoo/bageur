@@ -77,7 +77,7 @@ def _digest_included(source: Path) -> str:
     return digest.hexdigest()
 
 
-DEPLOY_TARGETS = {"backend", "web"}
+DEPLOY_TARGETS = {"backend", "web", "apk"}
 
 
 def build_archive(source: Path, archive: Path, target: str = "backend") -> dict:

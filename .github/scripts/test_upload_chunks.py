@@ -128,6 +128,27 @@ class UploadChunksTests(unittest.TestCase):
 
             self.assertEqual(headers.get("X-deploy-target"), "web")
 
+    def test_accepts_apk_target_header(self):
+        with TemporaryDirectory() as temp_dir:
+            chunks = _make_chunks(Path(temp_dir), [b"apk"])
+            headers = {}
+
+            def fake_urlopen(request, timeout):
+                headers.update(dict(request.header_items()))
+                response = MagicMock()
+                response.status = 200
+                response.read.return_value = b"OK extracted=1"
+                response.__enter__ = lambda self=response: self
+                response.__exit__ = lambda *args: False
+                return response
+
+            with patch("upload_chunks.urllib.request.urlopen", side_effect=fake_urlopen):
+                upload_chunks(
+                    chunks, "f" * 64, "https://example.test/x", "tok", target="apk"
+                )
+
+            self.assertEqual(headers.get("X-deploy-target"), "apk")
+
     def test_rejects_unknown_target(self):
         with TemporaryDirectory() as temp_dir:
             chunks = _make_chunks(Path(temp_dir), [b"x" * 10])

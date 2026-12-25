@@ -27,9 +27,10 @@ class AppVersionController extends Controller
                 'latest_version' => $release['latest_version'],
                 // Repo GitHub bersifat privat, jadi unduhan APK diproksi lewat
                 // server agar pengguna tidak perlu login ke GitHub.
-                'apk_url' => $release['source'] === 'github'
-                    ? route('app.download')
-                    : $release['fallback_apk_url'],
+                'apk_url' => $releases->localApkUrl($release['latest_version'])
+                    ?? ($release['source'] === 'github'
+                        ? route('app.download')
+                        : $release['fallback_apk_url']),
                 'notes' => $release['notes'],
             ],
         ]);

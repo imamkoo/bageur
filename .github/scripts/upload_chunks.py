@@ -84,7 +84,7 @@ def upload_chunks(
         raise ValueError("Daftar bagian kosong")
     if not secret:
         raise ValueError("Secret deploy kosong")
-    if target not in {"backend", "web"}:
+    if target not in {"backend", "web", "apk"}:
         raise ValueError(f"Target deploy tidak dikenal: {target}")
 
     total = len(chunks)

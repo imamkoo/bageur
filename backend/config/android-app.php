@@ -12,6 +12,19 @@ return [
     // Catatan rilis singkat (opsional) yang ditampilkan di notifikasi.
     'notes' => env('ANDROID_APP_NOTES'),
 
+    // URL APK yang di-host langsung di server sendiri (docroot web, diunggah
+    // job android CircleCI). `{version}` diganti versi release terbaru.
+    // Kosongkan untuk kembali memakai unduhan GitHub.
+    'local_apk_url' => env(
+        'ANDROID_APP_LOCAL_APK_URL',
+        'https://bageur.followtheline.id/downloads/BAGEUR-{version}.apk'
+    ),
+
+    // Direktori fisik APK lokal di server (docroot web, satu tingkat di atas
+    // app root Laravel). URL lokal hanya dipakai bila berkasnya benar-benar ada
+    // sehingga unduhan tetap aman saat APK baru belum selesai diunggah.
+    'local_apk_dir' => env('ANDROID_APP_LOCAL_APK_DIR', base_path('../downloads')),
+
     // Sumber otomatis: release terbaru dari GitHub.
     // GITHUB_RELEASE_TOKEN opsional: menaikkan rate limit GitHub dan dipakai
     // server untuk memproksi unduhan APK. Tanpa token, repo publik tetap

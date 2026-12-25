@@ -108,6 +108,56 @@ class DestinationMappingTests(unittest.TestCase):
                 self.assertFalse(self.mapping[name]["allowed"], f"{name} harus ditolak")
 
 
+APK_HARNESS = r"""require $argv[1];
+
+$cases = json_decode($argv[2], true);
+$out = [];
+foreach ($cases as $case) {
+    $result = resolve_apk_destination($case, '/srv/webroot');
+    $out[$case] = [
+        'allowed' => $result !== null,
+        'base' => $result === null ? null : $result[0],
+        'relative' => $result === null ? null : $result[1],
+    ];
+}
+echo json_encode($out);
+"""
+
+
+@unittest.skipIf(shutil.which("php") is None, "PHP CLI tidak tersedia")
+class ApkDestinationMappingTests(unittest.TestCase):
+    def test_apk_lands_in_downloads_folder_under_web_root(self):
+        result = subprocess.run(
+            ["php", "-r", APK_HARNESS, LIB.as_posix(), json.dumps(["BAGEUR-1.0.620.apk"])],
+            capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr.strip())
+        mapping = json.loads(result.stdout)["BAGEUR-1.0.620.apk"]
+        self.assertTrue(mapping["allowed"])
+        self.assertEqual(mapping["base"], "/srv/webroot")
+        self.assertEqual(mapping["relative"], "downloads/BAGEUR-1.0.620.apk")
+
+    def test_apk_rejects_paths_outside_top_level_apk(self):
+        rejected = [
+            "../escape.apk",
+            "sub/BAGEUR-1.0.620.apk",
+            "downloads/BAGEUR-1.0.620.apk",
+            "BAGEUR-1.0.620.php",
+            ".hidden.apk",
+            "BAGEUR-1.0.620.txt",
+            "",
+        ]
+        result = subprocess.run(
+            ["php", "-r", APK_HARNESS, LIB.as_posix(), json.dumps(rejected)],
+            capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr.strip())
+        mapping = json.loads(result.stdout)
+        for name in rejected:
+            with self.subTest(name=name):
+                self.assertFalse(mapping[name]["allowed"], f"{name} harus ditolak")
+
+
 STALE_HARNESS = r"""require $argv[1];
 
 $cases = json_decode($argv[2], true);

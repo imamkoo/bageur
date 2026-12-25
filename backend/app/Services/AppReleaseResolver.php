@@ -38,6 +38,37 @@ class AppReleaseResolver
     }
 
     /**
+     * URL APK yang di-host di server sendiri, hanya bila berkasnya ada.
+     *
+     * Dengan begitu unduhan otomatis kembali ke GitHub selama APK versi baru
+     * belum selesai diunggah ke server.
+     */
+    public function localApkUrl(string $version): ?string
+    {
+        $template = trim((string) config('android-app.local_apk_url'));
+
+        if ($template === '' || $version === '') {
+            return null;
+        }
+
+        $url = str_replace('{version}', rawurlencode($version), $template);
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        $filename = basename($path);
+
+        if ($filename === '' || ! str_ends_with(strtolower($filename), '.apk')) {
+            return null;
+        }
+
+        $directory = trim((string) config('android-app.local_apk_dir'));
+
+        if ($directory === '') {
+            return $url;
+        }
+
+        return is_file(rtrim($directory, '/').'/'.$filename) ? $url : null;
+    }
+
+    /**
      * @return array{
      *     latest_version: string,
      *     notes: string|null,

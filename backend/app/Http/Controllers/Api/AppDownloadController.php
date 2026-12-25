@@ -22,6 +22,12 @@ class AppDownloadController extends Controller
             ], 404);
         }
 
+        $localUrl = $releases->localApkUrl($release['latest_version']);
+
+        if ($localUrl !== null) {
+            return redirect()->away($localUrl);
+        }
+
         $signedUrl = $release['asset_api_url'] === null
             ? null
             : $this->signedAssetUrl($release['asset_api_url']);

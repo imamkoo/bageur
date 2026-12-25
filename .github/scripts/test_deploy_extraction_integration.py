@@ -241,6 +241,38 @@ class ExtractionIntegrationTests(unittest.TestCase):
             self.assertEqual((root / "artisan").read_text(), "asli\n")
             self.assertFalse((root.parent / "index.html").exists())
 
+    def test_apk_target_lands_in_downloads_and_not_in_api_or_spa_root(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / "bageur" / "api"
+            (root / "public").mkdir(parents=True)
+            (root.parent / "index.html").write_text("lama\n")
+
+            archive = Path(temp_dir) / "apk.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("BAGEUR-1.0.620.apk", b"apk-bytes")
+
+            result = self._run(root, archive, target="apk")
+
+            self.assertIn("OK extracted=", result.stdout, result.stdout + result.stderr)
+            apk = root.parent / "downloads" / "BAGEUR-1.0.620.apk"
+            self.assertEqual(apk.read_bytes(), b"apk-bytes")
+            self.assertFalse((root / "downloads").exists())
+            self.assertEqual((root.parent / "index.html").read_text(), "lama\n")
+
+    def test_apk_target_refuses_non_apk_entry(self):
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / "bageur" / "api"
+            (root / "public").mkdir(parents=True)
+
+            archive = Path(temp_dir) / "apk.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("shell.php", "<?php echo 1;")
+
+            result = self._run(root, archive, target="apk")
+
+            self.assertIn("Unsafe archive entry", result.stdout, result.stdout + result.stderr)
+            self.assertFalse((root.parent / "downloads" / "shell.php").exists())
+
     def test_tampered_archive_is_rejected(self):
         with TemporaryDirectory() as temp_dir:
             root = Path(temp_dir) / "bageur" / "api"

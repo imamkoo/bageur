@@ -35,6 +35,13 @@ maupun secret. Shim di `api/public/` hanya memuat handler.
      prefiks `public/` dipetakan ke docroot (`api/public/`) sehingga
      `.htaccess` Laravel tetap terjaga dan SPA di root tidak tertimpa.
    - target `web`: aset SPA mendarat di docroot.
+   - target `apk`: satu berkas `.apk` di root arsip mendarat di
+     `downloads/<nama>.apk` di docroot web. Job `android` CircleCI mengunggah
+     APK ke sini setelah GitHub Release; `/api/app-version` dan
+     `/api/app-download` memakai
+     `https://<domain>/downloads/<NAMA>-<versi>.apk` bila berkas ada di
+     server (`ANDROID_APP_LOCAL_APK_URL`, `ANDROID_APP_LOCAL_APK_DIR`), dan
+     otomatis kembali ke GitHub selama APK baru belum tersedia.
    - target `backend`: handler menyimpan daftar entri yang ditulis di
      `api/storage/cpanel-deploy/deployed-backend.json`; pada deploy
      berikutnya, entri lama yang tidak ada lagi di arsip (file yang

@@ -38,7 +38,11 @@ const PUBLIC_PREFIX = 'public/';
 // docroot SPA. Tanpa pemisahan ini arsip SPA diekstrak ke `api/`, tempat
 // `.htaccess` root me-rewrite semuanya ke front controller, sehingga
 // `index.html` baru tidak pernah dilayani.
-const DEPLOY_TARGETS = ['backend', 'web'];
+const DEPLOY_TARGETS = ['backend', 'web', 'apk'];
+
+// Target `apk`: arsip berisi `<NAMA>-<versi>.apk` diekstrak ke docroot web di
+// bawah `downloads/` agar APK dilayani langsung oleh server (bukan GitHub).
+const APK_DOWNLOAD_DIR = 'downloads';
 
 // Entri arsip SPA yang tidak boleh menimpa milik server/app.
 const FORBIDDEN_WEB_PATHS = [
@@ -72,6 +76,28 @@ function resolve_web_destination(string $normalized, string $webRoot): ?array
     }
 
     return [$webRoot, $normalized];
+}
+
+/**
+ * Petakan entri arsip APK ke docroot web (`downloads/<nama>.apk`).
+ *
+ * Hanya satu berkas `.apk` langsung di root arsip; path lain ditolak agar
+ * arsip tidak bisa menulis ke lokasi lain.
+ *
+ * @return array{0: string, 1: string}|null
+ */
+function resolve_apk_destination(string $normalized, string $webRoot): ?array
+{
+    if ($normalized === ''
+        || str_contains($normalized, '..')
+        || str_contains($normalized, '/')
+        || str_contains($normalized, '\\')
+        || str_starts_with($normalized, '.')
+        || strtolower(pathinfo($normalized, PATHINFO_EXTENSION)) !== 'apk') {
+        return null;
+    }
+
+    return [$webRoot, APK_DOWNLOAD_DIR.'/'.$normalized];
 }
 
 /**

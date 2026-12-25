@@ -211,6 +211,18 @@ class BuildArchiveTests(unittest.TestCase):
             self.assertEqual(manifest["target"], "web")
             self.assertIn("sha256", manifest)
 
+    def test_accepts_apk_deploy_target(self):
+        with TemporaryDirectory() as temp_dir:
+            source = Path(temp_dir) / "src"
+            source.mkdir()
+            (source / "BAGEUR-1.0.620.apk").write_bytes(b"apk")
+            archive = Path(temp_dir) / "apk.zip"
+
+            manifest = build_archive(source, archive, target="apk")
+
+            self.assertEqual(manifest["target"], "apk")
+            self.assertEqual(manifest["file_count"], 1)
+
     def test_refuses_unknown_deploy_target(self):
         with TemporaryDirectory() as temp_dir:
             source = Path(temp_dir) / "src"
