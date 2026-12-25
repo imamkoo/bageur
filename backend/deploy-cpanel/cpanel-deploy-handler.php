@@ -185,37 +185,62 @@ if ($expectedSha === '' || ! hash_equals($expectedSha, $actualSha)) {
     respond(422, 'Chunk checksum mismatch');
 }
 
+if (! preg_match('/^[a-f0-9]{64}$/', $archiveShaHeader)) {
+    // Nama direktori staging memakai nilai ini; tolak sebelum jadi path.
+    respond(422, 'Invalid archive checksum header');
+}
+
 if (! is_dir(DEPLOY_STAGING_DIR)
     && ! mkdir(DEPLOY_STAGING_DIR, 0o700, true)
     && ! is_dir(DEPLOY_STAGING_DIR)) {
     respond(500, 'Cannot create staging directory');
 }
 
-$partPath = sprintf('%s/part%04d', DEPLOY_STAGING_DIR, $index);
+// Staging per arsip (nama direktori = sha256 arsip). Dulu semua potongan ditulis
+// ke satu direktori, sehingga dua deploy yang berjalan bersamaan (mis. dua build
+// APK) saling mencampur dan arsip digabung sebelum semua potongannya lengkap.
+$archiveStagingDir = DEPLOY_STAGING_DIR.'/'.$archiveShaHeader;
+if (! is_dir($archiveStagingDir)
+    && ! mkdir($archiveStagingDir, 0o700, true)
+    && ! is_dir($archiveStagingDir)) {
+    respond(500, 'Cannot create staging directory');
+}
+
+// Sisa unggahan yang gagal tidak boleh menumpuk selamanya.
+foreach (glob(DEPLOY_STAGING_DIR.'/*', GLOB_ONLYDIR) ?: [] as $staleDir) {
+    if ($staleDir !== $archiveStagingDir && filemtime($staleDir) < time() - 86400) {
+        remove_directory($staleDir);
+    }
+}
+
+$partPath = sprintf('%s/part%04d', $archiveStagingDir, $index);
 if (! move_uploaded_file($upload['tmp_name'], $partPath)) {
     respond(500, 'Cannot store chunk');
 }
 chmod($partPath, 0o644);
 
-$received = count(glob(DEPLOY_STAGING_DIR.'/part*') ?: []);
-if ($received < $total) {
-    respond(202, sprintf('Accepted chunk %d/%d', $index + 1, $total));
+// Lengkap hanya bila SETIAP index 0..total-1 ada. Menghitung jumlah berkas
+// (glob) keliru: potongan sisa arsip lain ikut terhitung.
+for ($part = 0; $part < $total; $part++) {
+    if (! is_file(sprintf('%s/part%04d', $archiveStagingDir, $part))) {
+        respond(202, sprintf('Accepted chunk %d/%d', $index + 1, $total));
+    }
 }
 
 // Semua bagian lengkap: gabungkan sesuai urutan index.
-$combined = DEPLOY_STAGING_DIR.'/archive.zip';
+$combined = $archiveStagingDir.'/archive.zip';
 $handle = fopen($combined, 'wb');
 if ($handle === false) {
-    remove_directory(DEPLOY_STAGING_DIR);
+    remove_directory($archiveStagingDir);
     respond(500, 'Cannot create combined archive');
 }
 
 $totalBytes = 0;
 for ($part = 0; $part < $total; $part++) {
-    $partPath = sprintf('%s/part%04d', DEPLOY_STAGING_DIR, $part);
+    $partPath = sprintf('%s/part%04d', $archiveStagingDir, $part);
     if (! is_file($partPath)) {
         fclose($handle);
-        remove_directory(DEPLOY_STAGING_DIR);
+        remove_directory($archiveStagingDir);
         respond(422, 'Missing chunk '.$part);
     }
 
@@ -226,32 +251,32 @@ for ($part = 0; $part < $total; $part++) {
     $totalBytes += filesize($partPath);
     if ($totalBytes > MAX_TOTAL_BYTES) {
         fclose($handle);
-        remove_directory(DEPLOY_STAGING_DIR);
+        remove_directory($archiveStagingDir);
         respond(413, 'Archive too large');
     }
 }
 fclose($handle);
 
 if ($archiveShaHeader === '' || ! hash_equals($archiveShaHeader, hash_file('sha256', $combined))) {
-    remove_directory(DEPLOY_STAGING_DIR);
+    remove_directory($archiveStagingDir);
     respond(422, 'Archive checksum mismatch');
 }
 
 $zip = new ZipArchive;
 if ($zip->open($combined) !== true) {
-    remove_directory(DEPLOY_STAGING_DIR);
+    remove_directory($archiveStagingDir);
     respond(422, 'Archive is not a readable ZIP');
 }
 
 if (realpath(ENTRY_DIR) === false || realpath(APP_ROOT_DIR) === false) {
     $zip->close();
-    remove_directory(DEPLOY_STAGING_DIR);
+    remove_directory($archiveStagingDir);
     respond(500, 'Target directory unavailable');
 }
 
 if (in_array($target, ['web', 'apk'], true) && realpath(WEB_ROOT_DIR) === false) {
     $zip->close();
-    remove_directory(DEPLOY_STAGING_DIR);
+    remove_directory($archiveStagingDir);
     respond(500, 'Web root directory unavailable');
 }
 
@@ -273,7 +298,7 @@ for ($entry = 0; $entry < $zip->numFiles; $entry++) {
 
     if ($destination === null) {
         $zip->close();
-        remove_directory(DEPLOY_STAGING_DIR);
+        remove_directory($archiveStagingDir);
         respond(422, 'Unsafe archive entry: '.$name);
     }
 
@@ -293,14 +318,14 @@ foreach ($plan as [$entry, $destination]) {
 
     if (! is_dir($directory) && ! mkdir($directory, 0o755, true) && ! is_dir($directory)) {
         $zip->close();
-        remove_directory(DEPLOY_STAGING_DIR);
+        remove_directory($archiveStagingDir);
         respond(500, 'Cannot create directory: '.$directory);
     }
 
     $stream = $zip->getStream($zip->getNameIndex($entry));
     if ($stream === false) {
         $zip->close();
-        remove_directory(DEPLOY_STAGING_DIR);
+        remove_directory($archiveStagingDir);
         respond(500, 'Cannot read archive entry: '.$destination);
     }
 
@@ -309,7 +334,7 @@ foreach ($plan as [$entry, $destination]) {
 
     if ($bytes === false) {
         $zip->close();
-        remove_directory(DEPLOY_STAGING_DIR);
+        remove_directory($archiveStagingDir);
         respond(500, 'Cannot write file: '.$destination);
     }
 
@@ -319,7 +344,8 @@ foreach ($plan as [$entry, $destination]) {
 }
 
 $zip->close();
-remove_directory(DEPLOY_STAGING_DIR);
+remove_directory($archiveStagingDir);
+@rmdir(DEPLOY_STAGING_DIR); // hanya terhapus bila tidak ada unggahan lain
 
 // Bersihkan file yatim: entri yang dulu ditulis deploy ini tetapi sudah tidak
 // ada di arsip baru (rename/hapus di repo). Hanya target backend; aset SPA

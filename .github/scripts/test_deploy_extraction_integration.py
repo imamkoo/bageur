@@ -29,7 +29,7 @@ $deployDir = $appRoot.'/storage/cpanel-deploy';
 $secret = 'test-secret';
 file_put_contents($deployDir.'/deploy-secret.txt', $secret."\n");
 
-$chunk = $argv[2];
+$chunk = $argv[9] ?? $argv[2];
 $archiveSha = $argv[3];
 $timestamp = (string) time();
 $nonce = 'integration-nonce-'.bin2hex(random_bytes(8));
@@ -49,8 +49,8 @@ $_SERVER['HTTP_X_DEPLOY_SIGNATURE'] = hash_hmac(
 );
 $_SERVER['HTTP_X_DEPLOY_TARGET'] = $argv[6] ?? 'backend';
 $_SERVER['HTTP_X_DEPLOY_CHUNK_SHA256'] = hash_file('sha256', $upload);
-$_POST['index'] = '0';
-$_POST['total'] = '1';
+$_POST['index'] = $argv[7] ?? '0';
+$_POST['total'] = $argv[8] ?? '1';
 $_FILES['chunk'] = [
     'tmp_name' => $upload,
     'size' => filesize($upload),
@@ -98,7 +98,15 @@ def ziparchive_available() -> bool:
 
 @unittest.skipUnless(ziparchive_available(), "ekstensi zip PHP tidak tersedia")
 class ExtractionIntegrationTests(unittest.TestCase):
-    def _run(self, root: Path, archive: Path, target: str = "backend") -> subprocess.CompletedProcess:
+    def _run(
+        self,
+        root: Path,
+        archive: Path,
+        target: str = "backend",
+        chunk: Path | None = None,
+        index: int = 0,
+        total: int = 1,
+    ) -> subprocess.CompletedProcess:
         deploy_dir = root / "storage" / "cpanel-deploy"
         deploy_dir.mkdir(parents=True, exist_ok=True)
         # Handler menghitung path dari `__DIR__`, jadi harus benar-benar di sini —
@@ -108,18 +116,24 @@ class ExtractionIntegrationTests(unittest.TestCase):
 
         archive_sha = hashlib.sha256(archive.read_bytes()).hexdigest()
 
+        args = [
+            "php",
+            "-r",
+            RUNNER,
+            root.as_posix(),
+            archive.as_posix(),
+            archive_sha,
+            HANDLER.as_posix(),
+            patched.as_posix(),
+            target,
+            str(index),
+            str(total),
+        ]
+        if chunk is not None:
+            args.append(chunk.as_posix())
+
         return subprocess.run(
-            [
-                "php",
-                "-r",
-                RUNNER,
-                root.as_posix(),
-                archive.as_posix(),
-                archive_sha,
-                HANDLER.as_posix(),
-                patched.as_posix(),
-                target,
-            ],
+            args,
             capture_output=True,
             text=True,
             timeout=120,
@@ -312,3 +326,41 @@ class ExtractionIntegrationTests(unittest.TestCase):
             self.assertNotIn("OK extracted=", combined, f"arsip rusak tidak boleh diekstrak: {combined}")
             self.assertIn("checksum", combined.lower(), combined)
             self.assertFalse((root / "artisan").exists(), "tidak boleh ada berkas yang ditulis")
+
+    def test_stale_parts_from_another_upload_do_not_mix_archives(self):
+        """Potongan sisa unggahan lain (dua deploy bersamaan) tidak boleh digabung.
+
+        Dulu kelengkapan dihitung dengan `count(glob(staging/part*))`, sehingga
+        potongan sisa arsip lain ikut terhitung dan arsip digabung sebelum
+        semua potongan miliknya sendiri diterima -> `Archive checksum mismatch`.
+        """
+        with TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / "bageur" / "api"
+            (root / "public").mkdir(parents=True)
+
+            archive = Path(temp_dir) / "build.zip"
+            with zipfile.ZipFile(archive, "w") as zf:
+                zf.writestr("artisan", "isi-arsip-asli\n" * 500)
+
+            payload = archive.read_bytes()
+            size = (len(payload) + 2) // 3
+            parts = [payload[i:i + size] for i in range(0, len(payload), size)]
+            total = len(parts)
+            self.assertGreater(total, 1)
+
+            # Potongan sisa dari unggahan lain (layout staging lama: satu direktori).
+            staging = root / "storage" / "cpanel-deploy" / "staging"
+            staging.mkdir(parents=True)
+            (staging / f"part{total - 1:04d}").write_bytes(b"potongan-arsip-lain")
+
+            for index in range(total - 1):
+                chunk = Path(temp_dir) / f"part{index}.bin"
+                chunk.write_bytes(parts[index])
+                result = self._run(root, archive, chunk=chunk, index=index, total=total)
+                self.assertIn("Accepted chunk", result.stdout, result.stdout + result.stderr)
+
+            last = Path(temp_dir) / f"part{total - 1}.bin"
+            last.write_bytes(parts[-1])
+            result = self._run(root, archive, chunk=last, index=total - 1, total=total)
+            self.assertIn("OK extracted=", result.stdout, result.stdout + result.stderr)
+            self.assertEqual((root / "artisan").read_text(), "isi-arsip-asli\n" * 500)
