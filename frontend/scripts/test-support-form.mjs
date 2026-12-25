@@ -35,7 +35,7 @@ test('support page renders the standard complaint form', () => {
   assert.match(supportPage, /rounded-3xl/)
   assert.match(supportPage, /required/)
   assert.match(supportPage, /Pengaduan Anda sudah kami terima/)
-  assert.match(supportPage, /Bantuan & Pengaduan/)
+  assert.match(supportPage, /Bantuan & Informasi/)
 })
 
 test('support page submits through the backend complaint endpoint', () => {

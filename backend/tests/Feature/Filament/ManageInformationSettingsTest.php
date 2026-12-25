@@ -1,0 +1,62 @@
+<?php
+
+use App\Filament\Pages\ManageInformationSettings;
+use App\Models\Setting;
+use App\Models\User;
+use Livewire\Livewire;
+
+beforeEach(function () {
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+});
+
+it('fills the information form with the stored values', function () {
+    Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, [
+        ['title' => 'Langkah tersimpan', 'body' => 'Isi langkah.'],
+    ]);
+    Setting::putJson(Setting::KEY_SUPPORT_PROGRAM_STAGES, [
+        ['title' => 'Tahap tersimpan', 'body' => 'Isi tahap.'],
+    ]);
+    Setting::putJson(Setting::KEY_SUPPORT_TUTORIAL_VIDEOS, [
+        ['title' => 'Video tersimpan', 'url' => 'https://youtu.be/abc123XYZ'],
+    ]);
+
+    $component = Livewire::test(ManageInformationSettings::class)->assertOk();
+
+    $state = $component->get('data');
+
+    expect(array_values($state['writing_guide'])[0])->toBe(['title' => 'Langkah tersimpan', 'body' => 'Isi langkah.'])
+        ->and(array_values($state['program_stages'])[0])->toBe(['title' => 'Tahap tersimpan', 'body' => 'Isi tahap.'])
+        ->and(array_values($state['tutorial_videos'])[0])->toBe(['title' => 'Video tersimpan', 'url' => 'https://youtu.be/abc123XYZ']);
+});
+
+it('saves the information content', function () {
+    Livewire::test(ManageInformationSettings::class)
+        ->fillForm([
+            'writing_guide' => [['title' => 'Langkah baru', 'body' => 'Isi langkah baru.']],
+            'program_stages' => [['title' => 'Tahap baru', 'body' => 'Isi tahap baru.']],
+            'tutorial_videos' => [['title' => 'Video baru', 'url' => 'https://www.youtube.com/watch?v=abc123XYZ']],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(Setting::writingGuide())->toBe([['title' => 'Langkah baru', 'body' => 'Isi langkah baru.']])
+        ->and(Setting::programStages())->toBe([['title' => 'Tahap baru', 'body' => 'Isi tahap baru.']])
+        ->and(Setting::tutorialVideos())->toBe([['title' => 'Video baru', 'url' => 'https://www.youtube.com/watch?v=abc123XYZ']]);
+});
+
+it('rejects a tutorial url that is not youtube', function () {
+    Setting::putJson(Setting::KEY_SUPPORT_TUTORIAL_VIDEOS, [
+        ['title' => 'Video lama', 'url' => 'https://youtu.be/lama123'],
+    ]);
+
+    Livewire::test(ManageInformationSettings::class)
+        ->fillForm([
+            'writing_guide' => [],
+            'program_stages' => [],
+            'tutorial_videos' => [['title' => 'Video salah', 'url' => 'https://example.com/video']],
+        ])
+        ->call('save')
+        ->assertHasFormErrors(['tutorial_videos.0.url']);
+
+    expect(Setting::tutorialVideos())->toBe([['title' => 'Video lama', 'url' => 'https://youtu.be/lama123']]);
+});

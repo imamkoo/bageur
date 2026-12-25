@@ -599,6 +599,29 @@ export async function getMitraSettings(): Promise<MitraSettings> {
   return response.data
 }
 
+export type SupportInformationItem = {
+  title: string
+  body: string
+}
+
+export type SupportTutorialVideo = {
+  title: string
+  url: string
+}
+
+export type SupportInformation = {
+  writing_guide: SupportInformationItem[]
+  program_stages: SupportInformationItem[]
+  tutorial_videos: SupportTutorialVideo[]
+}
+
+/** Konten halaman Bantuan & Informasi, dapat diedit dari admin. */
+export async function getSupportInformation(signal?: AbortSignal): Promise<SupportInformation> {
+  const response = await apiRequest<SupportInformation>('/support-information', { signal })
+
+  return response.data
+}
+
 export async function createVoucherOrder(payload: {
   name: string
   phone: string

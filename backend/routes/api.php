@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\RegistrationController;
 use App\Http\Controllers\Api\SchoolNameMatchController;
 use App\Http\Controllers\Api\SchoolOptionController;
 use App\Http\Controllers\Api\SupportComplaintController;
+use App\Http\Controllers\Api\SupportInformationController;
 use App\Http\Controllers\Api\UniversityController;
 use App\Http\Controllers\Api\VoucherController;
 use App\Http\Controllers\Api\VoucherOrderController;
@@ -41,6 +42,7 @@ Route::middleware('throttle:120,1,public-read')->group(function () {
     Route::apiResource('mosques', MosqueController::class)->only(['index', 'show']);
     Route::get('/school-options', SchoolOptionController::class);
     Route::get('/school-options/match', SchoolNameMatchController::class);
+    Route::get('/support-information', SupportInformationController::class);
     Route::get('/app-version', AppVersionController::class);
     Route::get('/app-download', AppDownloadController::class)->name('app.download');
 });
