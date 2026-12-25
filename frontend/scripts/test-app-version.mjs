@@ -31,3 +31,14 @@ test('suffix setelah nomor patch diabaikan', () => {
   assert.equal(isNewerVersion('1.2.2-beta', '1.2.1'), true)
   assert.equal(compareVersions('1.2.1+3', '1.2.1'), 0)
 })
+
+test('update APK hanya ditawarkan untuk instalasi di luar Play Store', async () => {
+  const { isDirectInstall } = await import('../src/lib/app-update.mjs')
+
+  assert.equal(isDirectInstall('com.android.vending'), false)
+  assert.equal(isDirectInstall('com.google.android.packageinstaller'), true)
+  assert.equal(isDirectInstall('com.android.chrome'), true)
+  assert.equal(isDirectInstall(null), true)
+  assert.equal(isDirectInstall(undefined), true)
+  assert.equal(isDirectInstall(''), true)
+})

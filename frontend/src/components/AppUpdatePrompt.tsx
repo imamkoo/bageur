@@ -1,12 +1,24 @@
 import { App } from '@capacitor/app'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import { useEffect, useState } from 'react'
 import { getAppVersion, type ApiAppVersion } from '../lib/api'
+import { isDirectInstall } from '../lib/app-update.mjs'
 import { isNewerVersion } from '../lib/app-version.mjs'
+
+type AppInstallSourcePlugin = {
+  getInstaller(): Promise<{ installer: string }>
+  getUpdateInfo(): Promise<{ updateAvailable: boolean }>
+  startInAppUpdate(): Promise<{ started: boolean }>
+}
+
+const AppInstallSource = registerPlugin<AppInstallSourcePlugin>('AppInstallSource')
 
 export function AppUpdatePrompt() {
   const [release, setRelease] = useState<ApiAppVersion | null>(null)
   const [currentVersion, setCurrentVersion] = useState('')
+  const [installSource, setInstallSource] = useState<'direct' | 'play' | null>(null)
+  const [playUpdateAvailable, setPlayUpdateAvailable] = useState(false)
+  const [updating, setUpdating] = useState(false)
   const [dismissed, setDismissed] = useState(false)
 
   const isAndroid = Capacitor.getPlatform() === 'android'
@@ -23,10 +35,22 @@ export function AppUpdatePrompt() {
         if (!active) return
         setCurrentVersion(info.version)
 
+        const { installer } = await AppInstallSource.getInstaller()
+        if (!active) return
+        const directInstall = isDirectInstall(installer)
+        setInstallSource(directInstall ? 'direct' : 'play')
+
         const latest = await getAppVersion(controller.signal)
         if (!active || !latest) return
-
         setRelease(latest)
+
+        if (!directInstall) {
+          // Instalasi dari Play Store: Play In-App Update yang menentukan
+          // ketersediaan pembaruan; jangan pernah mengunduh APK langsung.
+          const { updateAvailable } = await AppInstallSource.getUpdateInfo()
+          if (!active) return
+          setPlayUpdateAvailable(updateAvailable)
+        }
       } catch {
         // Notifikasi update bersifat opsional; jangan ganggu pengguna saat gagal.
       }
@@ -40,12 +64,33 @@ export function AppUpdatePrompt() {
     }
   }, [isAndroid])
 
-  if (!isAndroid || !release || dismissed) return null
-  if (!isNewerVersion(release.latest_version, currentVersion)) return null
+  if (!isAndroid || !release || !installSource || dismissed) return null
+
+  const isPlayInstall = installSource === 'play'
+  const hasDirectUpdate = isNewerVersion(release.latest_version, currentVersion)
+
+  if (isPlayInstall) {
+    if (!playUpdateAvailable) return null
+  } else if (!hasDirectUpdate) {
+    return null
+  }
 
   function dismiss() {
     // Hanya menunda sesi ini: banner muncul lagi saat aplikasi dibuka ulang.
     setDismissed(true)
+  }
+
+  async function updateFromPlayStore() {
+    if (updating) return
+    setUpdating(true)
+    try {
+      await AppInstallSource.startInAppUpdate()
+    } catch {
+      // Bila pengguna membatalkan atau Play Store gagal, tutup banner sesi ini.
+      setDismissed(true)
+    } finally {
+      setUpdating(false)
+    }
   }
 
   return (
@@ -56,9 +101,15 @@ export function AppUpdatePrompt() {
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-black text-ink">Versi {release.latest_version} tersedia</p>
+          <p className="text-sm font-black text-ink">
+            {isPlayInstall && !hasDirectUpdate
+              ? 'Pembaruan tersedia di Play Store'
+              : `Versi ${release.latest_version} tersedia`}
+          </p>
           <p className="mt-1 text-xs font-medium leading-5 text-ink/60">
-            {release.notes ?? 'Perbarui aplikasi untuk mendapatkan perbaikan terbaru.'}
+            {isPlayInstall
+              ? 'Perbarui aplikasi melalui Play Store untuk mendapatkan perbaikan terbaru.'
+              : (release.notes ?? 'Perbarui aplikasi untuk mendapatkan perbaikan terbaru.')}
           </p>
         </div>
         <button
@@ -70,14 +121,25 @@ export function AppUpdatePrompt() {
           Nanti
         </button>
       </div>
-      <a
-        href={release.apk_url}
-        target="_blank"
-        rel="noreferrer noopener"
-        className="mt-3 inline-flex min-h-10 items-center justify-center rounded-full bg-brand px-5 text-sm font-black text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25"
-      >
-        Unduh APK
-      </a>
+      {isPlayInstall ? (
+        <button
+          type="button"
+          onClick={() => void updateFromPlayStore()}
+          disabled={updating}
+          className="mt-3 inline-flex min-h-10 items-center justify-center rounded-full bg-brand px-5 text-sm font-black text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25 disabled:opacity-60"
+        >
+          {updating ? 'Memeriksa…' : 'Perbarui sekarang'}
+        </button>
+      ) : (
+        <a
+          href={release.apk_url}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="mt-3 inline-flex min-h-10 items-center justify-center rounded-full bg-brand px-5 text-sm font-black text-white transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/25"
+        >
+          Unduh APK
+        </a>
+      )}
     </div>
   )
 }

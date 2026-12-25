@@ -378,6 +378,24 @@ jobs:
             python3 .github/scripts/build_archive.py "$TMP/apk" "$TMP/bageur-apk.zip" "$TMP/manifest-apk.json" "apk"
             CPANEL_DEPLOY_SECRET="$CPANEL_DEPLOY_SECRET" \
               python3 .github/scripts/upload_chunks.py "$TMP/manifest-apk.json" "${CPANEL_DEPLOY_ENDPOINT:-https://bageur.followtheline.id/api/public/cpanel-deploy.php}"
+      - run:
+          name: Hapus cache versi aplikasi
+          command: |
+            set -euo pipefail
+            # `/api/app-version` menyimpan metadata release di cache selama
+            # ANDROID_APP_CACHE_TTL (default 600 detik). Setelah APK baru
+            # selesai diunggah, hapus cache agar URL APK lokal langsung tampil.
+            if [ -z "${DEPLOY_MAINTENANCE_TOKEN:-}" ]; then
+              echo "ERROR: DEPLOY_MAINTENANCE_TOKEN kosong"; exit 1
+            fi
+            code=$(curl -s -o clear-cache.json -w '%{http_code}' --max-time 60 \
+              -X POST -H "X-Deploy-Maintenance-Token: ${DEPLOY_MAINTENANCE_TOKEN}" \
+              "${CPANEL_API_BASE_URL:-https://bageur.followtheline.id/api}/maintenance/app-release/clear-cache" || true)
+            head -c 600 clear-cache.json 2>/dev/null || true; echo
+            if [ "$code" != "200" ]; then
+              echo "ERROR: hapus cache app-version gagal dengan HTTP ${code}"
+              exit 1
+            fi
 
 workflows:
   version: 2
@@ -406,3 +424,4 @@ workflows:
                 - main
           requires:
             - frontend
+            - deploy-cpanel

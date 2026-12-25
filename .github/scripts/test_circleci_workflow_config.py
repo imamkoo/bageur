@@ -51,6 +51,22 @@ class CircleCiDeployConfigTests(unittest.TestCase):
         self.assertIn('"$G" != "405"', block)
         self.assertIn('"$P" != "403"', block)
 
+    def test_android_job_clears_app_version_cache_after_uploading_apk(self):
+        block = _job_block(_config(), "android")
+        upload = block.index("Upload APK ke server")
+        clear = block.index("Hapus cache versi aplikasi")
+        self.assertLess(upload, clear, "clear cache harus setelah upload APK")
+        step = block[clear:]
+        self.assertIn("/maintenance/app-release/clear-cache", step)
+        self.assertIn("X-Deploy-Maintenance-Token", step)
+        self.assertIn("DEPLOY_MAINTENANCE_TOKEN", step)
+        self.assertIn("POST", step)
+
+    def test_android_job_runs_after_backend_deploy_so_cache_endpoint_exists(self):
+        workflow = _config().split("workflows:", 1)[1]
+        android = workflow.split("- android:", 1)[1]
+        self.assertIn("deploy-cpanel", android, "android harus menunggu deploy-cpanel agar endpoint clear-cache sudah terpasang")
+
     def test_no_ftp_credentials_anywhere(self):
         text = _config()
         self.assertNotIn("CPANEL_FTP_PASSWORD", text)

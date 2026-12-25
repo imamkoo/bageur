@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AppVersionController;
 use App\Http\Controllers\Api\BatchController;
 use App\Http\Controllers\Api\CommunityController;
 use App\Http\Controllers\Api\DistrictController;
+use App\Http\Controllers\Api\MaintenanceAppReleaseCacheController;
 use App\Http\Controllers\Api\MaintenanceMigrateController;
 use App\Http\Controllers\Api\MaintenanceOutboxStatusController;
 use App\Http\Controllers\Api\MaintenanceResetDataController;
@@ -56,6 +57,11 @@ Route::middleware('check.api.key')->group(function () {
 // pipeline after the archive upload, because the host has no shell.
 // Returns 404 when DEPLOY_MAINTENANCE_TOKEN is unset (fail closed).
 Route::post('/maintenance/migrate', [MaintenanceMigrateController::class, 'migrate']);
+
+// Deploy maintenance: hapus cache metadata release APK agar `/api/app-version`
+// langsung memakai URL lokal setelah job android selesai mengunggah APK.
+// Token sama dengan migrate; 404 bila token belum di-set.
+Route::post('/maintenance/app-release/clear-cache', [MaintenanceAppReleaseCacheController::class, 'clear']);
 
 // Deploy maintenance: read-only outbox status for operators (same token).
 // Counts only, never registration data. Returns 404 when the token is unset.

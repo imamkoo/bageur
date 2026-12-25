@@ -10,6 +10,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Plugin lokal (bukan paket npm) harus didaftarkan sebelum bridge dibuat.
+        registerPlugin(AppInstallSourcePlugin.class);
         super.onCreate(savedInstanceState);
 
         // Android 15+ memaksa edge-to-edge. Inset status bar ditangani oleh
