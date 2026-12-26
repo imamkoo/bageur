@@ -253,9 +253,19 @@ ea-php84 artisan school:sync            # isi SD/SMP/SMA/SMK dari semua sumber
 
 ## Menaikkan batas upload (opsional)
 
-cPanel → **MultiPHP INI Editor** → domain `gemma449.followtheline.id`:
+Server memakai LiteSpeed + ea-php84. `.user.ini` dan `php.ini` di docroot
+**diabaikan** (terukur: `upload_max_filesize = 2M`, `post_max_size = 8M`),
+sehingga unggahan di atas 2 MB apa pun ditolak (413) sebelum sampai ke Laravel.
 
+Direktif `php_value` di `.htaccess` root **berlaku** (blok `lsapi_module` /
+`php8_module`). Tambahkan ke dalam blok yang sudah dibuat cPanel:
+
+```apache
+<IfModule lsapi_module>
+   php_value upload_max_filesize 300M
+   php_value post_max_size 320M
+</IfModule>
 ```
-upload_max_filesize = 8M
-post_max_size       = 16M
-```
+
+Backup `.htaccess` lebih dulu. `php_value` di `lsapi_module` ini yang dibaca
+LiteSpeed; menaruhnya di `.user.ini` tidak berpengaruh.

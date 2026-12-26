@@ -5,6 +5,7 @@ use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 
 it('resolves uploaded writing guide image and video file in the API', function () {
     Storage::fake('public');
@@ -123,4 +124,14 @@ it('replaces the uploaded video with the youtube url when the url is filled', fu
 
     expect(Setting::tutorialVideos()[0]['url'])->toBe('https://www.youtube.com/watch?v=abc123XYZ')
         ->and(Setting::tutorialVideos()[0])->not->toHaveKey('video');
+});
+
+it('allows livewire temporary uploads up to the video tutorial limit', function () {
+    $rules = FileUploadConfiguration::rules();
+
+    $max = collect($rules)->first(fn ($rule) => is_string($rule) && str_starts_with($rule, 'max:'));
+
+    expect($rules)->toContain('required')
+        ->and($rules)->toContain('file')
+        ->and($max)->toBe('max:307200');
 });
