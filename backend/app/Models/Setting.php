@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Setting extends Model
 {
@@ -175,16 +176,47 @@ class Setting extends Model
     }
 
     /**
-     * Konten publik halaman Bantuan & Informasi.
+     * Konten publik halaman Bantuan & Informasi. Path file yang di-upload dari
+     * admin (disk `public`) diubah menjadi URL siap pakai: `image_url` untuk
+     * gambar poin panduan dan `video_url` untuk video tutorial hasil upload.
      *
      * @return array{writing_guide: array<int, mixed>, program_stages: array<int, mixed>, tutorial_videos: array<int, mixed>}
      */
     public static function supportInformation(): array
     {
+        $writingGuide = array_map(static function (mixed $item): mixed {
+            if (! is_array($item)) {
+                return $item;
+            }
+
+            $item['image_url'] = static::publicStorageUrl($item['image'] ?? null);
+
+            return $item;
+        }, static::writingGuide());
+
+        $tutorialVideos = array_map(static function (mixed $item): mixed {
+            if (! is_array($item)) {
+                return $item;
+            }
+
+            $item['video_url'] = static::publicStorageUrl($item['video'] ?? null);
+
+            return $item;
+        }, static::tutorialVideos());
+
         return [
-            'writing_guide' => static::writingGuide(),
+            'writing_guide' => $writingGuide,
             'program_stages' => static::programStages(),
-            'tutorial_videos' => static::tutorialVideos(),
+            'tutorial_videos' => $tutorialVideos,
         ];
+    }
+
+    private static function publicStorageUrl(mixed $path): ?string
+    {
+        if (! is_string($path) || $path === '') {
+            return null;
+        }
+
+        return Storage::disk('public')->url($path);
     }
 }

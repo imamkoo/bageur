@@ -1,0 +1,126 @@
+<?php
+
+use App\Filament\Pages\ManageInformationSettings;
+use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+it('resolves uploaded writing guide image and video file in the API', function () {
+    Storage::fake('public');
+    Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, [
+        ['title' => 'Poin bergambar', 'body' => 'Isi.', 'image' => 'support/writing-guide/poin.webp'],
+        ['title' => 'Poin tanpa gambar', 'body' => 'Isi.', 'image' => null],
+    ]);
+    Setting::putJson(Setting::KEY_SUPPORT_TUTORIAL_VIDEOS, [
+        ['title' => 'Video file', 'video' => 'support/videos/panduan.mp4', 'url' => null],
+        ['title' => 'Video YouTube', 'video' => null, 'url' => 'https://www.youtube.com/watch?v=abc123XYZ'],
+    ]);
+
+    $this->getJson('/api/support-information')
+        ->assertOk()
+        ->assertJsonPath('data.writing_guide.0.image_url', Storage::disk('public')->url('support/writing-guide/poin.webp'))
+        ->assertJsonPath('data.writing_guide.1.image_url', null)
+        ->assertJsonPath('data.tutorial_videos.0.video_url', Storage::disk('public')->url('support/videos/panduan.mp4'))
+        ->assertJsonPath('data.tutorial_videos.1.video_url', null);
+});
+
+it('keeps the default writing guide image null when no image is saved', function () {
+    $this->getJson('/api/support-information')
+        ->assertOk()
+        ->assertJsonPath('data.writing_guide.0.image_url', null);
+});
+
+it('rejects a tutorial video without either a youtube url or an uploaded file', function () {
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+    Livewire\Livewire::test(ManageInformationSettings::class)
+        ->fillForm([
+            'writing_guide' => [],
+            'program_stages' => [],
+            'tutorial_videos' => [['title' => 'Video kosong', 'url' => null, 'video' => null]],
+        ])
+        ->call('save')
+        ->assertHasFormErrors(['tutorial_videos.0.url']);
+
+    expect(Setting::tutorialVideos())->toBe([]);
+});
+
+it('replaces the youtube url with the uploaded video file', function () {
+    Storage::fake('public');
+    Setting::putJson(Setting::KEY_SUPPORT_TUTORIAL_VIDEOS, [
+        ['title' => 'Video', 'url' => 'https://www.youtube.com/watch?v=abc123XYZ', 'video' => null],
+    ]);
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+    Livewire\Livewire::test(ManageInformationSettings::class)
+        ->fillForm([
+            'writing_guide' => [],
+            'program_stages' => [],
+            'tutorial_videos' => [[
+                'title' => 'Video',
+                'url' => 'https://www.youtube.com/watch?v=abc123XYZ',
+                'video' => [UploadedFile::fake()->create('panduan.mp4', 100, 'video/mp4')],
+            ]],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $saved = Setting::tutorialVideos()[0];
+
+    expect($saved['video'] ?? null)->toBeString()
+        ->and(Storage::disk('public')->exists($saved['video']))->toBeTrue()
+        ->and($saved)->not->toHaveKey('url');
+});
+
+it('saves an uploaded video file and uploaded writing guide image from the admin form', function () {
+    Storage::fake('public');
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+    Livewire\Livewire::test(ManageInformationSettings::class)
+        ->fillForm([
+            'writing_guide' => [[
+                'title' => 'Poin baru',
+                'body' => 'Isi poin.',
+                'image' => [UploadedFile::fake()->create('panduan.webp', 50, 'image/webp')],
+            ]],
+            'program_stages' => [],
+            'tutorial_videos' => [[
+                'title' => 'Video baru',
+                'url' => null,
+                'video' => [UploadedFile::fake()->create('panduan.mp4', 100, 'video/mp4')],
+            ]],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $image = Setting::writingGuide()[0]['image'] ?? null;
+    $video = Setting::tutorialVideos()[0]['video'] ?? null;
+
+    expect($image)->toBeString()
+        ->and(Storage::disk('public')->exists($image))->toBeTrue()
+        ->and($video)->toBeString()
+        ->and(Storage::disk('public')->exists($video))->toBeTrue()
+        ->and(Setting::tutorialVideos()[0])->not->toHaveKey('url');
+});
+
+it('replaces the uploaded video with the youtube url when the url is filled', function () {
+    Storage::fake('public');
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+    Livewire\Livewire::test(ManageInformationSettings::class)
+        ->fillForm([
+            'writing_guide' => [],
+            'program_stages' => [],
+            'tutorial_videos' => [[
+                'title' => 'Video',
+                'url' => 'https://www.youtube.com/watch?v=abc123XYZ',
+                'video' => null,
+            ]],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(Setting::tutorialVideos()[0]['url'])->toBe('https://www.youtube.com/watch?v=abc123XYZ')
+        ->and(Setting::tutorialVideos()[0])->not->toHaveKey('video');
+});

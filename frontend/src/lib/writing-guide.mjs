@@ -28,3 +28,20 @@ export function writingGuideImage(title) {
 
   return match ? { src: match.src, alt: match.alt } : null
 }
+
+/**
+ * Gambar kartu panduan: pakai gambar yang di-upload dari admin (`image_url`)
+ * bila ada, jika tidak fallback ke ilustrasi bawaan berdasarkan judul poin.
+ *
+ * @param {{ title?: string | null, image_url?: string | null }} item
+ * @returns {{ src: string, alt: string } | null}
+ */
+export function resolveWritingGuideImage(item) {
+  const uploaded = String(item?.image_url ?? '').trim()
+
+  if (uploaded) {
+    return { src: uploaded, alt: `Ilustrasi ${item?.title ?? 'panduan menulis mushaf'}` }
+  }
+
+  return writingGuideImage(item?.title)
+}

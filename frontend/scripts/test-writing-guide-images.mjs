@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
-import { writingGuideImage } from '../src/lib/writing-guide.mjs'
+import { resolveWritingGuideImage, writingGuideImage } from '../src/lib/writing-guide.mjs'
 
 const root = new URL('../', import.meta.url)
 
@@ -43,4 +43,26 @@ test('judul yang tidak cocok tidak dipaksakan diberi gambar', () => {
 test('judul dari admin tetap cocok tanpa memperhatikan huruf besar/kecil', () => {
   assert.ok(writingGuideImage('GUNAKAN PENSIL 2B'))
   assert.ok(writingGuideImage('gunakan al-qur’an pojok'))
+})
+
+test('gambar upload dari admin menggantikan gambar bawaan', () => {
+  const uploaded = resolveWritingGuideImage({
+    title: 'Suci dari hadas dan najis',
+    image_url: 'https://bageur.followtheline.id/storage/support/writing-guide/baru.webp',
+  })
+
+  assert.equal(uploaded.src, 'https://bageur.followtheline.id/storage/support/writing-guide/baru.webp')
+  assert.match(uploaded.alt, /Suci dari hadas dan najis/)
+})
+
+test('tanpa gambar upload, kartu memakai gambar bawaan berdasarkan judul', () => {
+  const fallback = resolveWritingGuideImage({
+    title: 'Gunakan pensil 2B',
+    image_url: null,
+  })
+
+  assert.equal(fallback.src, '/images/panduan/pensil-2b.webp')
+
+  const unknown = resolveWritingGuideImage({ title: 'Langkah khusus', image_url: '' })
+  assert.equal(unknown, null)
 })

@@ -602,11 +602,20 @@ export async function getMitraSettings(): Promise<MitraSettings> {
 export type SupportInformationItem = {
   title: string
   body: string
+  /** Path file di disk public (diisi dari admin); maya di API. */
+  image?: string | null
+  /** URL siap pakai untuk gambar yang di-upload dari admin. */
+  image_url?: string | null
 }
 
 export type SupportTutorialVideo = {
   title: string
-  url: string
+  /** Tautan YouTube; kosong bila video di-upload sebagai file. */
+  url?: string | null
+  /** Path file video di disk public (diisi dari admin); maya di API. */
+  video?: string | null
+  /** URL siap pakai untuk file video yang di-upload dari admin. */
+  video_url?: string | null
 }
 
 export type SupportInformation = {

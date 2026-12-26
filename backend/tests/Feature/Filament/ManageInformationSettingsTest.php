@@ -24,9 +24,9 @@ it('fills the information form with the stored values', function () {
 
     $state = $component->get('data');
 
-    expect(array_values($state['writing_guide'])[0])->toBe(['title' => 'Langkah tersimpan', 'body' => 'Isi langkah.'])
+    expect(array_values($state['writing_guide'])[0])->toMatchArray(['title' => 'Langkah tersimpan', 'body' => 'Isi langkah.'])
         ->and(array_values($state['program_stages'])[0])->toBe(['title' => 'Tahap tersimpan', 'body' => 'Isi tahap.'])
-        ->and(array_values($state['tutorial_videos'])[0])->toBe(['title' => 'Video tersimpan', 'url' => 'https://youtu.be/abc123XYZ']);
+        ->and(array_values($state['tutorial_videos'])[0])->toMatchArray(['title' => 'Video tersimpan', 'url' => 'https://youtu.be/abc123XYZ']);
 });
 
 it('saves the information content', function () {

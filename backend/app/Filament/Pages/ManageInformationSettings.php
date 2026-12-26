@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\Setting;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -14,6 +15,8 @@ use Filament\Schemas\Components\Actions;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use UnitEnum;
@@ -68,6 +71,13 @@ class ManageInformationSettings extends Page
                                     ->required()
                                     ->rows(3)
                                     ->maxLength(1000),
+                                FileUpload::make('image')
+                                    ->label('Gambar')
+                                    ->helperText('Opsional. Kosongkan untuk memakai gambar bawaan.')
+                                    ->image()
+                                    ->disk('public')
+                                    ->directory('support/writing-guide')
+                                    ->maxSize(4096),
                             ])
                             ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
                             ->addActionLabel('Tambah langkah')
@@ -96,7 +106,7 @@ class ManageInformationSettings extends Page
                             ->defaultItems(0),
                     ]),
                 Section::make('Video tutorial')
-                    ->description('Tempel tautan YouTube. Video tampil sebagai kartu di halaman Bantuan & Informasi.')
+                    ->description('Pilih salah satu: tempel tautan YouTube atau unggah file video. Mengisi yang satu akan mengosongkan yang lain. Video tampil sebagai kartu di halaman Bantuan & Informasi.')
                     ->schema([
                         Repeater::make('tutorial_videos')
                             ->hiddenLabel()
@@ -107,11 +117,41 @@ class ManageInformationSettings extends Page
                                     ->maxLength(120),
                                 TextInput::make('url')
                                     ->label('Tautan YouTube')
-                                    ->required()
                                     ->url()
                                     ->rules(['regex:/(?:youtube\.com|youtu\.be)/i'])
                                     ->placeholder('https://www.youtube.com/watch?v=...')
-                                    ->helperText('Boleh bentuk watch, youtu.be, shorts, atau embed.'),
+                                    ->helperText('Boleh bentuk watch, youtu.be, shorts, atau embed. Isi salah satu: tautan YouTube atau upload file video.')
+                                    ->live(onBlur: true)
+                                    ->afterStateUpdated(function (Set $set, ?string $state): void {
+                                        if (filled($state)) {
+                                            $set('video', null);
+                                        }
+                                    })
+                                    ->required(fn (Get $get): bool => blank($get('video')))
+                                    ->rules([
+                                        fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                                            if (filled($value) && filled($get('video'))) {
+                                                $fail('Pilih salah satu: tautan YouTube atau unggah file video.');
+                                            }
+                                        },
+                                    ])
+                                    ->validationMessages([
+                                        'required' => 'Isi tautan YouTube atau unggah file video.',
+                                        'regex' => 'Tautan harus YouTube (youtube.com atau youtu.be).',
+                                    ]),
+                                FileUpload::make('video')
+                                    ->label('Unggah file video')
+                                    ->helperText('MP4 atau WebM. Mengunggah file akan mengosongkan tautan YouTube.')
+                                    ->acceptedFileTypes(['video/mp4', 'video/webm'])
+                                    ->disk('public')
+                                    ->directory('support/videos')
+                                    ->maxSize(102400)
+                                    ->live()
+                                    ->afterStateUpdated(function (Set $set, $state): void {
+                                        if (filled($state)) {
+                                            $set('url', null);
+                                        }
+                                    }),
                             ])
                             ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
                             ->addActionLabel('Tambah video')
@@ -141,9 +181,27 @@ class ManageInformationSettings extends Page
     {
         $data = $this->form->getState();
 
-        Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, $data['writing_guide'] ?? []);
+        $writingGuide = array_map(function (array $item): array {
+            if (blank($item['image'] ?? null)) {
+                unset($item['image']);
+            }
+
+            return $item;
+        }, $data['writing_guide'] ?? []);
+
+        $tutorialVideos = array_map(function (array $item): array {
+            foreach (['url', 'video'] as $field) {
+                if (blank($item[$field] ?? null)) {
+                    unset($item[$field]);
+                }
+            }
+
+            return $item;
+        }, $data['tutorial_videos'] ?? []);
+
+        Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, $writingGuide);
         Setting::putJson(Setting::KEY_SUPPORT_PROGRAM_STAGES, $data['program_stages'] ?? []);
-        Setting::putJson(Setting::KEY_SUPPORT_TUTORIAL_VIDEOS, $data['tutorial_videos'] ?? []);
+        Setting::putJson(Setting::KEY_SUPPORT_TUTORIAL_VIDEOS, $tutorialVideos);
 
         Notification::make()
             ->title('Pengaturan Informasi disimpan.')

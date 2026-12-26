@@ -8,7 +8,7 @@ import { SealEmblem } from '../components/SealEmblem'
 import { createSupportComplaint, getSupportInformation } from '../lib/api'
 import type { SupportInformation, SupportInformationItem, SupportTutorialVideo } from '../lib/api'
 import { youtubeEmbedUrl, youtubeThumbnailUrl } from '../lib/youtube.mjs'
-import { writingGuideImage } from '../lib/writing-guide.mjs'
+import { resolveWritingGuideImage } from '../lib/writing-guide.mjs'
 import {
   SUPPORT_CATEGORY_OPTIONS,
   buildSupportPayload,
@@ -346,7 +346,7 @@ function InformationSection({
       <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] text-ink">{title}</h2>
       <ol className="mt-4 grid gap-3 sm:grid-cols-2">
         {items.map((item, index) => {
-          const image = withImages ? writingGuideImage(item.title) : null
+          const image = withImages ? resolveWritingGuideImage(item) : null
 
           return (
             <li
@@ -398,8 +398,30 @@ function VideoTutorialSection({ videos }: { videos: SupportTutorialVideo[] }) {
 
 function TutorialVideoCard({ video }: { video: SupportTutorialVideo }) {
   const [isPlaying, setIsPlaying] = useState(false)
+  const fileUrl = video.video_url?.trim() || null
   const embedUrl = youtubeEmbedUrl(video.url)
   const thumbnailUrl = youtubeThumbnailUrl(video.url)
+
+  if (fileUrl) {
+    return (
+      <figure className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_24px_50px_-46px_rgba(17,17,17,0.5)]">
+        <div className="aspect-video bg-ink">
+          <video
+            src={fileUrl}
+            controls
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-contain"
+          >
+            Maaf, peramban Anda tidak mendukung pemutar video.
+          </video>
+        </div>
+        <figcaption className="px-4 py-3">
+          <span className="text-sm font-black leading-tight text-ink">{video.title}</span>
+        </figcaption>
+      </figure>
+    )
+  }
 
   return (
     <figure className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_24px_50px_-46px_rgba(17,17,17,0.5)]">
@@ -431,7 +453,7 @@ function TutorialVideoCard({ video }: { video: SupportTutorialVideo }) {
           </button>
         ) : (
           <a
-            href={video.url}
+            href={video.url ?? undefined}
             target="_blank"
             rel="noreferrer"
             className="flex h-full items-center justify-center px-5 text-sm font-black text-white underline"
@@ -442,14 +464,16 @@ function TutorialVideoCard({ video }: { video: SupportTutorialVideo }) {
       </div>
       <figcaption className="flex items-start justify-between gap-3 px-4 py-3">
         <span className="text-sm font-black leading-tight text-ink">{video.title}</span>
-        <a
-          href={video.url}
-          target="_blank"
-          rel="noreferrer"
-          className="shrink-0 text-xs font-bold text-brand underline"
-        >
-          Buka di YouTube
-        </a>
+        {video.url ? (
+          <a
+            href={video.url}
+            target="_blank"
+            rel="noreferrer"
+            className="shrink-0 text-xs font-bold text-brand underline"
+          >
+            Buka di YouTube
+          </a>
+        ) : null}
       </figcaption>
     </figure>
   )

@@ -12,14 +12,26 @@ test('halaman bantuan memuat informasi lengkap di atas formulir pengaduan', () =
   assert.match(page, /Video tutorial/)
   assert.match(page, /getSupportInformation/)
   assert.match(page, /youtubeEmbedUrl/)
-  assert.match(page, /writingGuideImage/)
+  assert.match(page, /resolveWritingGuideImage/)
   assert.ok(page.indexOf('Tata cara penulisan') < page.indexOf('Kirim Pengaduan'))
 })
 
 test('panduan menulis mushaf menampilkan gambar ilustrasi', () => {
   assert.match(page, /withImages/)
-  assert.match(page, /writingGuideImage\(item\.title\)/)
+  assert.match(page, /resolveWritingGuideImage\(item\)/)
   assert.match(page, /<img/)
+})
+
+test('video tutorial mendukung file video upload selain YouTube', () => {
+  assert.match(page, /video\.video_url/)
+  assert.match(page, /<video/)
+  assert.match(page, /playsInline/)
+  assert.ok(page.indexOf('if (fileUrl)') < page.indexOf('<video'))
+})
+
+test('API mendefinisikan field media upload untuk panduan dan video', () => {
+  assert.match(api, /image_url\?: string \| null/)
+  assert.match(api, /video_url\?: string \| null/)
 })
 
 test('API menyediakan endpoint informasi bantuan publik', () => {
