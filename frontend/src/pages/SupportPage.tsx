@@ -8,6 +8,7 @@ import { SealEmblem } from '../components/SealEmblem'
 import { createSupportComplaint, getSupportInformation } from '../lib/api'
 import type { SupportInformation, SupportInformationItem, SupportTutorialVideo } from '../lib/api'
 import { youtubeEmbedUrl, youtubeThumbnailUrl } from '../lib/youtube.mjs'
+import { writingGuideImage } from '../lib/writing-guide.mjs'
 import {
   SUPPORT_CATEGORY_OPTIONS,
   buildSupportPayload,
@@ -112,6 +113,7 @@ export function SupportPage() {
               kicker="Panduan menulis mushaf"
               title="Tata cara penulisan"
               items={information.writing_guide}
+              withImages
             />
             <InformationSection
               kicker="Alur program"
@@ -327,10 +329,12 @@ function InformationSection({
   kicker,
   title,
   items,
+  withImages = false,
 }: {
   kicker: string
   title: string
   items: SupportInformationItem[]
+  withImages?: boolean
 }) {
   if (items.length === 0) {
     return null
@@ -341,18 +345,32 @@ function InformationSection({
       <p className="text-[11px] font-black uppercase tracking-[0.2em] text-brand">{kicker}</p>
       <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] text-ink">{title}</h2>
       <ol className="mt-4 grid gap-3 sm:grid-cols-2">
-        {items.map((item, index) => (
-          <li
-            key={`${item.title}-${index}`}
-            className="rounded-3xl border border-black/[0.06] bg-white p-5 shadow-[0_24px_50px_-46px_rgba(17,17,17,0.5)]"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand/10 text-sm font-black text-brand">
-              {index + 1}
-            </span>
-            <h3 className="mt-3 text-base font-black leading-tight text-ink">{item.title}</h3>
-            <p className="mt-2 text-sm font-medium leading-6 text-ink/65">{item.body}</p>
-          </li>
-        ))}
+        {items.map((item, index) => {
+          const image = withImages ? writingGuideImage(item.title) : null
+
+          return (
+            <li
+              key={`${item.title}-${index}`}
+              className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_24px_50px_-46px_rgba(17,17,17,0.5)]"
+            >
+              {image ? (
+                <img
+                  src={image.src}
+                  alt={image.alt}
+                  loading="lazy"
+                  className="aspect-[16/9] w-full bg-gold-soft/30 object-cover"
+                />
+              ) : null}
+              <div className="p-5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand/10 text-sm font-black text-brand">
+                  {index + 1}
+                </span>
+                <h3 className="mt-3 text-base font-black leading-tight text-ink">{item.title}</h3>
+                <p className="mt-2 text-sm font-medium leading-6 text-ink/65">{item.body}</p>
+              </div>
+            </li>
+          )
+        })}
       </ol>
     </section>
   )

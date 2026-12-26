@@ -12,7 +12,14 @@ test('halaman bantuan memuat informasi lengkap di atas formulir pengaduan', () =
   assert.match(page, /Video tutorial/)
   assert.match(page, /getSupportInformation/)
   assert.match(page, /youtubeEmbedUrl/)
+  assert.match(page, /writingGuideImage/)
   assert.ok(page.indexOf('Tata cara penulisan') < page.indexOf('Kirim Pengaduan'))
+})
+
+test('panduan menulis mushaf menampilkan gambar ilustrasi', () => {
+  assert.match(page, /withImages/)
+  assert.match(page, /writingGuideImage\(item\.title\)/)
+  assert.match(page, /<img/)
 })
 
 test('API menyediakan endpoint informasi bantuan publik', () => {
