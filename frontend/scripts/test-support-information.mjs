@@ -39,3 +39,11 @@ test('API menyediakan endpoint informasi bantuan publik', () => {
   assert.match(api, /getSupportInformation/)
   assert.match(api, /'\/support-information'/)
 })
+
+test('kartu video tutorial selebar teks maksimal dan satu kolom', () => {
+  const section = page.slice(page.indexOf('function VideoTutorialSection'), page.indexOf('function TutorialVideoCard'))
+
+  assert.match(section, /<section className="mt-10 max-w-\[620px\]">/)
+  assert.match(section, /<div className="mt-4 grid gap-4">/)
+  assert.doesNotMatch(section, /sm:grid-cols-2/)
+})

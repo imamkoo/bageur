@@ -378,7 +378,7 @@ function InformationSection({
 
 function VideoTutorialSection({ videos }: { videos: SupportTutorialVideo[] }) {
   return (
-    <section className="mt-10">
+    <section className="mt-10 max-w-[620px]">
       <p className="text-[11px] font-black uppercase tracking-[0.2em] text-brand">Video panduan</p>
       <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] text-ink">Video tutorial</h2>
       {videos.length === 0 ? (
@@ -386,9 +386,9 @@ function VideoTutorialSection({ videos }: { videos: SupportTutorialVideo[] }) {
           Video tutorial sedang disiapkan. Pantau halaman ini.
         </p>
       ) : (
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid gap-4">
           {videos.map((video) => (
-            <TutorialVideoCard key={`${video.title}-${video.url}`} video={video} />
+            <TutorialVideoCard key={`${video.title}-${video.url ?? video.video_url ?? ''}`} video={video} />
           ))}
         </div>
       )}

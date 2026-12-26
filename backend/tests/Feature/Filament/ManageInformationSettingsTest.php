@@ -3,6 +3,8 @@
 use App\Filament\Pages\ManageInformationSettings;
 use App\Models\Setting;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -59,4 +61,57 @@ it('rejects a tutorial url that is not youtube', function () {
         ->assertHasFormErrors(['tutorial_videos.0.url']);
 
     expect(Setting::tutorialVideos())->toBe([['title' => 'Video lama', 'url' => 'https://youtu.be/lama123']]);
+});
+
+it('shows the default writing guide image when no upload is saved', function () {
+    Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, [
+        ['title' => 'Gunakan pensil 2B', 'body' => 'Isi langkah.'],
+    ]);
+
+    $component = Livewire::test(ManageInformationSettings::class)->assertOk();
+
+    $component->assertSee('Gambar saat ini')
+        ->assertSee('images/panduan/pensil-2b.webp', escape: false)
+        ->assertSee('Gambar bawaan (belum diganti)');
+});
+
+it('shows the uploaded writing guide image in place of the default one', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('support/writing-guide/baru.webp', 'x');
+    Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, [
+        ['title' => 'Gunakan pensil 2B', 'body' => 'Isi langkah.', 'image' => 'support/writing-guide/baru.webp'],
+    ]);
+
+    $component = Livewire::test(ManageInformationSettings::class)->assertOk();
+
+    $component->assertSee('support/writing-guide/baru.webp', escape: false)
+        ->assertSee('Dari unggahan Anda')
+        ->assertDontSee('images/panduan/pensil-2b.webp', escape: false)
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(Setting::writingGuide()[0])->not->toHaveKey('image_preview')
+        ->and(Setting::writingGuide()[0]['image'])->toBe('support/writing-guide/baru.webp');
+});
+
+it('replaces the preview with the newly uploaded image before saving', function () {
+    Storage::fake('public');
+    Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, [
+        ['title' => 'Gunakan pensil 2B', 'body' => 'Isi langkah.'],
+    ]);
+
+    $component = Livewire::test(ManageInformationSettings::class)
+        ->fillForm([
+            'writing_guide' => [[
+                'title' => 'Gunakan pensil 2B',
+                'body' => 'Isi langkah.',
+                'image' => [UploadedFile::fake()->create('baru.webp', 50, 'image/webp')],
+            ]],
+            'program_stages' => [],
+            'tutorial_videos' => [],
+        ])
+        ->assertOk();
+
+    $component->assertSee('Dari unggahan Anda')
+        ->assertDontSee('Gambar bawaan (belum diganti)');
 });

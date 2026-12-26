@@ -9,6 +9,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
@@ -65,19 +66,25 @@ class ManageInformationSettings extends Page
                                 TextInput::make('title')
                                     ->label('Judul langkah')
                                     ->required()
-                                    ->maxLength(120),
+                                    ->maxLength(120)
+                                    ->live(onBlur: true),
                                 Textarea::make('body')
                                     ->label('Isi')
                                     ->required()
                                     ->rows(3)
                                     ->maxLength(1000),
+                                ViewField::make('image_preview')
+                                    ->label('Gambar saat ini')
+                                    ->view('filament.forms.components.writing-guide-image-preview')
+                                    ->dehydrated(false),
                                 FileUpload::make('image')
                                     ->label('Gambar')
                                     ->helperText('Opsional. Kosongkan untuk memakai gambar bawaan.')
                                     ->image()
                                     ->disk('public')
                                     ->directory('support/writing-guide')
-                                    ->maxSize(4096),
+                                    ->maxSize(4096)
+                                    ->live(),
                             ])
                             ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
                             ->addActionLabel('Tambah langkah')
