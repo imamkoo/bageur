@@ -6,7 +6,7 @@ it('returns the default information content when nothing is saved', function () 
     $this->getJson('/api/support-information')
         ->assertOk()
         ->assertJsonPath('success', true)
-        ->assertJsonCount(4, 'data.writing_guide')
+        ->assertJsonCount(7, 'data.writing_guide')
         ->assertJsonCount(5, 'data.program_stages')
         ->assertJsonCount(0, 'data.tutorial_videos')
         ->assertJsonStructure([

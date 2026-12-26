@@ -29,20 +29,32 @@ class Setting extends Model
      */
     public const DEFAULT_WRITING_GUIDE = [
         [
-            'title' => 'Persiapan lembaran',
-            'body' => 'Terima lembaran mushaf dan alat tulis dari koordinator. Periksa lembaran tidak terlipat, masih bersih, dan nomor halamannya sesuai dengan kode pendaftaran Anda.',
+            'title' => 'Suci dari hadas dan najis',
+            'body' => "Menulis Al-Qur'an adalah menulis kalimat Allah Subhanahu wa Ta'ala, Zat Yang Maha Suci. Sudah semestinya penulis Al-Qur'an juga dalam keadaan suci, baik dari hadas besar, hadas kecil, maupun najis.",
         ],
         [
-            'title' => 'Tulis sesuai kaidah',
-            'body' => "Tulis ayat Al-Qur'an dengan huruf yang jelas dan hati-hati mengikuti contoh pada panduan. Jangan menambah tulisan atau gambar lain di area mushaf.",
+            'title' => 'Pakaian dan tempat',
+            'body' => "Pakaian harus suci dan menutup aurat. Demikian juga tempat menulis, harus bersih serta layak untuk menulis Al-Qur'an.",
         ],
         [
-            'title' => 'Jaga kesucian dan kebersihan',
-            'body' => 'Cuci tangan sebelum menulis, letakkan lembaran di meja yang bersih, dan hindari makan atau minum di atas lembaran.',
+            'title' => 'Tenangkan diri dan berkonsentrasi',
+            'body' => "Tenangkan diri dan berkonsentrasi. Sadarilah bahwa Anda akan dan sedang menuliskan firman Allah Subhanahu wa Ta'ala yang tidak bisa dibuat main-main.",
         ],
         [
-            'title' => 'Serah terima',
-            'body' => 'Setelah tinta kering, hitung kembali lembaran lalu serahkan ke koordinator wilayah sebelum tenggat. Simpan bukti serah terima bersama kode pendaftaran.',
+            'title' => 'Gunakan pensil 2B',
+            'body' => 'Gunakan pensil 2B yang berkualitas baik, tahan lama, dan berwarna hitam.',
+        ],
+        [
+            'title' => 'Ikuti arah penulisan huruf Arab',
+            'body' => 'Ikuti konvensi penulisan huruf Arab yang dimulai dari kanan mengarah ke kiri. Jangan sekali-kali menuliskan dari belakang ke depan atau dari kiri ke kanan. Metode Follow the Line bukan sekadar mempertegas garis yang sama saja, tetapi pada arah penulisannya.',
+        ],
+        [
+            'title' => "Gunakan Al-Qur'an pojok sebagai panduan",
+            'body' => "Ketika sedang menulis, sebaiknya menggunakan Al-Qur'an pojok sebagai panduan.",
+        ],
+        [
+            'title' => 'Tuntas dalam satu ayat',
+            'body' => 'Penulisan harus tuntas dalam satu ayat. Jangan sampai mengakhiri penulisan ketika belum selesai satu ayat, sebab sebuah ayat adalah satu kesatuan yang utuh.',
         ],
     ];
 
