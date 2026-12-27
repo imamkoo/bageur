@@ -652,9 +652,8 @@ export type SupportWritingTechnique = {
   video_url?: string | null
 }
 
-export type SupportStageItem = {
+export type SupportStage = {
   title: string
-  body: string
   /** Path file video di disk public (diisi dari admin); maya di API. */
   video_browser?: string | null
   /** Path file video versi HP di disk public; maya di API. */
@@ -668,10 +667,10 @@ export type SupportStageItem = {
 export type SupportInformation = {
   writing_guide: SupportInformationItem[]
   writing_technique: SupportWritingTechnique
-  registration_stages: SupportStageItem[]
-  mitra_join_stages: SupportStageItem[]
+  registration_stage: SupportStage
+  mitra_join_stage: SupportStage
   /** Hanya ada saat request membawa sesi Mitra yang valid. */
-  mitra_voucher_stages?: SupportStageItem[]
+  mitra_voucher_stage?: SupportStage
   tutorial_videos: SupportTutorialVideo[]
 }
 

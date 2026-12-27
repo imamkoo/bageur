@@ -9,7 +9,7 @@ import { createSupportComplaint, getSupportInformation } from '../lib/api'
 import type {
   SupportInformation,
   SupportInformationItem,
-  SupportStageItem,
+  SupportStage,
   SupportTutorialVideo,
   SupportWritingTechnique,
 } from '../lib/api'
@@ -131,21 +131,18 @@ export function SupportPage() {
             <StageSection
               slug="pendaftaran"
               kicker="Alur pendaftaran peserta"
-              title="Tahapan pendaftaran"
-              items={information.registration_stages}
+              stage={information.registration_stage}
             />
             <StageSection
               slug="jadi-mitra"
               kicker="Alur Mitra"
-              title="Tahapan jadi Mitra"
-              items={information.mitra_join_stages}
+              stage={information.mitra_join_stage}
             />
-            {isMitra ? (
+            {isMitra && information.mitra_voucher_stage ? (
               <StageSection
                 slug="kelola-voucher"
                 kicker="Khusus Mitra"
-                title="Tahapan kelola voucher"
-                items={information.mitra_voucher_stages ?? []}
+                stage={information.mitra_voucher_stage}
               />
             ) : null}
           </>
@@ -406,55 +403,38 @@ function InformationSection({
 function StageSection({
   slug,
   kicker,
-  title,
-  items,
+  stage,
 }: {
   slug: 'pendaftaran' | 'jadi-mitra' | 'kelola-voucher'
   kicker: string
-  title: string
-  items: SupportStageItem[]
+  stage: SupportStage
 }) {
   const isCompact = useMediaQuery(TAHAPAN_VIDEO_Hp)
+  const title = stage.title?.trim()
 
-  if (items.length === 0) {
+  if (!title) {
     return null
   }
+
+  const videoUrl = resolveTahapanVideo(stage, slug, isCompact)
 
   return (
     <section className="mt-10 max-w-[620px]">
       <p className="text-[11px] font-black uppercase tracking-[0.2em] text-brand">{kicker}</p>
       <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] text-ink">{title}</h2>
-      <div className="mt-4 grid gap-4">
-        {items.map((item, index) => {
-          const videoUrl = resolveTahapanVideo(item, slug, isCompact)
-
-          return (
-            <figure
-              key={`${item.title}-${index}`}
-              className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_24px_50px_-46px_rgba(17,17,17,0.5)]"
-            >
-              <div className={isCompact ? 'aspect-[9/16] bg-ink' : 'aspect-video bg-ink'}>
-                <video
-                  src={videoUrl}
-                  controls
-                  playsInline
-                  preload="metadata"
-                  className="h-full w-full object-contain"
-                >
-                  Maaf, peramban Anda tidak mendukung pemutar video.
-                </video>
-              </div>
-              <figcaption className="p-5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand/10 text-sm font-black text-brand">
-                  {index + 1}
-                </span>
-                <h3 className="mt-3 text-base font-black leading-tight text-ink">{item.title}</h3>
-                <p className="mt-2 text-sm font-medium leading-6 text-ink/65">{item.body}</p>
-              </figcaption>
-            </figure>
-          )
-        })}
-      </div>
+      <figure className="mt-4 overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_24px_50px_-46px_rgba(17,17,17,0.5)]">
+        <div className={isCompact ? 'aspect-[9/16] bg-ink' : 'aspect-video bg-ink'}>
+          <video
+            src={videoUrl}
+            controls
+            playsInline
+            preload="metadata"
+            className="h-full w-full object-contain"
+          >
+            Maaf, peramban Anda tidak mendukung pemutar video.
+          </video>
+        </div>
+      </figure>
     </section>
   )
 }
