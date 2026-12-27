@@ -104,6 +104,13 @@ class ManageInformationSettings extends Page
                             ->required()
                             ->rows(3)
                             ->maxLength(1000),
+                        FileUpload::make('writing_technique.image')
+                            ->label('Gambar')
+                            ->helperText('Opsional. Kosongkan untuk memakai ilustrasi bawaan.')
+                            ->image()
+                            ->disk('public')
+                            ->directory('support/writing-technique')
+                            ->maxSize(4096),
                         TextInput::make('writing_technique.url')
                             ->label('Tautan YouTube')
                             ->url()
@@ -247,7 +254,7 @@ class ManageInformationSettings extends Page
 
         $writingTechnique = $data['writing_technique'] ?? [];
 
-        foreach (['url', 'video'] as $field) {
+        foreach (['image', 'url', 'video'] as $field) {
             if (blank($writingTechnique[$field] ?? null)) {
                 unset($writingTechnique[$field]);
             }

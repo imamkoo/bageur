@@ -40,6 +40,19 @@ it('resolves the uploaded writing technique video in the API', function () {
         ->assertJsonPath('data.writing_technique.video_url', Storage::disk('public')->url('support/writing-technique/teknik.mp4'));
 });
 
+it('resolves the uploaded writing technique image in the API', function () {
+    Storage::fake('public');
+    Setting::putJsonObject(Setting::KEY_SUPPORT_WRITING_TECHNIQUE, [
+        'title' => 'Teknik khusus',
+        'body' => 'Isi teknik khusus.',
+        'image' => 'support/writing-technique/teknik.svg',
+    ]);
+
+    $this->getJson('/api/support-information')
+        ->assertOk()
+        ->assertJsonPath('data.writing_technique.image_url', Storage::disk('public')->url('support/writing-technique/teknik.svg'));
+});
+
 it('keeps the default writing guide image null when no image is saved', function () {
     $this->getJson('/api/support-information')
         ->assertOk()

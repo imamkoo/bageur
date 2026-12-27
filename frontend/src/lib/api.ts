@@ -640,6 +640,10 @@ export type SupportTutorialVideo = {
 export type SupportWritingTechnique = {
   title: string
   body: string
+  /** Path file gambar di disk public (diisi dari admin); maya di API. */
+  image?: string | null
+  /** URL siap pakai untuk gambar yang di-upload dari admin. */
+  image_url?: string | null
   /** Tautan YouTube; kosong bila video di-upload sebagai file. */
   url?: string | null
   /** Path file video di disk public (diisi dari admin); maya di API. */

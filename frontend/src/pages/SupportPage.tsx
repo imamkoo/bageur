@@ -9,7 +9,7 @@ import { createSupportComplaint, getSupportInformation } from '../lib/api'
 import type { SupportInformation, SupportInformationItem, SupportTutorialVideo, SupportWritingTechnique } from '../lib/api'
 import { youtubeEmbedUrl, youtubeThumbnailUrl } from '../lib/youtube.mjs'
 import { resolveWritingGuideImage } from '../lib/writing-guide.mjs'
-import { resolveWritingTechniqueVideo } from '../lib/writing-technique.mjs'
+import { resolveWritingTechniqueImage, resolveWritingTechniqueVideo } from '../lib/writing-technique.mjs'
 import {
   SUPPORT_CATEGORY_OPTIONS,
   buildSupportPayload,
@@ -379,6 +379,7 @@ function InformationSection({
 }
 
 function WritingTechniqueSection({ technique }: { technique: SupportWritingTechnique }) {
+  const imageUrl = resolveWritingTechniqueImage(technique)
   const fileUrl = resolveWritingTechniqueVideo(technique)
   const embedUrl = youtubeEmbedUrl(technique.url)
   const title = technique.title || 'Teknik penulisan'
@@ -387,7 +388,13 @@ function WritingTechniqueSection({ technique }: { technique: SupportWritingTechn
     <section className="mt-10 max-w-[620px]">
       <p className="text-[11px] font-black uppercase tracking-[0.2em] text-brand">Panduan menulis mushaf</p>
       <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] text-ink">{title}</h2>
-      <p className="mt-2 text-sm font-medium leading-6 text-ink/65">{technique.body}</p>
+      <img
+        src={imageUrl}
+        alt="Ilustrasi urutan menulis: mulai dari tubuh huruf, lanjut titik terakhir kharakat"
+        loading="lazy"
+        className="mt-4 aspect-[16/9] w-full rounded-3xl border border-black/[0.06] bg-gold-soft/30 object-cover"
+      />
+      <p className="mt-4 text-sm font-medium leading-6 text-ink/65">{technique.body}</p>
       {fileUrl ? (
         <figure className="mt-4 overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_24px_50px_-46px_rgba(17,17,17,0.5)]">
           <div className="aspect-video bg-ink">

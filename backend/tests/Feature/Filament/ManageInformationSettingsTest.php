@@ -99,6 +99,29 @@ it('fills and saves the writing technique section', function () {
     ]);
 });
 
+it('saves an uploaded writing technique image', function () {
+    Storage::fake('public');
+
+    Livewire::test(ManageInformationSettings::class)
+        ->fillForm([
+            'writing_technique' => [
+                'title' => 'Teknik',
+                'body' => 'Isi teknik.',
+                'image' => [UploadedFile::fake()->create('teknik.png', 20, 'image/png')],
+            ],
+            'writing_guide' => [],
+            'program_stages' => [],
+            'tutorial_videos' => [],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $image = Setting::writingTechnique()['image'] ?? null;
+
+    expect($image)->toBeString()
+        ->and(Storage::disk('public')->exists($image))->toBeTrue();
+});
+
 it('rejects a writing technique url that is not youtube', function () {
     Livewire::test(ManageInformationSettings::class)
         ->fillForm([

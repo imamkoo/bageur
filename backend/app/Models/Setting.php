@@ -250,6 +250,7 @@ class Setting extends Model
         }, static::tutorialVideos());
 
         $technique = static::writingTechnique();
+        $technique['image_url'] = static::publicStorageUrl($technique['image'] ?? null);
         $technique['video_url'] = static::publicStorageUrl($technique['video'] ?? null);
 
         return [

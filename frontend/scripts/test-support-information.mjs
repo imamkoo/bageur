@@ -39,6 +39,8 @@ test('video tutorial mendukung file video upload selain YouTube', () => {
 test('section teknik penulisan memakai video bawaan atau video admin', () => {
   const section = page.slice(page.indexOf('function WritingTechniqueSection'), page.indexOf('function VideoTutorialSection'))
 
+  assert.match(section, /resolveWritingTechniqueImage\(technique\)/)
+  assert.match(section, /<img/)
   assert.match(section, /resolveWritingTechniqueVideo\(technique\)/)
   assert.match(section, /<video/)
   assert.match(section, /youtubeEmbedUrl\(technique\.url\)/)
@@ -52,6 +54,7 @@ test('API mendefinisikan field media upload untuk panduan dan video', () => {
 test('API menyertakan section teknik penulisan', () => {
   assert.match(api, /export type SupportWritingTechnique/)
   assert.match(api, /writing_technique: SupportWritingTechnique/)
+  assert.match(api, /export type SupportWritingTechnique[\s\S]*?image_url\?: string \| null/)
 })
 
 test('API menyediakan endpoint informasi bantuan publik', () => {

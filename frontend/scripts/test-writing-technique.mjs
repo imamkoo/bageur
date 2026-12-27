@@ -2,9 +2,23 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
+  DEFAULT_WRITING_TECHNIQUE_IMAGE,
   DEFAULT_WRITING_TECHNIQUE_VIDEO,
+  resolveWritingTechniqueImage,
   resolveWritingTechniqueVideo,
 } from '../src/lib/writing-technique.mjs'
+
+test('memakai ilustrasi bawaan saat admin belum mengunggah gambar', () => {
+  assert.equal(resolveWritingTechniqueImage({}), DEFAULT_WRITING_TECHNIQUE_IMAGE)
+  assert.equal(DEFAULT_WRITING_TECHNIQUE_IMAGE, '/images/panduan/teknik-penulisan.svg')
+})
+
+test('memakai gambar unggahan admin bila ada', () => {
+  assert.equal(
+    resolveWritingTechniqueImage({ image_url: 'https://contoh.test/storage/support/writing-technique/teknik.png' }),
+    'https://contoh.test/storage/support/writing-technique/teknik.png',
+  )
+})
 
 test('memakai video unggahan admin bila ada', () => {
   assert.equal(
