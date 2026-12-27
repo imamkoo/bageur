@@ -183,14 +183,20 @@ export function MitraOrderPage() {
     }
 
     setPrintVouchers(
-      order.vouchers.map((voucher) => ({
-        code: voucher.code,
-        status: voucher.status,
-        amount: order.unit_price,
-        expired_at: null,
-        used_at: null,
-        payment: null,
-      })),
+      order.vouchers.map((voucher) => {
+        const item = order.items.find((line) => line.price_category_slug === voucher.price_category_slug)
+
+        return {
+          code: voucher.code,
+          status: voucher.status,
+          amount: item?.unit_price ?? 0,
+          price_category_slug: voucher.price_category_slug,
+          price_category_name: item?.name,
+          expired_at: null,
+          used_at: null,
+          payment: null,
+        }
+      }),
     )
   }
 
@@ -249,26 +255,37 @@ export function MitraOrderPage() {
                 </span>
               </div>
 
-              <dl className="mt-5 grid gap-2 rounded-2xl bg-black/[0.03] p-4 text-sm font-semibold text-ink/70 sm:grid-cols-2">
-                <div className="flex justify-between gap-3 sm:block">
-                  <dt className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/45">Jumlah voucher</dt>
-                  <dd className="font-black text-ink">{order.quantity}</dd>
+              <div className="mt-5 rounded-2xl bg-black/[0.03] p-4 text-sm font-semibold text-ink/70">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/45">Rincian voucher</p>
+                  <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/45">{order.quantity} voucher</p>
                 </div>
-                <div className="flex justify-between gap-3 sm:block">
-                  <dt className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/45">Harga satuan</dt>
-                  <dd className="font-black text-ink">{formatRupiah(order.unit_price)}</dd>
+                <ul className="mt-3 space-y-2">
+                  {order.items.map((item) => (
+                    <li
+                      key={item.price_category_slug}
+                      className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-black/[0.06] pb-2 last:border-0 last:pb-0"
+                    >
+                      <div className="min-w-0">
+                        <p className="font-black text-ink">{item.name ?? item.price_category_slug}</p>
+                        <p className="text-xs font-semibold text-ink/50">
+                          {item.quantity} × {formatRupiah(item.unit_price)}
+                        </p>
+                        {item.cashback_per_voucher > 0 ? (
+                          <p className="text-xs font-semibold text-[#047857]">
+                            −{formatRupiah(item.cashback_per_voucher * item.quantity)} cashback
+                          </p>
+                        ) : null}
+                      </div>
+                      <p className="font-black text-ink">{formatRupiah(item.subtotal)}</p>
+                    </li>
+                  ))}
+                </ul>
+                <div className="mt-3 flex justify-between gap-3 border-t border-black/[0.08] pt-3 text-base font-black text-ink">
+                  <span>Total bayar</span>
+                  <span>{formatRupiah(order.total_amount)}</span>
                 </div>
-                <div className="flex justify-between gap-3 sm:block">
-                  <dt className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/45">Cashback</dt>
-                  <dd className="font-black text-[#047857]">
-                    −{formatRupiah(order.cashback_per_voucher * order.quantity)}
-                  </dd>
-                </div>
-                <div className="flex justify-between gap-3 sm:block">
-                  <dt className="text-[11px] font-black uppercase tracking-[0.12em] text-ink/45">Total bayar</dt>
-                  <dd className="font-black text-ink">{formatRupiah(order.total_amount)}</dd>
-                </div>
-              </dl>
+              </div>
 
               {order.status === 'menunggu' && !isExpired ? (
                 <div className="mt-5 rounded-2xl bg-[#fffbeb] p-4">
@@ -367,9 +384,16 @@ export function MitraOrderPage() {
                       <div className="mt-2">
                         <VoucherQr code={voucher.code} className="h-24 w-24 rounded-lg bg-white p-1" />
                       </div>
-                      <span className="mt-2 rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[10px] font-black uppercase text-ink/60">
-                        {voucher.status}
-                      </span>
+                      <div className="mt-2 flex flex-wrap items-center justify-center gap-1">
+                        <span className="rounded-full bg-brand/10 px-2.5 py-0.5 text-[10px] font-black uppercase text-brand">
+                          {order.items.find((line) => line.price_category_slug === voucher.price_category_slug)?.name ??
+                            voucher.price_category_slug ??
+                            'Reguler'}
+                        </span>
+                        <span className="rounded-full bg-black/[0.05] px-2.5 py-0.5 text-[10px] font-black uppercase text-ink/60">
+                          {voucher.status}
+                        </span>
+                      </div>
                     </div>
                   ))}
                 </div>

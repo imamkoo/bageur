@@ -59,6 +59,8 @@ function formatDateTime(value: string): string {
 function voucherMeta(voucher: MitraVoucher): string[] {
   const meta: string[] = []
 
+  meta.push(`Jenis ${voucher.price_category_name ?? voucher.price_category_slug ?? 'Reguler'}`)
+
   if (voucher.amount) {
     meta.push(`Nominal Rp${voucher.amount.toLocaleString('id-ID')}`)
   }
@@ -399,6 +401,9 @@ export function MitraPage() {
                         </p>
                         <span className={`self-start whitespace-nowrap rounded-full px-2.5 py-0.5 text-[9px] font-black uppercase leading-none sm:text-[10px] ${statusBadgeClass(voucher.status)}`}>
                           {voucherStatusLabel(voucher.status)}
+                        </span>
+                        <span className="self-start whitespace-nowrap rounded-full bg-brand/10 px-2.5 py-0.5 text-[9px] font-black uppercase leading-none text-brand sm:text-[10px]">
+                          {voucher.price_category_name ?? voucher.price_category_slug ?? 'Reguler'}
                         </span>
                       </div>
                       <div className="relative mt-3 flex justify-center">

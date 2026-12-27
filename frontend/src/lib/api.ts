@@ -519,6 +519,7 @@ export type VoucherVerification = {
   status: string
   expired_at?: string | null
   price_category_slug?: string | null
+  price_category_name?: string | null
 }
 
 export async function verifyVoucher(code: string, edition?: string): Promise<VoucherVerification> {
@@ -560,6 +561,8 @@ export type MitraVoucher = {
   code: string
   status: string
   amount?: number | null
+  price_category_slug?: string | null
+  price_category_name?: string | null
   expired_at?: string | null
   used_at?: string | null
   payment?: number | null
@@ -573,24 +576,40 @@ export async function getMyVouchers(): Promise<MitraVoucher[]> {
 
 export type VoucherOrderStatus = 'menunggu' | 'lunas' | 'gagal' | 'kedaluwarsa'
 
+export type VoucherOrderItem = {
+  price_category_slug: string
+  name: string | null
+  quantity: number
+  unit_price: number
+  cashback_per_voucher: number
+  subtotal: number
+}
+
 export type VoucherOrder = {
   order_code: string
   status: VoucherOrderStatus
   quantity: number
-  unit_price: number
-  cashback_per_voucher: number
   total_amount: number
+  items: VoucherOrderItem[]
   paid_at?: string | null
   expires_at?: string | null
   created_at?: string | null
   created_user?: boolean
-  vouchers?: { code: string; status: string }[]
+  vouchers?: { code: string; status: string; price_category_slug?: string | null }[]
+}
+
+export type VoucherType = {
+  slug: string
+  name: string
+  price: number
+  code_prefix: string
 }
 
 export type MitraSettings = {
   min_voucher_qty: number
   cashback_per_voucher: number
   min_cashback_qty: number
+  voucher_types: VoucherType[]
 }
 
 export async function getMitraSettings(): Promise<MitraSettings> {
@@ -635,7 +654,7 @@ export async function createVoucherOrder(payload: {
   name: string
   phone: string
   pin: string
-  quantity: number
+  items: { price_category_slug: string; quantity: number }[]
 }): Promise<VoucherOrder> {
   const response = await apiRequest<VoucherOrder>('/mitra/voucher-orders', {
     method: 'POST',

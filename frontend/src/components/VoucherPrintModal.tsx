@@ -233,6 +233,11 @@ export const VoucherPrintModal = memo(function VoucherPrintModal({
                       <div className="mt-1.5 flex flex-1 items-end justify-between gap-1.5">
                         <div className="vp-meta min-w-0 text-[8px] font-semibold leading-[1.3] text-ink/65">
                           {voucher.amount ? <p className="truncate">{formatRupiah(voucher.amount)}</p> : null}
+                          {voucher.price_category_name ?? voucher.price_category_slug ? (
+                            <p className="truncate">
+                              {voucher.price_category_name ?? voucher.price_category_slug}
+                            </p>
+                          ) : null}
                           {voucher.expired_at ? (
                             <p className="truncate">s.d. {formatExpiry(voucher.expired_at)}</p>
                           ) : null}

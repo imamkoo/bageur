@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { createVoucherOrder, createVoucherOrderSnapToken, getMitraSettings, mitraLogin } from '../lib/api'
+import {
+  createVoucherOrder,
+  createVoucherOrderSnapToken,
+  getMitraSettings,
+  mitraLogin,
+  type MitraSettings,
+} from '../lib/api'
 import { openMidtransSnap } from '../lib/midtransSnap'
 import { saveAudience, saveMitraToken } from '../lib/mitraSession.mjs'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
+import { computeVoucherOrder } from '../lib/voucherOrder.mjs'
 
 const inputClass =
   'mt-1.5 w-full rounded-2xl border border-black/[0.1] bg-white px-4 py-3 text-sm font-medium text-ink shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)] transition placeholder:text-ink/35 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15'
 const labelClass = 'text-xs font-black uppercase tracking-[0.14em] text-ink/60'
-
-const UNIT_PRICE = 35000
-const DEFAULT_MIN_QUANTITY = 5
 
 function formatRupiah(value: number): string {
   return `Rp ${value.toLocaleString('id-ID')}`
@@ -22,8 +26,8 @@ export function MitraCheckoutPage() {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [pin, setPin] = useState('')
-  const [minQuantity, setMinQuantity] = useState(DEFAULT_MIN_QUANTITY)
-  const [quantity, setQuantity] = useState(String(DEFAULT_MIN_QUANTITY))
+  const [settings, setSettings] = useState<MitraSettings | null>(null)
+  const [quantities, setQuantities] = useState<Record<string, string>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
 
@@ -31,21 +35,26 @@ export function MitraCheckoutPage() {
     let active = true
 
     getMitraSettings()
-      .then((settings) => {
+      .then((loaded) => {
         if (!active) {
           return
         }
 
-        const minimum = Math.max(1, settings.min_voucher_qty)
-        setMinQuantity(minimum)
-        setQuantity((current) => {
-          const currentNumber = Number(current)
+        setSettings(loaded)
+        setQuantities((current) => {
+          const next = { ...current }
 
-          return Number.isFinite(currentNumber) && currentNumber >= minimum ? current : String(minimum)
+          loaded.voucher_types.forEach((type, index) => {
+            if (!(type.slug in next)) {
+              next[type.slug] = index === 0 ? String(Math.max(1, loaded.min_voucher_qty)) : '0'
+            }
+          })
+
+          return next
         })
       })
       .catch(() => {
-        // Form tetap memakai batas default; backend tetap memvalidasi minimum.
+        // Form tetap terkunci sampai pengaturan termuat; backend tetap memvalidasi.
       })
 
     return () => {
@@ -53,19 +62,21 @@ export function MitraCheckoutPage() {
     }
   }, [])
 
-  const quantityNumber = Number(quantity)
-  const estimate = Number.isFinite(quantityNumber) && quantityNumber > 0 ? quantityNumber * UNIT_PRICE : 0
+  const computation = settings ? computeVoucherOrder(settings.voucher_types, quantities, settings) : null
   const canSubmit =
     Boolean(name.trim()) &&
     isValidIndonesianPhone(phone) &&
     pin.length >= 4 &&
-    Number.isInteger(quantityNumber) &&
-    quantityNumber >= minQuantity &&
-    quantityNumber <= 10000
+    computation?.error === null
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
+
+    if (!computation || computation.error !== null) {
+      return
+    }
+
     setIsSubmitting(true)
 
     try {
@@ -73,7 +84,7 @@ export function MitraCheckoutPage() {
         name: name.trim(),
         phone: normalizeIndonesianPhone(phone),
         pin,
-        quantity: Math.trunc(quantityNumber),
+        items: computation.items.map(({ price_category_slug, quantity }) => ({ price_category_slug, quantity })),
       })
 
       try {
@@ -162,34 +173,69 @@ export function MitraCheckoutPage() {
               />
             </label>
 
-            <label className="flex flex-col gap-1">
+            <div className="flex flex-col gap-3 sm:col-span-2">
               <span className={labelClass}>Jumlah Voucher</span>
-              <input
-                type="number"
-                inputMode="numeric"
-                min={minQuantity}
-                max={10000}
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
-                className={inputClass}
-              />
-              <span className="text-[11px] font-semibold text-ink/50">Minimal {minQuantity} voucher per pesanan.</span>
-            </label>
+              {settings ? (
+                settings.voucher_types.map((type) => (
+                  <label key={type.slug} className="flex flex-col gap-1">
+                    <span className="text-sm font-bold text-ink/70">{type.name}</span>
+                    <input
+                      type="number"
+                      inputMode="numeric"
+                      min={0}
+                      max={10000}
+                      value={quantities[type.slug] ?? '0'}
+                      onChange={(event) =>
+                        setQuantities((current) => ({ ...current, [type.slug]: event.target.value }))
+                      }
+                      className={inputClass}
+                    />
+                    <span className="text-[11px] font-semibold text-ink/50">
+                      {formatRupiah(type.price)} per voucher. Minimal {settings.min_voucher_qty} bila diisi.
+                    </span>
+                  </label>
+                ))
+              ) : (
+                <p className="text-sm font-semibold text-ink/50">Memuat jenis voucher...</p>
+              )}
+            </div>
 
-            <div className="rounded-2xl bg-white p-4 shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)]">
-              <p className={labelClass}>Perkiraan</p>
-              <p className="mt-1 text-2xl font-black">{formatRupiah(estimate)}</p>
-              <p className="mt-1 text-[11px] font-semibold leading-4 text-ink/50">
-                {formatRupiah(UNIT_PRICE)}/voucher. Cashback hanya berlaku bila jumlah voucher mencapai minimum cashback
-                yang diatur admin. Total akhir tampil di halaman pembayaran.
-              </p>
+            <div className="rounded-2xl bg-white p-4 shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)] sm:col-span-2">
+              <p className={labelClass}>Rincian</p>
+              <ul className="mt-2 space-y-1 text-sm font-semibold text-ink/70">
+                {computation?.items.map((item) => (
+                  <li key={item.price_category_slug} className="flex justify-between gap-3">
+                    <span>
+                      {item.name} {item.quantity} × {formatRupiah(item.unit_price)}
+                    </span>
+                    <span>{formatRupiah(item.quantity * item.unit_price)}</span>
+                  </li>
+                ))}
+                {computation?.items
+                  .filter((item) => item.cashback_per_voucher > 0)
+                  .map((item) => (
+                    <li key={`cashback-${item.price_category_slug}`} className="flex justify-between gap-3 text-[#047857]">
+                      <span>
+                        Cashback {item.name} {item.quantity} × {formatRupiah(item.cashback_per_voucher)}
+                      </span>
+                      <span>−{formatRupiah(item.quantity * item.cashback_per_voucher)}</span>
+                    </li>
+                  ))}
+              </ul>
+              <div className="mt-2 flex justify-between gap-3 border-t border-black/[0.06] pt-2 text-lg font-black">
+                <span>Total</span>
+                <span>{formatRupiah(computation?.total ?? 0)}</span>
+              </div>
+              {computation?.error ? (
+                <p className="mt-2 text-xs font-bold text-[#b91c1c]">{computation.error}</p>
+              ) : null}
             </div>
           </div>
 
           <p className="mt-4 rounded-2xl bg-white/70 p-4 text-xs font-semibold leading-5 text-ink/60">
-            Setiap pembelian minimal {minQuantity} voucher, baik untuk akun Mitra baru maupun yang sudah ada. Cashback
-            hanya diberikan bila jumlah voucher mencapai minimum cashback yang diatur admin. Nomor HP yang sama dengan
-            akun lama memakai PIN akun itu.
+            Setiap jenis voucher minimal {settings?.min_voucher_qty ?? 5} bila dibeli, baik untuk akun Mitra baru maupun
+            yang sudah ada. Cashback hanya diberikan untuk jenis yang jumlahnya mencapai minimum cashback yang diatur
+            admin. Nomor HP yang sama dengan akun lama memakai PIN akun itu.
           </p>
 
           {error ? (
