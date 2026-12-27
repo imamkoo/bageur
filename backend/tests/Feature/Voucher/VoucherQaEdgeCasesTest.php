@@ -53,7 +53,7 @@ it('rejects a voucher for a different edition on verify', function () {
 
     $this->postJson('/api/vouchers/verify', ['code' => $voucher->code, 'edition' => 'vip'])
         ->assertStatus(422)
-        ->assertJsonPath('errors.code.0', 'Voucher tidak berlaku untuk edisi ini');
+        ->assertJsonPath('errors.code.0', 'Voucher jenis Reguler hanya bisa dipakai untuk peserta VIP.');
 });
 
 it('rejects malformed verify input', function () {
@@ -90,7 +90,7 @@ it('rejects an edition-specific voucher on another edition without consuming it'
 
     $this->postJson('/api/register', qaRegistrationPayload(['voucher_code' => $voucher->code]))
         ->assertStatus(422)
-        ->assertJsonPath('errors.voucher_code.0', 'Voucher tidak berlaku untuk edisi ini');
+        ->assertJsonPath('errors.voucher_code.0', 'Voucher jenis VIP hanya bisa dipakai untuk peserta Reguler.');
 
     expect($voucher->fresh()->status)->toBe(Voucher::STATUS_TERSEDIA)
         ->and(Registration::query()->count())->toBe($countBefore);
@@ -186,6 +186,7 @@ it('creates many vouchers from one admin save', function () {
         ->fillForm([
             'quantity' => 3,
             'status' => Voucher::STATUS_TERSEDIA,
+            'price_category_slug' => 'reguler',
             'notes' => 'QA bulk create',
         ])
         ->call('create')
@@ -198,8 +199,8 @@ it('creates many vouchers from one admin save', function () {
 it('clamps the voucher quantity to a minimum of one without an upper bound', function () {
     $service = app(VoucherService::class);
 
-    expect($service->createVouchers(['quantity' => 0, 'notes' => 'QA clamp low'])->count())->toBe(1)
-        ->and($service->createVouchers(['quantity' => 501, 'notes' => 'QA no upper bound'])->count())->toBe(501);
+    expect($service->createVouchers(['quantity' => 0, 'price_category_slug' => 'reguler', 'notes' => 'QA clamp low'])->count())->toBe(1)
+        ->and($service->createVouchers(['quantity' => 501, 'price_category_slug' => 'reguler', 'notes' => 'QA no upper bound'])->count())->toBe(501);
 });
 
 it('accepts lowercase and padded voucher codes at registration', function () {

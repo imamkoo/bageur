@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Voucher;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 final class VoucherService
 {
@@ -68,20 +69,29 @@ final class VoucherService
      */
     public function createVouchers(array $data, ?User $admin = null): Collection
     {
-        return DB::transaction(function () use ($data, $admin): Collection {
+        $type = (string) ($data['price_category_slug'] ?? '');
+
+        if ($type === '') {
+            throw new InvalidArgumentException('Jenis voucher wajib dipilih.');
+        }
+
+        $amount = $data['amount']
+            ?? PriceCategory::query()->where('slug', $type)->value('amount');
+
+        return DB::transaction(function () use ($data, $admin, $type, $amount): Collection {
             $quantity = max(1, (int) ($data['quantity'] ?? 1));
             $vouchers = collect();
 
             for ($i = 0; $i < $quantity; $i++) {
                 $vouchers->push(Voucher::query()->create([
-                    'code' => Voucher::generateCode(),
+                    'code' => Voucher::generateCode(Voucher::codePrefixFor($type)),
                     'status' => Voucher::STATUS_TERSEDIA,
-                    'amount' => $data['amount'] ?? null,
+                    'amount' => $amount,
                     'expired_at' => $data['expired_at'] ?? null,
                     'mitra_id' => $data['mitra_id'] ?? null,
                     'voucher_order_id' => $data['voucher_order_id'] ?? null,
                     'batch_id' => $data['batch_id'] ?? null,
-                    'price_category_slug' => $data['price_category_slug'] ?? null,
+                    'price_category_slug' => $type,
                     'created_by' => $admin?->id,
                     'notes' => $data['notes'] ?? null,
                 ]));
@@ -105,18 +115,16 @@ final class VoucherService
             throw new VoucherException('VOUCHER_EXPIRED', 'Voucher sudah kedaluwarsa');
         }
 
-        if ($voucher->price_category_slug !== null && $edition !== null && $voucher->price_category_slug !== $edition) {
-            throw new VoucherException('VOUCHER_INVALID_FOR_EDITION', 'Voucher tidak berlaku untuk edisi ini');
-        }
+        $type = $voucher->price_category_slug ?? 'reguler';
 
-        if ($voucher->amount !== null && $edition !== null) {
-            $price = (int) PriceCategory::query()->where('slug', $edition)->value('amount');
-            if ($price > 0 && $voucher->amount !== $price) {
-                throw new VoucherException(
-                    'VOUCHER_AMOUNT_MISMATCH',
-                    'Voucher hanya berlaku untuk pendaftaran dengan biaya yang sama persis dengan nominal voucher',
-                );
-            }
+        if ($edition !== null && $type !== $edition) {
+            $typeName = PriceCategory::query()->where('slug', $type)->value('name') ?? ucfirst($type);
+            $editionName = PriceCategory::query()->where('slug', $edition)->value('name') ?? ucfirst($edition);
+
+            throw new VoucherException(
+                'VOUCHER_INVALID_FOR_EDITION',
+                "Voucher jenis {$typeName} hanya bisa dipakai untuk peserta {$editionName}.",
+            );
         }
 
         return $voucher;

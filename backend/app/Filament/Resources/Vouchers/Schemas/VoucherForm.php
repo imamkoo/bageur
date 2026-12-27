@@ -9,6 +9,7 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class VoucherForm
@@ -52,15 +53,19 @@ class VoucherForm
                         ->numeric()
                         ->minValue(0)
                         ->suffix('Rp')
-                        ->helperText('Kosongkan agar voucher berlaku untuk semua edisi tanpa batas nominal.'),
+                        ->helperText('Otomatis dari harga jenis; bisa diubah untuk kasus khusus.'),
                     DateTimePicker::make('expired_at')
                         ->label('Kadaluarsa')
                         ->helperText('Kosongkan jika tidak ada batas waktu.'),
                     Select::make('price_category_slug')
-                        ->label('Khusus edisi')
-                        ->options(fn (): array => PriceCategory::query()->active()->orderBy('sort_order')->pluck('name', 'slug')->all())
-                        ->placeholder('Semua edisi')
-                        ->helperText('Opsional. Batasi voucher hanya untuk edisi ini; kosong = semua edisi.')
+                        ->label('Jenis voucher')
+                        ->options(fn (): array => PriceCategory::query()->voucherEligible()->orderBy('sort_order')->pluck('name', 'slug')->all())
+                        ->required()
+                        ->live()
+                        ->afterStateUpdated(function (Set $set, ?string $state): void {
+                            $set('amount', PriceCategory::query()->where('slug', $state)->value('amount'));
+                        })
+                        ->helperText('Jenis menentukan edisi peserta yang bisa memakai voucher ini.')
                         ->searchable(),
                     Select::make('mitra_id')
                         ->label('Mitra pemegang')

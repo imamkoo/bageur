@@ -44,12 +44,36 @@ it('rejects an unknown code', function () {
         ->toThrow(VoucherException::class);
 });
 
-it('rejects a voucher whose amount is below the edition price', function () {
-    PriceCategory::query()->where('slug', 'reguler')->update(['amount' => 50000]);
-    $voucher = Voucher::factory()->create(['amount' => 35000]);
+it('rejects a voucher type for a different participant edition', function () {
+    $voucher = Voucher::factory()->create(['price_category_slug' => 'vip']);
 
     expect(fn () => app(VoucherService::class)->validateVoucher($voucher->code, 'reguler'))
-        ->toThrow(VoucherException::class);
+        ->toThrow(VoucherException::class, 'Voucher jenis VIP hanya bisa dipakai untuk peserta Reguler.');
+});
+
+it('accepts a voucher whose amount differs from the current category price', function () {
+    $voucher = Voucher::factory()->create(['price_category_slug' => 'reguler', 'amount' => 1]);
+
+    expect(app(VoucherService::class)->validateVoucher($voucher->code, 'reguler')->is($voucher))->toBeTrue();
+});
+
+it('requires a type when creating vouchers', function () {
+    expect(fn () => app(VoucherService::class)->createVouchers(['quantity' => 1]))
+        ->toThrow(InvalidArgumentException::class, 'Jenis voucher wajib dipilih.');
+});
+
+it('creates vouchers with the category type, price, and prefix', function () {
+    $price = (int) PriceCategory::query()->where('slug', 'vip')->value('amount');
+
+    $vouchers = app(VoucherService::class)->createVouchers([
+        'quantity' => 2,
+        'price_category_slug' => 'vip',
+    ]);
+
+    expect($vouchers)->toHaveCount(2)
+        ->and($vouchers->every(fn (Voucher $voucher): bool => $voucher->price_category_slug === 'vip'))->toBeTrue()
+        ->and($vouchers->every(fn (Voucher $voucher): bool => $voucher->amount === $price))->toBeTrue()
+        ->and($vouchers->every(fn (Voucher $voucher): bool => str_starts_with($voucher->code, Voucher::codePrefixFor('vip'))))->toBeTrue();
 });
 
 it('redeems a voucher once and records the audit trail', function () {

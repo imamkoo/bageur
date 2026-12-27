@@ -63,7 +63,7 @@ it('shows the Universitas institution type instead of the legacy label', functio
 
 it('accepts a voucher quantity above five hundred', function () {
     Livewire::test(CreateVoucher::class)
-        ->fillForm(['quantity' => 1000])
+        ->fillForm(['quantity' => 1000, 'price_category_slug' => 'reguler'])
         ->call('create')
         ->assertHasNoFormErrors();
 
