@@ -170,6 +170,12 @@ export function MitraPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
+              to="/mitra/peserta"
+              className="rounded-full border border-black/10 px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-black/[0.06]"
+            >
+              Peserta
+            </Link>
+            <Link
               to="/mitra/akun"
               className="rounded-full border border-black/10 px-3 py-1.5 text-xs font-bold text-ink/70 transition hover:bg-black/[0.06]"
             >

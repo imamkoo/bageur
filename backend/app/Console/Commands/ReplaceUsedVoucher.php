@@ -12,9 +12,10 @@ class ReplaceUsedVoucher extends Command
     protected $signature = 'voucher:replace-used
         {--mitra= : Nama atau nomor HP Mitra pemilik voucher}
         {--code= : Kode voucher terpakai tertentu (opsional)}
+        {--all : Ganti semua voucher terpakai yang cocok (bawaan: hanya bila tunggal)}
         {--dry-run : Tampilkan data saja tanpa mengubah}';
 
-    protected $description = 'Hapus voucher terpakai lalu buat 1 kode voucher pengganti untuk Mitra yang sama.';
+    protected $description = 'Hapus voucher terpakai lalu buat kode voucher pengganti (1 voucher per jalan, atau --all).';
 
     public function handle(): int
     {
@@ -69,6 +70,15 @@ class ReplaceUsedVoucher extends Command
             return self::SUCCESS;
         }
 
+        // Satu jalan = satu voucher, kecuali diminta --all. Tanpa batas ini,
+        // --mitra bisa mengganti banyak voucher sekaligus dan Mitra tiba-tiba
+        // punya beberapa voucher Tersedia padahal hanya satu yang diminta.
+        if ($redeemed->count() > 1 && ! $this->option('all')) {
+            $this->error("Ada {$redeemed->count()} voucher terpakai yang cocok. Ganti satu per satu dengan --code=KODE, atau tambahkan --all untuk mengganti semuanya.");
+
+            return self::FAILURE;
+        }
+
         foreach ($redeemed as $voucher) {
             $result = DB::transaction(function () use ($voucher): ?array {
                 $locked = Voucher::query()->whereKey($voucher->id)->lockForUpdate()->first();
@@ -110,6 +120,26 @@ class ReplaceUsedVoucher extends Command
             }
 
             $this->info("Voucher {$result['old']} dihapus, dibuat kode baru {$result['new']} (status: tersedia).");
+        }
+
+        // Tampilkan sisa voucher Tersedia per Mitra beserta kodenya, supaya
+        // bila ada kode lama yang masih Tersedia langsung terlihat.
+        foreach ($redeemed->pluck('mitra_id')->filter()->unique() as $mitraId) {
+            $availableCodes = Voucher::query()
+                ->where('mitra_id', $mitraId)
+                ->whereIn('status', [Voucher::STATUS_TERSEDIA, Voucher::STATUS_TERBIT])
+                ->orderBy('id')
+                ->pluck('code')
+                ->all();
+
+            $name = $redeemed->firstWhere('mitra_id', $mitraId)?->mitra?->name ?? "ID {$mitraId}";
+            $codes = $availableCodes === [] ? '' : ' ('.implode(', ', $availableCodes).')';
+
+            $this->line("Mitra {$name}: ".count($availableCodes)." voucher Tersedia{$codes}.");
+
+            if (count($availableCodes) > 1) {
+                $this->warn('Lebih dari 1 Tersedia. Periksa apakah ada kode lama yang seharusnya dipakai atau dibatalkan.');
+            }
         }
 
         return self::SUCCESS;

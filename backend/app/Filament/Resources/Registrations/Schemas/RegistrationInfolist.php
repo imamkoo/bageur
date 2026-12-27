@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Registrations\Schemas;
 
 use App\Models\Registration;
+use App\Models\Voucher;
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -158,6 +160,58 @@ class RegistrationInfolist
                             ->label('Harga Dasar')
                             ->money('IDR', divideBy: 1)
                             ->placeholder('-'),
+                    ]),
+
+                Section::make('Voucher')
+                    ->description('Voucher yang dipakai pendaftaran ini, beserta riwayat pemakaiannya.')
+                    ->icon('heroicon-m-ticket')
+                    ->columns(2)
+                    ->schema([
+                        TextEntry::make('voucher.code')
+                            ->label('Kode Voucher')
+                            ->copyable()
+                            ->placeholder('Tanpa voucher'),
+                        TextEntry::make('voucher_type')
+                            ->label('Jenis Voucher')
+                            ->state(fn (Registration $record): ?string => $record->voucher?->typeLabel())
+                            ->placeholder('-'),
+                        TextEntry::make('voucher.amount')
+                            ->label('Nominal Voucher')
+                            ->money('IDR', divideBy: 1)
+                            ->placeholder('-'),
+                        TextEntry::make('voucher.mitra.name')
+                            ->label('Mitra Penerbit')
+                            ->placeholder('-'),
+                        TextEntry::make('voucher.status')
+                            ->label('Status Voucher')
+                            ->badge()
+                            ->formatStateUsing(fn (?string $state): string => $state === null ? '-' : Voucher::statusLabel($state))
+                            ->color(fn (?string $state): string => match ($state) {
+                                Voucher::STATUS_TERPAKAI => 'success',
+                                Voucher::STATUS_BATAL => 'danger',
+                                Voucher::STATUS_TERSEDIA, Voucher::STATUS_TERBIT => 'info',
+                                default => 'gray',
+                            }),
+                        TextEntry::make('voucher.used_at')
+                            ->label('Dipakai Pada')
+                            ->dateTime('d M Y H:i')
+                            ->placeholder('-'),
+                        RepeatableEntry::make('voucherUses')
+                            ->label('Riwayat Pemakaian Voucher')
+                            ->schema([
+                                TextEntry::make('voucher.code')
+                                    ->label('Kode Voucher')
+                                    ->placeholder('-'),
+                                TextEntry::make('used_at')
+                                    ->label('Dipakai')
+                                    ->dateTime('d M Y H:i')
+                                    ->placeholder('-'),
+                                TextEntry::make('user.name')
+                                    ->label('Oleh')
+                                    ->placeholder('-'),
+                            ])
+                            ->columns(3)
+                            ->columnSpanFull(),
                     ]),
             ]);
     }

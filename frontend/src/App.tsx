@@ -31,6 +31,9 @@ const MitraDaftarPage = lazy(() =>
 const MitraAkunPage = lazy(() =>
   import('./pages/MitraAkunPage').then((module) => ({ default: module.MitraAkunPage })),
 )
+const MitraParticipantsPage = lazy(() =>
+  import('./pages/MitraParticipantsPage').then((module) => ({ default: module.MitraParticipantsPage })),
+)
 const MitraCheckoutPage = lazy(() =>
   import('./pages/MitraCheckoutPage').then((module) => ({ default: module.MitraCheckoutPage })),
 )
@@ -196,6 +199,7 @@ function App() {
             <Route path="/mitra" element={<MitraShell />}>
               <Route index element={<MitraPage />} />
               <Route path="daftar" element={<MitraDaftarPage />} />
+              <Route path="peserta" element={<MitraParticipantsPage />} />
               <Route path="akun" element={<MitraAkunPage />} />
               <Route path="checkout" element={<MitraCheckoutPage />} />
               <Route path="pesanan/:kode" element={<MitraOrderPage />} />

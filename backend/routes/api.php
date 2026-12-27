@@ -86,6 +86,9 @@ Route::middleware(['auth:sanctum', 'throttle:60,1,mitra-session'])->group(functi
     Route::post('/mitra/logout', [VoucherController::class, 'logout']);
 });
 
+// Daftar peserta yang memakai voucher Mitra (token bearer atau HP + PIN).
+Route::middleware('throttle:60,1,mitra-session')->get('/mitra/participants', [VoucherController::class, 'participants']);
+
 Route::middleware('throttle:60,1,mitra-settings')->get('/mitra/settings', [VoucherOrderController::class, 'settings']);
 
 // Checkout voucher: buat pesanan, terbitkan token Snap, rekonsiliasi status.

@@ -574,6 +574,24 @@ export async function getMyVouchers(): Promise<MitraVoucher[]> {
   return response.data
 }
 
+export type MitraParticipant = {
+  id: number
+  registration_code?: string | null
+  name: string
+  edition?: string | null
+  education_level?: string | null
+  payment_status?: string | null
+  registration_date?: string | null
+  voucher_code?: string | null
+  voucher_type?: string | null
+}
+
+export async function getMitraParticipants(): Promise<MitraParticipant[]> {
+  const response = await apiRequest<MitraParticipant[]>('/mitra/participants')
+
+  return response.data
+}
+
 export type VoucherOrderStatus = 'menunggu' | 'lunas' | 'gagal' | 'kedaluwarsa'
 
 export type VoucherOrderItem = {

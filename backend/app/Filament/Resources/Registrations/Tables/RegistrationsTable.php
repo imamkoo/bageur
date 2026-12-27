@@ -20,6 +20,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 
@@ -30,6 +31,7 @@ class RegistrationsTable
         return $table
             ->stackedOnMobile()
             ->defaultSort('created_at', 'desc')
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['voucher.mitra']))
             ->columns([
                 TextColumn::make('registration_code')
                     ->label('Kode Booking')
@@ -80,6 +82,19 @@ class RegistrationsTable
                         default => 'info',
                     })
                     ->formatStateUsing(fn (?string $state): string => strtoupper((string) $state)),
+
+                TextColumn::make('voucher.code')
+                    ->label('Voucher')
+                    ->searchable()
+                    ->copyable()
+                    ->placeholder('-')
+                    ->description(fn (Registration $record): ?string => $record->voucher?->typeLabel()),
+
+                TextColumn::make('voucher.mitra.name')
+                    ->label('Mitra Voucher')
+                    ->searchable()
+                    ->placeholder('-')
+                    ->toggleable(isToggledHiddenByDefault: true),
 
                 TextColumn::make('education_level')
                     ->label('Jenjang')

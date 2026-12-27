@@ -3,20 +3,21 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { MITRA_TABS, isMitraRoute, mitraActiveTab, shouldResumeMitra } from '../src/lib/mitraShell.mjs'
 
-test('mitra tabs are Beranda, Daftar, Beli, Akun with exact routes', () => {
+test('mitra tabs are Beranda, Daftar, Peserta, Beli, Akun with exact routes', () => {
   assert.deepEqual(
     MITRA_TABS.map((tab) => tab.to),
-    ['/mitra', '/mitra/daftar', '/mitra/checkout', '/mitra/akun'],
+    ['/mitra', '/mitra/daftar', '/mitra/peserta', '/mitra/checkout', '/mitra/akun'],
   )
   assert.deepEqual(
     MITRA_TABS.map((tab) => tab.label),
-    ['Beranda', 'Daftar', 'Beli', 'Akun'],
+    ['Beranda', 'Daftar', 'Peserta', 'Beli', 'Akun'],
   )
 })
 
 test('active tab resolves nested mitra paths', () => {
   assert.equal(mitraActiveTab('/mitra'), '/mitra')
   assert.equal(mitraActiveTab('/mitra/daftar'), '/mitra/daftar')
+  assert.equal(mitraActiveTab('/mitra/peserta'), '/mitra/peserta')
   assert.equal(mitraActiveTab('/mitra/checkout'), '/mitra/checkout')
   assert.equal(mitraActiveTab('/mitra/pesanan/ABC123'), '/mitra/checkout')
   assert.equal(mitraActiveTab('/mitra/akun'), '/mitra/akun')

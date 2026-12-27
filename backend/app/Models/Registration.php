@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Validator;
@@ -276,6 +277,24 @@ class Registration extends Model
     public function batch(): BelongsTo
     {
         return $this->belongsTo(Batch::class);
+    }
+
+    /**
+     * Voucher yang dipakai pendaftaran ini. Bisa kosong bila voucher sudah
+     * diganti atau pendaftaran memakai pembayaran biasa.
+     */
+    public function voucher(): BelongsTo
+    {
+        return $this->belongsTo(Voucher::class);
+    }
+
+    /**
+     * Riwayat pemakaian voucher; dipakai sebagai cadangan bila tautan
+     * voucher_id pada pendaftaran sudah dilepas.
+     */
+    public function voucherUses(): HasMany
+    {
+        return $this->hasMany(VoucherUse::class);
     }
 
     // Jika Anda ingin memastikan district juga terhubung

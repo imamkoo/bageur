@@ -74,6 +74,30 @@ it('deletes a used voucher and creates one replacement code via voucher:replace-
         ->and(Registration::find($registration->id)->voucher_id)->toBeNull();
 });
 
+it('refuses to replace several used vouchers at once without --all', function () {
+    $mitra = User::factory()->mitra()->create(['name' => 'Farzain']);
+    Voucher::factory()->redeemed()->count(2)->create(['mitra_id' => $mitra->id]);
+
+    $this->artisan('voucher:replace-used', ['--mitra' => 'Farzain'])
+        ->expectsOutputToContain('--all')
+        ->assertFailed();
+
+    expect(Voucher::where('mitra_id', $mitra->id)->where('status', Voucher::STATUS_TERPAKAI)->count())->toBe(2)
+        ->and(Voucher::where('mitra_id', $mitra->id)->whereIn('status', [Voucher::STATUS_TERSEDIA, Voucher::STATUS_TERBIT])->count())->toBe(0);
+});
+
+it('replaces every used voucher only when --all is passed', function () {
+    $mitra = User::factory()->mitra()->create(['name' => 'Farzain']);
+    Voucher::factory()->redeemed()->count(2)->create(['mitra_id' => $mitra->id]);
+
+    $this->artisan('voucher:replace-used', ['--mitra' => 'Farzain', '--all' => true])
+        ->expectsOutputToContain('2 voucher Tersedia')
+        ->assertSuccessful();
+
+    expect(Voucher::where('mitra_id', $mitra->id)->count())->toBe(2)
+        ->and(Voucher::where('mitra_id', $mitra->id)->whereIn('status', [Voucher::STATUS_TERSEDIA, Voucher::STATUS_TERBIT])->count())->toBe(2);
+});
+
 it('refuses to cancel a redeemed voucher', function () {
     $voucher = Voucher::factory()->redeemed()->create();
 

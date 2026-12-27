@@ -17,6 +17,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TrashedFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class VouchersTable
@@ -25,6 +26,7 @@ class VouchersTable
     {
         return $table
             ->stackedOnMobile()
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['priceCategory', 'mitra', 'usedByRegistration']))
             ->columns([
                 TextColumn::make('code')
                     ->label('Kode')
@@ -54,6 +56,12 @@ class VouchersTable
                     ->label('Dipakai oleh')
                     ->placeholder('-')
                     ->description(fn (Voucher $record): ?string => $record->usedByRegistration?->phone_number)
+                    ->toggleable(),
+                TextColumn::make('usedByRegistration.registration_code')
+                    ->label('Kode Pendaftaran')
+                    ->searchable()
+                    ->copyable()
+                    ->placeholder('-')
                     ->toggleable(),
                 TextColumn::make('expired_at')
                     ->label('Kadaluarsa')

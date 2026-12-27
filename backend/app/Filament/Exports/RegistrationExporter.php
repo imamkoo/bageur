@@ -13,6 +13,7 @@ class RegistrationExporter extends BaseTableExporter
     {
         return [
             ExportColumn::make('registration_code')->label('Kode Booking'),
+            ExportColumn::make('voucher.code')->label('Kode Voucher'),
             ExportColumn::make('name')->label('Nama'),
             ExportColumn::make('phone_number')->label('WhatsApp'),
             ExportColumn::make('edition')->label('Kategori'),

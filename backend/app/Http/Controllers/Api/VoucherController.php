@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\VoucherException;
 use App\Http\Controllers\Controller;
+use App\Models\Registration;
 use App\Models\User;
 use App\Models\Voucher;
+use App\Models\VoucherUse;
 use App\Services\Voucher\VoucherService;
 use App\Support\IndonesianPhone;
 use Illuminate\Http\JsonResponse;
@@ -191,6 +193,60 @@ class VoucherController extends Controller
                 'used_at' => $voucher->used_at,
                 'payment' => $voucher->usedByRegistration?->total_payment,
             ]),
+        ]);
+    }
+
+    /**
+     * Peserta yang didaftarkan memakai voucher milik Mitra yang login.
+     * Data ringkas saja: tanpa NIK, alamat, email, atau nomor HP peserta.
+     */
+    public function participants(Request $request): JsonResponse
+    {
+        try {
+            $user = $this->resolveMitra($request);
+        } catch (VoucherException $e) {
+            return $this->voucherErrorResponse($e);
+        }
+
+        // Peserta dihitung dari voucher yang kini milik Mitra. Riwayat
+        // voucher_uses menjaga peserta tetap terlihat bila tautan voucher_id
+        // pada pendaftaran sudah dilepas.
+        $registrationIdsFromUses = VoucherUse::query()
+            ->whereHas('voucher', fn ($query) => $query->withTrashed()->where('mitra_id', $user->id))
+            ->whereNotNull('registration_id')
+            ->select('registration_id');
+
+        $registrations = Registration::query()
+            ->with([
+                'voucher',
+                'voucherUses' => fn ($query) => $query->latest('id'),
+                'voucherUses.voucher' => fn ($query) => $query->withTrashed(),
+            ])
+            ->where(function ($query) use ($registrationIdsFromUses, $user): void {
+                $query->whereHas('voucher', fn ($voucher) => $voucher->where('mitra_id', $user->id))
+                    ->orWhereIn('id', $registrationIdsFromUses);
+            })
+            ->latest('id')
+            ->limit(100)
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $registrations->map(function (Registration $registration): array {
+                $voucher = $registration->voucher ?? $registration->voucherUses->first()?->voucher;
+
+                return [
+                    'id' => $registration->id,
+                    'registration_code' => $registration->registration_code,
+                    'name' => $registration->name,
+                    'edition' => $registration->edition,
+                    'education_level' => $registration->education_level,
+                    'payment_status' => $registration->payment_status,
+                    'registration_date' => $registration->created_at?->toIso8601String(),
+                    'voucher_code' => $voucher?->code,
+                    'voucher_type' => $voucher?->typeLabel(),
+                ];
+            }),
         ]);
     }
 
