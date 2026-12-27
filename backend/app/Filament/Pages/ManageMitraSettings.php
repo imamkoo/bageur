@@ -60,20 +60,20 @@ class ManageMitraSettings extends Page
                             ->numeric()
                             ->minValue(1)
                             ->required()
-                            ->helperText('Jumlah minimum setiap pembelian voucher Mitra, termasuk akun yang sudah ada.'),
+                            ->helperText('Jumlah minimum per jenis voucher pada setiap pembelian Mitra, termasuk akun yang sudah ada.'),
                         TextInput::make('cashback_per_voucher')
                             ->label('Cashback per voucher')
                             ->numeric()
                             ->minValue(0)
                             ->required()
                             ->suffix('Rp')
-                            ->helperText('Potongan langsung saat checkout. Nominal voucher tetap Rp35.000.'),
+                            ->helperText('Potongan per voucher, dihitung per jenis. Nominal voucher mengikuti harga kategori.'),
                         TextInput::make('min_cashback_qty')
                             ->label('Minimum voucher untuk cashback')
                             ->numeric()
                             ->minValue(1)
                             ->required()
-                            ->helperText('Cashback hanya berlaku bila jumlah voucher mencapai batas ini. Isi 1 agar semua pembelian dapat cashback.'),
+                            ->helperText('Cashback hanya berlaku untuk jenis yang jumlahnya mencapai batas ini. Isi 1 agar semua pembelian dapat cashback.'),
                     ]),
             ]);
     }

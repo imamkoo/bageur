@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Vouchers\Tables;
 
 use App\Filament\Exports\VoucherExporter;
+use App\Models\PriceCategory;
 use App\Models\Voucher;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -42,11 +43,10 @@ class VouchersTable
                     }),
                 TextColumn::make('amount')
                     ->label('Nominal')
-                    ->money('IDR', locale: 'id')
-                    ->placeholder('Semua edisi'),
-                TextColumn::make('price_category_slug')
-                    ->label('Edisi')
-                    ->placeholder('Semua edisi'),
+                    ->money('IDR', locale: 'id'),
+                TextColumn::make('priceCategory.name')
+                    ->label('Jenis')
+                    ->placeholder('-'),
                 TextColumn::make('mitra.name')
                     ->label('Mitra')
                     ->placeholder('-'),
@@ -78,6 +78,9 @@ class VouchersTable
                         Voucher::STATUS_TERPAKAI => 'Terpakai',
                         Voucher::STATUS_BATAL => 'Batal',
                     ]),
+                SelectFilter::make('price_category_slug')
+                    ->label('Jenis')
+                    ->options(fn (): array => PriceCategory::query()->voucherEligible()->orderBy('sort_order')->pluck('name', 'slug')->all()),
                 TrashedFilter::make(),
             ])
             ->recordActions([

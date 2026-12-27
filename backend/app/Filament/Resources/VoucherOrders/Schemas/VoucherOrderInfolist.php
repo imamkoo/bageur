@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\VoucherOrders\Schemas;
 
 use App\Models\VoucherOrder;
+use App\Models\VoucherOrderItem;
+use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -66,16 +68,31 @@ class VoucherOrderInfolist
                     ->schema([
                         TextEntry::make('quantity')
                             ->label('Jumlah voucher'),
-                        TextEntry::make('unit_price')
-                            ->label('Harga satuan')
-                            ->money('IDR', locale: 'id'),
-                        TextEntry::make('cashback_per_voucher')
-                            ->label('Cashback per voucher')
-                            ->money('IDR', locale: 'id'),
                         TextEntry::make('total_amount')
                             ->label('Total dibayar')
                             ->money('IDR', locale: 'id')
                             ->weight(FontWeight::Bold),
+                        RepeatableEntry::make('items')
+                            ->label('Rincian jenis')
+                            ->schema([
+                                TextEntry::make('priceCategory.name')
+                                    ->label('Jenis')
+                                    ->placeholder('-'),
+                                TextEntry::make('quantity')
+                                    ->label('Jumlah'),
+                                TextEntry::make('unit_price')
+                                    ->label('Harga')
+                                    ->money('IDR', locale: 'id'),
+                                TextEntry::make('cashback_per_voucher')
+                                    ->label('Cashback')
+                                    ->money('IDR', locale: 'id'),
+                                TextEntry::make('subtotal')
+                                    ->label('Subtotal')
+                                    ->state(fn (VoucherOrderItem $record): int => $record->subtotal())
+                                    ->money('IDR', locale: 'id'),
+                            ])
+                            ->columns(5)
+                            ->columnSpanFull(),
                         TextEntry::make('notes')
                             ->label('Catatan')
                             ->placeholder('-')

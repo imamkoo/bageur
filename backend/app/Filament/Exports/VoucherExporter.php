@@ -15,7 +15,7 @@ class VoucherExporter extends BaseTableExporter
             ExportColumn::make('code')->label('Kode'),
             ExportColumn::make('status')->label('Status'),
             ExportColumn::make('amount')->label('Nominal'),
-            ExportColumn::make('price_category_slug')->label('Edisi'),
+            ExportColumn::make('priceCategory.name')->label('Jenis'),
             ExportColumn::make('mitra.name')->label('Mitra'),
             ExportColumn::make('usedByRegistration.name')->label('Dipakai oleh'),
             ExportColumn::make('used_at')->label('Terpakai'),

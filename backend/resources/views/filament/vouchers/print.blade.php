@@ -56,7 +56,7 @@
                 </div>
                 <div class="vp-bottom">
                     <div class="vp-meta">
-                        @if ($voucher->price_category_slug) {{ $voucher->price_category_slug }}<br> @endif
+                        @if ($voucher->price_category_slug) {{ $voucher->typeLabel() }}<br> @endif
                         @if ($voucher->amount) Rp {{ number_format($voucher->amount, 0, ',', '.') }}<br> @endif
                         @if ($voucher->mitra) {{ $voucher->mitra->name }}<br> @endif
                         @if ($voucher->expired_at) s.d. {{ $voucher->expired_at->format('d M Y') }} @endif

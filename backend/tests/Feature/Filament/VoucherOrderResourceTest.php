@@ -41,6 +41,14 @@ it('shows the voucher order detail with its vouchers', function () {
         ->assertCanSeeTableRecords([$voucher]);
 });
 
+it('shows the type and item breakdown on the voucher order page', function () {
+    $order = VoucherOrder::factory()->paid()->create(['quantity' => 5]);
+
+    Livewire::test(ViewVoucherOrder::class, ['record' => $order->getRouteKey()])
+        ->assertOk()
+        ->assertSee('Reguler');
+});
+
 it('denies non-admins from the voucher orders admin', function () {
     $this->actingAs(User::factory()->mitra()->create());
 

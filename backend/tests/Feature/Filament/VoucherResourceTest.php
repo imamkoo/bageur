@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Resources\Vouchers\Pages\CreateVoucher;
 use App\Filament\Resources\Vouchers\Pages\EditVoucher;
 use App\Models\User;
 use App\Models\Voucher;
@@ -7,6 +8,13 @@ use Livewire\Livewire;
 
 beforeEach(function () {
     $this->actingAs(User::factory()->create(['role' => 'admin']));
+});
+
+it('requires a voucher type when creating from admin', function () {
+    Livewire::test(CreateVoucher::class)
+        ->fillForm(['quantity' => 1, 'status' => Voucher::STATUS_TERSEDIA])
+        ->call('create')
+        ->assertHasFormErrors(['price_category_slug' => 'required']);
 });
 
 it('lists vouchers for admins', function () {

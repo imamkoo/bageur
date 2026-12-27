@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\VoucherOrders\Tables;
 
 use App\Models\VoucherOrder;
+use App\Models\VoucherOrderItem;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -37,6 +38,12 @@ class VoucherOrdersTable
                     ->description(fn (VoucherOrder $record): ?string => $record->user?->phone_number),
                 TextColumn::make('quantity')
                     ->label('Jumlah'),
+                TextColumn::make('items_summary')
+                    ->label('Jenis')
+                    ->state(fn (VoucherOrder $record): string => $record->items
+                        ->map(fn (VoucherOrderItem $item): string => ($item->categoryName() ?? $item->price_category_slug).' ×'.$item->quantity)
+                        ->join(', '))
+                    ->placeholder('-'),
                 TextColumn::make('total_amount')
                     ->label('Total bayar')
                     ->money('IDR', locale: 'id'),

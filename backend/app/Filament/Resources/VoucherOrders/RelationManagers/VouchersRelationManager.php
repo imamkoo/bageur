@@ -34,6 +34,9 @@ class VouchersRelationManager extends RelationManager
                         Voucher::STATUS_BATAL => 'danger',
                         default => 'gray',
                     }),
+                TextColumn::make('priceCategory.name')
+                    ->label('Jenis')
+                    ->placeholder('-'),
                 TextColumn::make('usedByRegistration.name')
                     ->label('Dipakai oleh')
                     ->placeholder('-'),
