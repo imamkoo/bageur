@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\PriceCategory;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\VoucherOrder;
@@ -20,17 +21,11 @@ class VoucherOrderFactory extends Factory
      */
     public function definition(): array
     {
-        $quantity = fake()->numberBetween(5, 10);
-        $unitPrice = VoucherOrder::UNIT_PRICE;
-        $cashback = Setting::DEFAULT_CASHBACK_PER_VOUCHER;
-
         return [
             'order_code' => 'TEST-VCH-'.Str::upper(Str::random(8)),
             'user_id' => User::factory()->mitra(),
-            'quantity' => $quantity,
-            'unit_price' => $unitPrice,
-            'cashback_per_voucher' => $cashback,
-            'total_amount' => $quantity * ($unitPrice - $cashback),
+            'quantity' => fake()->numberBetween(5, 10),
+            'total_amount' => 0,
             'status' => VoucherOrder::STATUS_MENUNGGU,
             'expires_at' => now()->addHour(),
         ];
@@ -43,12 +38,17 @@ class VoucherOrderFactory extends Factory
                 return;
             }
 
+            $price = (int) (PriceCategory::query()->where('slug', 'reguler')->value('amount') ?? 35000);
+            $cashback = max(0, min(Setting::DEFAULT_CASHBACK_PER_VOUCHER, $price - 1));
+
             $order->items()->create([
                 'price_category_slug' => 'reguler',
                 'quantity' => $order->quantity,
-                'unit_price' => $order->unit_price,
-                'cashback_per_voucher' => $order->cashback_per_voucher ?? 0,
+                'unit_price' => $price,
+                'cashback_per_voucher' => $cashback,
             ]);
+
+            $order->update(['total_amount' => $order->quantity * ($price - $cashback)]);
         });
     }
 

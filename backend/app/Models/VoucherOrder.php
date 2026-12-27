@@ -19,15 +19,10 @@ class VoucherOrder extends Model
 
     public const STATUS_KEDALUWARSA = 'kedaluwarsa';
 
-    /** Harga nominal satu voucher. Voucher tetap bernilai penuh walau ada cashback. */
-    public const UNIT_PRICE = 35000;
-
     protected $fillable = [
         'order_code',
         'user_id',
         'quantity',
-        'unit_price',
-        'cashback_per_voucher',
         'total_amount',
         'status',
         'snap_token',
@@ -45,8 +40,6 @@ class VoucherOrder extends Model
     {
         return [
             'quantity' => 'integer',
-            'unit_price' => 'integer',
-            'cashback_per_voucher' => 'integer',
             'total_amount' => 'integer',
             'snap_token_expires_at' => 'datetime',
             'paid_at' => 'datetime',

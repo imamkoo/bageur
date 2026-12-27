@@ -6,6 +6,7 @@ use App\Contracts\CreatesSnapPaymentToken;
 use App\Exceptions\SnapOrderAlreadyTakenException;
 use App\Models\Registration;
 use App\Models\VoucherOrder;
+use App\Models\VoucherOrderItem;
 use Illuminate\Support\Facades\Http;
 use Midtrans\Config;
 use Midtrans\Sanitizer;
@@ -167,8 +168,24 @@ final class SnapTokenService implements CreatesSnapPaymentToken
      */
     private function buildVoucherOrderPayload(VoucherOrder $order): array
     {
-        $order->loadMissing('user');
+        $order->loadMissing(['user', 'items.priceCategory']);
         $customerName = $order->user?->name ?? 'Mitra';
+
+        $items = $order->items->sortBy('id')->values();
+
+        $itemDetails = $items->isEmpty()
+            ? [[
+                'id' => 'voucher-order-'.$order->id,
+                'price' => $order->total_amount,
+                'quantity' => 1,
+                'name' => mb_substr(self::programName().' - '.$order->quantity.' voucher', 0, 50),
+            ]]
+            : $items->map(fn (VoucherOrderItem $item): array => [
+                'id' => 'voucher-'.$item->id,
+                'price' => $item->unit_price - $item->cashback_per_voucher,
+                'quantity' => $item->quantity,
+                'name' => mb_substr('Voucher '.($item->priceCategory?->name ?? ucfirst($item->price_category_slug)), 0, 50),
+            ])->all();
 
         $params = [
             'transaction_details' => [
@@ -180,14 +197,7 @@ final class SnapTokenService implements CreatesSnapPaymentToken
                 'last_name' => $this->lastName($customerName),
                 'phone' => $order->user?->phone_number ?? '',
             ],
-            'item_details' => [
-                [
-                    'id' => 'voucher-order-'.$order->id,
-                    'price' => $order->total_amount,
-                    'quantity' => 1,
-                    'name' => mb_substr(self::programName().' - '.$order->quantity.' voucher', 0, 50),
-                ],
-            ],
+            'item_details' => $itemDetails,
         ];
 
         $expiryMinutes = $this->voucherOrderExpiryMinutes($order);

@@ -165,9 +165,10 @@ final class VoucherOrderService
     }
 
     /**
-     * Terbitkan voucher tepat sebanyak quantity, sekali saja. Dipanggil dari
-     * webhook maupun sinkronisasi status; aman untuk notifikasi ganda karena
-     * baris pesanan dikunci dan jumlah voucher yang sudah ada dihitung ulang.
+     * Terbitkan voucher tepat sebanyak quantity tiap jenis, sekali saja.
+     * Dipanggil dari webhook maupun sinkronisasi status; aman untuk
+     * notifikasi ganda karena baris pesanan dikunci dan jumlah voucher
+     * yang sudah ada dihitung ulang per jenis.
      */
     public function markPaid(VoucherOrder $order, ?string $transactionId = null): VoucherOrder
     {
@@ -178,16 +179,29 @@ final class VoucherOrderService
                 return $locked;
             }
 
-            $issued = Voucher::query()->where('voucher_order_id', $locked->id)->count();
+            $locked->load('items');
 
-            for ($i = $issued; $i < $locked->quantity; $i++) {
-                Voucher::query()->create([
-                    'code' => Voucher::generateCode(),
-                    'mitra_id' => $locked->user_id,
-                    'voucher_order_id' => $locked->id,
-                    'amount' => $locked->unit_price,
-                    'status' => Voucher::STATUS_TERBIT,
-                ]);
+            // Voucher lama tanpa jenis dihitung sebagai Reguler agar pesanan
+            // yang terbit sebelum fitur jenis tidak menerbitkan ganda.
+            $issuedByType = Voucher::query()
+                ->where('voucher_order_id', $locked->id)
+                ->get(['price_category_slug'])
+                ->groupBy(fn (Voucher $voucher): string => $voucher->price_category_slug ?? 'reguler')
+                ->map(fn ($vouchers): int => $vouchers->count());
+
+            foreach ($locked->items->sortBy('id') as $item) {
+                $issued = $issuedByType[$item->price_category_slug] ?? 0;
+
+                for ($i = $issued; $i < $item->quantity; $i++) {
+                    Voucher::query()->create([
+                        'code' => Voucher::generateCode(Voucher::codePrefixFor($item->price_category_slug)),
+                        'mitra_id' => $locked->user_id,
+                        'voucher_order_id' => $locked->id,
+                        'price_category_slug' => $item->price_category_slug,
+                        'amount' => $item->unit_price,
+                        'status' => Voucher::STATUS_TERBIT,
+                    ]);
+                }
             }
 
             $locked->update([

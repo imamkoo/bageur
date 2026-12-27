@@ -1,9 +1,13 @@
 <?php
 
 use App\Contracts\CreatesSnapPaymentToken;
+use App\Models\PriceCategory;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Models\VoucherOrder;
+use App\Services\Voucher\VoucherOrderService;
+use App\Support\VoucherDataBackfill;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Mockery\MockInterface;
 
@@ -87,11 +91,14 @@ it('issues exactly the ordered vouchers on a settlement notification', function 
         ->and($order->midtrans_transaction_id)->toBe('voucher-transaction-'.$order->id);
 
     $vouchers = Voucher::query()->where('voucher_order_id', $order->id)->get();
+    $regulerPrice = (int) PriceCategory::query()->where('slug', 'reguler')->value('amount');
 
     expect($vouchers)->toHaveCount(5)
         ->and($vouchers->every(fn (Voucher $voucher): bool => $voucher->mitra_id === $mitra->id))->toBeTrue()
         ->and($vouchers->every(fn (Voucher $voucher): bool => $voucher->status === Voucher::STATUS_TERBIT))->toBeTrue()
-        ->and($vouchers->every(fn (Voucher $voucher): bool => $voucher->amount === VoucherOrder::UNIT_PRICE))->toBeTrue()
+        ->and($vouchers->every(fn (Voucher $voucher): bool => $voucher->price_category_slug === 'reguler'))->toBeTrue()
+        ->and($vouchers->every(fn (Voucher $voucher): bool => $voucher->amount === $regulerPrice))->toBeTrue()
+        ->and($vouchers->every(fn (Voucher $voucher): bool => str_starts_with($voucher->code, Voucher::codePrefixFor('reguler'))))->toBeTrue()
         ->and($vouchers->every(fn (Voucher $voucher): bool => mb_strlen($voucher->code) === Voucher::CODE_LENGTH))->toBeTrue()
         ->and($vouchers->pluck('code')->unique())->toHaveCount(5);
 });
@@ -230,4 +237,47 @@ it('expires overdue pending orders from the scheduled command', function () {
 it('returns 404 for an unknown voucher order code', function () {
     $this->getJson('/api/mitra/voucher-orders/TIDAK-ADA')->assertNotFound()->assertJsonPath('success', false);
     $this->postJson('/api/mitra/voucher-orders/TIDAK-ADA/sync')->assertNotFound()->assertJsonPath('success', false);
+});
+
+it('builds midtrans item details that add up to the order total', function () {
+    $order = VoucherOrder::factory()->create(['quantity' => 10]);
+    $order->items()->delete();
+    $order->items()->createMany([
+        ['price_category_slug' => 'reguler', 'quantity' => 5, 'unit_price' => 35000, 'cashback_per_voucher' => 2500],
+        ['price_category_slug' => 'vip', 'quantity' => 5, 'unit_price' => 50000, 'cashback_per_voucher' => 2500],
+    ]);
+    $order->update(['total_amount' => 5 * 32500 + 5 * 47500]);
+
+    config([
+        'midtrans.server_key' => 'test-server-key',
+        'midtrans.client_key' => 'test-client-key',
+        'midtrans.is_production' => false,
+    ]);
+    Http::fake(['*/snap/v1/transactions' => Http::response(['token' => 'snap-token'])]);
+
+    $this->postJson("/api/mitra/voucher-orders/{$order->order_code}/snap-token")->assertOk();
+
+    Http::assertSent(function ($request) use ($order): bool {
+        $payload = $request->data();
+        $details = collect($payload['item_details']);
+        $sum = $details->sum(fn (array $item): int => $item['price'] * $item['quantity']);
+
+        return $details->pluck('price')->all() === [32500, 47500]
+            && $sum === $order->total_amount
+            && $payload['transaction_details']['gross_amount'] === $order->total_amount;
+    });
+});
+
+it('issues reguler vouchers for a legacy order after backfill', function () {
+    $order = VoucherOrder::factory()->create(['quantity' => 5]);
+    $order->items()->delete();
+    DB::table('voucher_orders')->where('id', $order->id)->update([
+        'unit_price' => 35000,
+        'cashback_per_voucher' => 0,
+    ]);
+    app(VoucherDataBackfill::class)->handle();
+
+    app(VoucherOrderService::class)->markPaid($order->refresh());
+
+    expect(Voucher::query()->where('voucher_order_id', $order->id)->where('price_category_slug', 'reguler')->count())->toBe(5);
 });
