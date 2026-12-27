@@ -19,6 +19,7 @@ class VoucherFactory extends Factory
     {
         return [
             'code' => Voucher::generateCode(),
+            'price_category_slug' => 'reguler',
             'status' => Voucher::STATUS_TERSEDIA,
             'amount' => 35000,
             'expired_at' => now()->addMonth(),

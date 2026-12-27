@@ -36,6 +36,22 @@ class VoucherOrderFactory extends Factory
         ];
     }
 
+    public function configure(): static
+    {
+        return $this->afterCreating(function (VoucherOrder $order): void {
+            if ($order->items()->exists()) {
+                return;
+            }
+
+            $order->items()->create([
+                'price_category_slug' => 'reguler',
+                'quantity' => $order->quantity,
+                'unit_price' => $order->unit_price,
+                'cashback_per_voucher' => $order->cashback_per_voucher ?? 0,
+            ]);
+        });
+    }
+
     public function paid(): static
     {
         return $this->state(fn (array $attributes) => [

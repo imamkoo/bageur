@@ -64,6 +64,11 @@ class VoucherOrder extends Model
         return $this->hasMany(Voucher::class);
     }
 
+    public function items(): HasMany
+    {
+        return $this->hasMany(VoucherOrderItem::class);
+    }
+
     public function isPaid(): bool
     {
         return $this->status === self::STATUS_LUNAS;
