@@ -43,6 +43,7 @@ class ManageInformationSettings extends Page
     {
         $this->form->fill([
             'writing_guide' => Setting::writingGuide(),
+            'writing_technique' => Setting::writingTechnique(),
             'program_stages' => Setting::programStages(),
             'tutorial_videos' => Setting::tutorialVideos(),
         ]);
@@ -90,6 +91,54 @@ class ManageInformationSettings extends Page
                             ->addActionLabel('Tambah langkah')
                             ->reorderable()
                             ->defaultItems(0),
+                    ]),
+                Section::make('Teknik penulisan')
+                    ->description('Panduan singkat teknik menulis yang tampil di halaman Bantuan & Informasi.')
+                    ->schema([
+                        TextInput::make('writing_technique.title')
+                            ->label('Judul')
+                            ->required()
+                            ->maxLength(120),
+                        Textarea::make('writing_technique.body')
+                            ->label('Isi')
+                            ->required()
+                            ->rows(3)
+                            ->maxLength(1000),
+                        TextInput::make('writing_technique.url')
+                            ->label('Tautan YouTube')
+                            ->url()
+                            ->rules(['regex:/(?:youtube\.com|youtu\.be)/i'])
+                            ->placeholder('https://www.youtube.com/watch?v=...')
+                            ->helperText('Opsional. Isi salah satu: tautan YouTube atau upload file video. Bila kosong, video bawaan yang tampil.')
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function (Set $set, ?string $state): void {
+                                if (filled($state)) {
+                                    $set('writing_technique.video', null);
+                                }
+                            })
+                            ->rules([
+                                fn (Get $get): \Closure => function (string $attribute, mixed $value, \Closure $fail) use ($get): void {
+                                    if (filled($value) && filled($get('writing_technique.video'))) {
+                                        $fail('Pilih salah satu: tautan YouTube atau unggah file video.');
+                                    }
+                                },
+                            ])
+                            ->validationMessages([
+                                'regex' => 'Tautan harus YouTube (youtube.com atau youtu.be).',
+                            ]),
+                        FileUpload::make('writing_technique.video')
+                            ->label('Unggah file video')
+                            ->helperText('MP4 atau WebM. Mengunggah file akan mengosongkan tautan YouTube.')
+                            ->acceptedFileTypes(['video/mp4', 'video/webm'])
+                            ->disk('public')
+                            ->directory('support/writing-technique')
+                            ->maxSize(102400)
+                            ->live()
+                            ->afterStateUpdated(function (Set $set, $state): void {
+                                if (filled($state)) {
+                                    $set('writing_technique.url', null);
+                                }
+                            }),
                     ]),
                 Section::make('Tahapan pelaksanaan program')
                     ->description('Alur program yang tampil di halaman Bantuan & Informasi.')
@@ -196,6 +245,14 @@ class ManageInformationSettings extends Page
             return $item;
         }, $data['writing_guide'] ?? []);
 
+        $writingTechnique = $data['writing_technique'] ?? [];
+
+        foreach (['url', 'video'] as $field) {
+            if (blank($writingTechnique[$field] ?? null)) {
+                unset($writingTechnique[$field]);
+            }
+        }
+
         $tutorialVideos = array_map(function (array $item): array {
             foreach (['url', 'video'] as $field) {
                 if (blank($item[$field] ?? null)) {
@@ -207,6 +264,7 @@ class ManageInformationSettings extends Page
         }, $data['tutorial_videos'] ?? []);
 
         Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, $writingGuide);
+        Setting::putJsonObject(Setting::KEY_SUPPORT_WRITING_TECHNIQUE, $writingTechnique);
         Setting::putJson(Setting::KEY_SUPPORT_PROGRAM_STAGES, $data['program_stages'] ?? []);
         Setting::putJson(Setting::KEY_SUPPORT_TUTORIAL_VIDEOS, $tutorialVideos);
 

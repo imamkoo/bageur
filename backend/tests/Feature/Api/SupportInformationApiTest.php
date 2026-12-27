@@ -18,6 +18,14 @@ it('returns the default information content when nothing is saved', function () 
         ]);
 });
 
+it('returns the default writing technique content', function () {
+    $this->getJson('/api/support-information')
+        ->assertOk()
+        ->assertJsonPath('data.writing_technique.title', 'Teknik penulisan')
+        ->assertJsonPath('data.writing_technique.body', 'Mulai dari tubuh huruf, lanjut titik terakhir kharakat')
+        ->assertJsonPath('data.writing_technique.video_url', null);
+});
+
 it('returns the information content saved from the admin dashboard', function () {
     Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, [
         ['title' => 'Langkah khusus', 'body' => 'Isi langkah khusus.'],

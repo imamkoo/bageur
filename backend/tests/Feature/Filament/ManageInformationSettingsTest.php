@@ -63,6 +63,56 @@ it('rejects a tutorial url that is not youtube', function () {
     expect(Setting::tutorialVideos())->toBe([['title' => 'Video lama', 'url' => 'https://youtu.be/lama123']]);
 });
 
+it('fills and saves the writing technique section', function () {
+    Setting::putJsonObject(Setting::KEY_SUPPORT_WRITING_TECHNIQUE, [
+        'title' => 'Teknik tersimpan',
+        'body' => 'Isi teknik tersimpan.',
+        'url' => 'https://youtu.be/abc123XYZ',
+    ]);
+
+    $component = Livewire::test(ManageInformationSettings::class)->assertOk();
+
+    expect($component->get('data')['writing_technique'])->toMatchArray([
+        'title' => 'Teknik tersimpan',
+        'body' => 'Isi teknik tersimpan.',
+        'url' => 'https://youtu.be/abc123XYZ',
+    ]);
+
+    $component
+        ->fillForm([
+            'writing_technique' => [
+                'title' => 'Teknik baru',
+                'body' => 'Isi teknik baru.',
+                'url' => null,
+                'video' => null,
+            ],
+            'writing_guide' => [],
+            'program_stages' => [],
+            'tutorial_videos' => [],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    expect(Setting::writingTechnique())->toMatchArray([
+        'title' => 'Teknik baru',
+        'body' => 'Isi teknik baru.',
+    ]);
+});
+
+it('rejects a writing technique url that is not youtube', function () {
+    Livewire::test(ManageInformationSettings::class)
+        ->fillForm([
+            'writing_technique' => [
+                'title' => 'Teknik salah',
+                'body' => 'Isi.',
+                'url' => 'https://example.com/video',
+                'video' => null,
+            ],
+        ])
+        ->call('save')
+        ->assertHasFormErrors(['writing_technique.url']);
+});
+
 it('shows the default writing guide image when no upload is saved', function () {
     Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, [
         ['title' => 'Gunakan pensil 2B', 'body' => 'Isi langkah.'],

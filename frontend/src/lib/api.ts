@@ -637,8 +637,20 @@ export type SupportTutorialVideo = {
   video_url?: string | null
 }
 
+export type SupportWritingTechnique = {
+  title: string
+  body: string
+  /** Tautan YouTube; kosong bila video di-upload sebagai file. */
+  url?: string | null
+  /** Path file video di disk public (diisi dari admin); maya di API. */
+  video?: string | null
+  /** URL siap pakai untuk file video yang di-upload dari admin. */
+  video_url?: string | null
+}
+
 export type SupportInformation = {
   writing_guide: SupportInformationItem[]
+  writing_technique: SupportWritingTechnique
   program_stages: SupportInformationItem[]
   tutorial_videos: SupportTutorialVideo[]
 }

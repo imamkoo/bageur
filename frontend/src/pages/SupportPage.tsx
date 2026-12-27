@@ -6,9 +6,10 @@ import { CheckIcon, ArrowRight } from '../components/icons'
 import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { SealEmblem } from '../components/SealEmblem'
 import { createSupportComplaint, getSupportInformation } from '../lib/api'
-import type { SupportInformation, SupportInformationItem, SupportTutorialVideo } from '../lib/api'
+import type { SupportInformation, SupportInformationItem, SupportTutorialVideo, SupportWritingTechnique } from '../lib/api'
 import { youtubeEmbedUrl, youtubeThumbnailUrl } from '../lib/youtube.mjs'
 import { resolveWritingGuideImage } from '../lib/writing-guide.mjs'
+import { resolveWritingTechniqueVideo } from '../lib/writing-technique.mjs'
 import {
   SUPPORT_CATEGORY_OPTIONS,
   buildSupportPayload,
@@ -115,6 +116,7 @@ export function SupportPage() {
               items={information.writing_guide}
               withImages
             />
+            <WritingTechniqueSection technique={information.writing_technique} />
             <InformationSection
               kicker="Alur program"
               title="Tahapan pelaksanaan"
@@ -372,6 +374,45 @@ function InformationSection({
           )
         })}
       </ol>
+    </section>
+  )
+}
+
+function WritingTechniqueSection({ technique }: { technique: SupportWritingTechnique }) {
+  const fileUrl = resolveWritingTechniqueVideo(technique)
+  const embedUrl = youtubeEmbedUrl(technique.url)
+  const title = technique.title || 'Teknik penulisan'
+
+  return (
+    <section className="mt-10 max-w-[620px]">
+      <p className="text-[11px] font-black uppercase tracking-[0.2em] text-brand">Panduan menulis mushaf</p>
+      <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] text-ink">{title}</h2>
+      <p className="mt-2 text-sm font-medium leading-6 text-ink/65">{technique.body}</p>
+      {fileUrl ? (
+        <figure className="mt-4 overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_24px_50px_-46px_rgba(17,17,17,0.5)]">
+          <div className="aspect-video bg-ink">
+            <video
+              src={fileUrl}
+              controls
+              playsInline
+              preload="metadata"
+              className="h-full w-full object-contain"
+            >
+              Maaf, peramban Anda tidak mendukung pemutar video.
+            </video>
+          </div>
+        </figure>
+      ) : embedUrl ? (
+        <div className="mt-4 aspect-video overflow-hidden rounded-3xl border border-black/[0.06] bg-ink">
+          <iframe
+            src={embedUrl}
+            title={title}
+            className="h-full w-full"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowFullScreen
+          />
+        </div>
+      ) : null}
     </section>
   )
 }

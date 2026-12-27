@@ -21,9 +21,19 @@ class Setting extends Model
 
     public const KEY_SUPPORT_WRITING_GUIDE = 'support.writing_guide';
 
+    public const KEY_SUPPORT_WRITING_TECHNIQUE = 'support.writing_technique';
+
     public const KEY_SUPPORT_PROGRAM_STAGES = 'support.program_stages';
 
     public const KEY_SUPPORT_TUTORIAL_VIDEOS = 'support.tutorial_videos';
+
+    /**
+     * @var array{title: string, body: string}
+     */
+    public const DEFAULT_WRITING_TECHNIQUE = [
+        'title' => 'Teknik penulisan',
+        'body' => 'Mulai dari tubuh huruf, lanjut titik terakhir kharakat',
+    ];
 
     /**
      * @var array<int, array{title: string, body: string}>
@@ -144,6 +154,33 @@ class Setting extends Model
     }
 
     /**
+     * Baca satu objek JSON tersimpan; default dipakai saat belum diisi atau rusak.
+     *
+     * @param  array<string, mixed>  $default
+     * @return array<string, mixed>
+     */
+    public static function getJsonObject(string $key, array $default): array
+    {
+        $value = static::query()->where('key', $key)->value('value');
+
+        if ($value === null || $value === '') {
+            return $default;
+        }
+
+        $decoded = json_decode((string) $value, true);
+
+        return is_array($decoded) ? $decoded : $default;
+    }
+
+    /**
+     * @param  array<string, mixed>  $value
+     */
+    public static function putJsonObject(string $key, array $value): void
+    {
+        static::put($key, json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
      * @param  array<int, array<string, mixed>>  $value
      */
     public static function putJson(string $key, array $value): void
@@ -157,6 +194,14 @@ class Setting extends Model
     public static function writingGuide(): array
     {
         return static::getJson(self::KEY_SUPPORT_WRITING_GUIDE, self::DEFAULT_WRITING_GUIDE);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public static function writingTechnique(): array
+    {
+        return static::getJsonObject(self::KEY_SUPPORT_WRITING_TECHNIQUE, self::DEFAULT_WRITING_TECHNIQUE);
     }
 
     /**
@@ -180,7 +225,7 @@ class Setting extends Model
      * admin (disk `public`) diubah menjadi URL siap pakai: `image_url` untuk
      * gambar poin panduan dan `video_url` untuk video tutorial hasil upload.
      *
-     * @return array{writing_guide: array<int, mixed>, program_stages: array<int, mixed>, tutorial_videos: array<int, mixed>}
+     * @return array{writing_guide: array<int, mixed>, writing_technique: array<string, mixed>, program_stages: array<int, mixed>, tutorial_videos: array<int, mixed>}
      */
     public static function supportInformation(): array
     {
@@ -204,8 +249,12 @@ class Setting extends Model
             return $item;
         }, static::tutorialVideos());
 
+        $technique = static::writingTechnique();
+        $technique['video_url'] = static::publicStorageUrl($technique['video'] ?? null);
+
         return [
             'writing_guide' => $writingGuide,
+            'writing_technique' => $technique,
             'program_stages' => static::programStages(),
             'tutorial_videos' => $tutorialVideos,
         ];
