@@ -4,6 +4,7 @@ namespace App\Services\Voucher;
 
 use App\Contracts\CreatesSnapPaymentToken;
 use App\Exceptions\VoucherException;
+use App\Models\PriceCategory;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\Voucher;
@@ -28,9 +29,10 @@ final class VoucherOrderService
     ) {}
 
     /**
+     * @param  array<int, array{price_category_slug?: string, quantity?: int|string}>  $items
      * @return array{order: VoucherOrder, created_user: bool}
      */
-    public function createOrder(string $name, string $phone, string $pin, int $quantity): array
+    public function createOrder(string $name, string $phone, string $pin, array $items): array
     {
         $phone = IndonesianPhone::normalizeWhatsAppTarget($phone);
 
@@ -38,15 +40,9 @@ final class VoucherOrderService
             throw ValidationException::withMessages(['phone' => 'Nomor HP tidak valid.']);
         }
 
-        $minimum = Setting::minVoucherQty();
+        $normalized = $this->normalizeItems($items);
 
-        if ($quantity < $minimum) {
-            throw ValidationException::withMessages([
-                'quantity' => "Minimal {$minimum} voucher per pesanan.",
-            ]);
-        }
-
-        return DB::transaction(function () use ($name, $phone, $pin, $quantity): array {
+        return DB::transaction(function () use ($name, $phone, $pin, $normalized): array {
             $user = User::query()->where('phone_number', $phone)->lockForUpdate()->first();
             $createdUser = false;
 
@@ -64,25 +60,92 @@ final class VoucherOrderService
                 $user->verifyMitraPin($pin);
             }
 
-            $unitPrice = VoucherOrder::UNIT_PRICE;
-            $cashback = $quantity >= Setting::minCashbackQty()
-                ? min(Setting::cashbackPerVoucher(), $unitPrice - 1)
-                : 0;
-            $total = $quantity * ($unitPrice - $cashback);
+            $quantity = array_sum(array_column($normalized, 'quantity'));
+            $total = array_sum(array_map(
+                fn (array $item): int => $item['quantity'] * ($item['unit_price'] - $item['cashback_per_voucher']),
+                $normalized,
+            ));
 
             $order = VoucherOrder::query()->create([
                 'order_code' => $this->newOrderCode(),
                 'user_id' => $user->id,
                 'quantity' => $quantity,
-                'unit_price' => $unitPrice,
-                'cashback_per_voucher' => $cashback,
                 'total_amount' => $total,
                 'status' => VoucherOrder::STATUS_MENUNGGU,
                 'expires_at' => now()->addMinutes(max(5, (int) config('midtrans.snap_expiry_minutes', 60))),
             ]);
 
+            $order->items()->createMany($normalized);
+
             return ['order' => $order, 'created_user' => $createdUser];
         });
+    }
+
+    /**
+     * Harga dan cashback dikunci per jenis saat pesanan dibuat, sehingga
+     * perubahan pengaturan admin tidak mengubah pesanan yang menunggu bayar.
+     *
+     * @param  array<int, array{price_category_slug?: string, quantity?: int|string}>  $items
+     * @return array<int, array{price_category_slug: string, quantity: int, unit_price: int, cashback_per_voucher: int}>
+     */
+    private function normalizeItems(array $items): array
+    {
+        $categories = PriceCategory::query()->voucherEligible()->get(['slug', 'name', 'amount'])->keyBy('slug');
+        $minimum = Setting::minVoucherQty();
+        $merged = [];
+
+        foreach ($items as $item) {
+            $slug = strtolower(trim((string) ($item['price_category_slug'] ?? '')));
+            $quantity = (int) ($item['quantity'] ?? 0);
+
+            if ($quantity <= 0) {
+                continue;
+            }
+
+            if (! $categories->has($slug)) {
+                throw ValidationException::withMessages(['items' => ["Jenis voucher {$slug} tidak tersedia."]]);
+            }
+
+            $merged[$slug] = ($merged[$slug] ?? 0) + $quantity;
+        }
+
+        if ($merged === []) {
+            throw ValidationException::withMessages(['items' => 'Pilih minimal satu jenis voucher.']);
+        }
+
+        foreach ($merged as $slug => $quantity) {
+            if ($quantity < $minimum) {
+                $name = $categories->get($slug)->name;
+
+                throw ValidationException::withMessages([
+                    'items' => ["Minimal {$minimum} voucher untuk jenis {$name}."],
+                ]);
+            }
+        }
+
+        if (array_sum($merged) > 10000) {
+            throw ValidationException::withMessages(['items' => 'Maksimal 10.000 voucher per pesanan.']);
+        }
+
+        $cashbackPerVoucher = Setting::cashbackPerVoucher();
+        $minCashback = Setting::minCashbackQty();
+        $normalized = [];
+
+        foreach ($merged as $slug => $quantity) {
+            $price = (int) $categories->get($slug)->amount;
+
+            $normalized[] = [
+                'price_category_slug' => $slug,
+                'quantity' => $quantity,
+                'unit_price' => $price,
+                // Cashback tidak boleh melebihi harga jenis.
+                'cashback_per_voucher' => $quantity >= $minCashback
+                    ? max(0, min($cashbackPerVoucher, $price - 1))
+                    : 0,
+            ];
+        }
+
+        return $normalized;
     }
 
     public function issueSnapToken(VoucherOrder $order): VoucherOrder
