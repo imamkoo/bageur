@@ -93,12 +93,26 @@ class VoucherOrder extends Model
 
     public function grossAmount(): int
     {
-        return $this->quantity * $this->unit_price;
+        return $this->items->sum(fn (VoucherOrderItem $item): int => $item->grossSubtotal());
     }
 
     public function discountAmount(): int
     {
-        return $this->quantity * $this->cashback_per_voucher;
+        return $this->items->sum(
+            fn (VoucherOrderItem $item): int => $item->quantity * $item->cashback_per_voucher
+        );
+    }
+
+    /**
+     * Jumlah voucher per jenis, mis. ['reguler' => 3, 'vip' => 2].
+     *
+     * @return array<string, int>
+     */
+    public function voucherCountByType(): array
+    {
+        return $this->items->mapWithKeys(fn (VoucherOrderItem $item): array => [
+            $item->price_category_slug => $item->quantity,
+        ])->all();
     }
 
     public function midtransOrderId(): string

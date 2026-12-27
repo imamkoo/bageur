@@ -74,21 +74,69 @@ class Voucher extends Model
 
     /**
      * Kode acak kriptografis, tidak berurutan, dan dijamin belum dipakai
-     * (termasuk voucher yang sudah di-soft-delete).
+     * (termasuk voucher yang sudah di-soft-delete). Prefix jenis voucher
+     * hanya penanda; jenis yang tersimpan tetap penjaga utama.
      */
-    public static function generateCode(): string
+    public static function generateCode(?string $prefix = null): string
     {
         $alphabet = self::CODE_ALPHABET;
         $max = strlen($alphabet) - 1;
+        $prefix = $prefix === null ? '' : strtoupper($prefix);
 
         do {
-            $code = '';
-            for ($i = 0; $i < self::CODE_LENGTH; $i++) {
+            $code = $prefix;
+            while (strlen($code) < self::CODE_LENGTH) {
                 $code .= $alphabet[random_int(0, $max)];
             }
         } while (self::withTrashed()->where('code', $code)->exists());
 
         return $code;
+    }
+
+    /**
+     * Prefix kode per jenis voucher, diambil dari huruf awal nama kategori.
+     * Bila dua kategori berawalan sama, prefix diperpanjang sampai unik
+     * (maksimal empat huruf).
+     *
+     * @return array<string, string>
+     */
+    public static function codePrefixes(): array
+    {
+        $categories = PriceCategory::query()
+            ->voucherEligible()
+            ->orderBy('sort_order')
+            ->orderBy('slug')
+            ->get(['slug', 'name']);
+
+        $bases = $categories->mapWithKeys(fn (PriceCategory $category): array => [
+            $category->slug => self::prefixBase(filled($category->name) ? $category->name : $category->slug),
+        ]);
+
+        return $categories->mapWithKeys(function (PriceCategory $category) use ($bases): array {
+            $base = $bases[$category->slug];
+            $others = $bases->except($category->slug)->values();
+            $length = 1;
+
+            while ($length < 4 && $others->contains(
+                fn (string $other): bool => str_starts_with($other, substr($base, 0, $length))
+            )) {
+                $length++;
+            }
+
+            return [$category->slug => substr($base, 0, $length)];
+        })->all();
+    }
+
+    public static function codePrefixFor(string $slug): string
+    {
+        return self::codePrefixes()[$slug] ?? substr(self::prefixBase($slug), 0, 1);
+    }
+
+    private static function prefixBase(string $value): string
+    {
+        $letters = preg_replace('/[^A-Z]/', '', strtoupper($value)) ?? '';
+
+        return $letters !== '' ? $letters : 'X';
     }
 
     public function isRedeemed(): bool
@@ -106,9 +154,13 @@ class Voucher extends Model
             return false;
         }
 
-        return $edition === null
-            || $this->price_category_slug === null
-            || $this->price_category_slug === $edition;
+        // Voucher lama tanpa jenis diperlakukan sebagai Reguler.
+        return $edition === null || ($this->price_category_slug ?? 'reguler') === $edition;
+    }
+
+    public function typeLabel(): string
+    {
+        return $this->priceCategory?->name ?? ucfirst($this->price_category_slug ?? 'reguler');
     }
 
     public function markAsIssued(?User $mitra = null): void
@@ -157,6 +209,11 @@ class Voucher extends Model
     public function voucherOrder(): BelongsTo
     {
         return $this->belongsTo(VoucherOrder::class);
+    }
+
+    public function priceCategory(): BelongsTo
+    {
+        return $this->belongsTo(PriceCategory::class, 'price_category_slug', 'slug');
     }
 
     public function batch(): BelongsTo

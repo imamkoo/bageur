@@ -75,4 +75,15 @@ class PriceCategory extends Model
     {
         return $query->where('is_active', true);
     }
+
+    /**
+     * Kategori yang punya jenis voucher sendiri: aktif dan tanpa PIN.
+     *
+     * @param  Builder<PriceCategory>  $query
+     * @return Builder<PriceCategory>
+     */
+    public function scopeVoucherEligible(Builder $query): Builder
+    {
+        return $query->active()->where('requires_pin', false);
+    }
 }

@@ -88,7 +88,7 @@ class ReplaceUsedVoucher extends Command
                 $locked->forceDelete();
 
                 $replacement = Voucher::query()->create([
-                    'code' => Voucher::generateCode(),
+                    'code' => Voucher::generateCode(Voucher::codePrefixFor($locked->price_category_slug ?? 'reguler')),
                     'mitra_id' => $locked->mitra_id,
                     'voucher_order_id' => $locked->voucher_order_id,
                     'batch_id' => $locked->batch_id,

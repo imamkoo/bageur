@@ -5,6 +5,7 @@ use App\Models\District;
 use App\Models\Registration;
 use App\Models\User;
 use App\Models\Voucher;
+use Illuminate\Support\Facades\DB;
 
 it('generates a six character code from the unambiguous alphabet', function () {
     $code = Voucher::generateCode();
@@ -80,4 +81,25 @@ it('refuses to cancel a redeemed voucher', function () {
         ->toThrow(VoucherException::class, 'Voucher sudah terpakai dan tidak bisa dibatalkan.');
 
     expect($voucher->fresh()->status)->toBe(Voucher::STATUS_TERPAKAI);
+});
+
+it('rejects a voucher type for another edition', function () {
+    $voucher = Voucher::factory()->create(['price_category_slug' => 'vip']);
+
+    expect($voucher->isAvailable('vip'))->toBeTrue()
+        ->and($voucher->isAvailable('reguler'))->toBeFalse();
+});
+
+it('treats a legacy voucher without type as reguler', function () {
+    $voucher = Voucher::factory()->create();
+    DB::table('vouchers')->where('id', $voucher->id)->update(['price_category_slug' => null]);
+
+    expect($voucher->fresh()->isAvailable('reguler'))->toBeTrue()
+        ->and($voucher->fresh()->isAvailable('vip'))->toBeFalse();
+});
+
+it('labels a voucher with its category name', function () {
+    $voucher = Voucher::factory()->create(['price_category_slug' => 'vip']);
+
+    expect($voucher->typeLabel())->toBe('VIP');
 });
