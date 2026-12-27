@@ -44,6 +44,7 @@ class VoucherController extends Controller
                 'status' => $voucher->status,
                 'expired_at' => $voucher->expired_at?->toIso8601String(),
                 'price_category_slug' => $voucher->price_category_slug,
+                'price_category_name' => $voucher->typeLabel(),
             ],
         ]);
     }
@@ -175,8 +176,8 @@ class VoucherController extends Controller
         $vouchers = Voucher::query()
             ->where('mitra_id', $user->id)
             ->latest('id')
-            ->with('usedByRegistration:id,total_payment')
-            ->get(['code', 'status', 'amount', 'expired_at', 'used_at', 'used_by_registration_id']);
+            ->with(['usedByRegistration:id,total_payment', 'priceCategory:id,slug,name'])
+            ->get(['code', 'status', 'amount', 'price_category_slug', 'expired_at', 'used_at', 'used_by_registration_id']);
 
         return response()->json([
             'success' => true,
@@ -184,6 +185,8 @@ class VoucherController extends Controller
                 'code' => $voucher->code,
                 'status' => $voucher->status,
                 'amount' => $voucher->amount,
+                'price_category_slug' => $voucher->price_category_slug,
+                'price_category_name' => $voucher->priceCategory?->name ?? $voucher->typeLabel(),
                 'expired_at' => $voucher->expired_at,
                 'used_at' => $voucher->used_at,
                 'payment' => $voucher->usedByRegistration?->total_payment,
