@@ -116,13 +116,13 @@ export function SupportPage() {
               items={information.writing_guide}
               withImages
             />
+            <VideoTutorialSection videos={information.tutorial_videos} />
             <WritingTechniqueSection technique={information.writing_technique} />
             <InformationSection
               kicker="Alur program"
               title="Tahapan pelaksanaan"
               items={information.program_stages}
             />
-            <VideoTutorialSection videos={information.tutorial_videos} />
           </>
         ) : null}
 

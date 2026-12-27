@@ -16,7 +16,8 @@ test('halaman bantuan memuat informasi lengkap di atas formulir pengaduan', () =
   assert.match(page, /resolveWritingGuideImage/)
   assert.match(page, /resolveWritingTechniqueVideo/)
   assert.ok(page.indexOf('Tata cara penulisan') < page.indexOf('Kirim Pengaduan'))
-  assert.ok(page.indexOf('withImages') < page.indexOf('<WritingTechniqueSection'))
+  assert.ok(page.indexOf('withImages') < page.indexOf('<VideoTutorialSection'))
+  assert.ok(page.indexOf('<VideoTutorialSection') < page.indexOf('<WritingTechniqueSection'))
   assert.ok(page.indexOf('<WritingTechniqueSection') < page.indexOf('kicker="Alur program"'))
 })
 
