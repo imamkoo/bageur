@@ -13,6 +13,7 @@ use Filament\Forms\Components\ViewField;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Actions;
+use Filament\Schemas\Components\Component;
 use Filament\Schemas\Components\EmbeddedSchema;
 use Filament\Schemas\Components\Form;
 use Filament\Schemas\Components\Section;
@@ -44,9 +45,45 @@ class ManageInformationSettings extends Page
         $this->form->fill([
             'writing_guide' => Setting::writingGuide(),
             'writing_technique' => Setting::writingTechnique(),
-            'program_stages' => Setting::programStages(),
+            'registration_stages' => Setting::registrationStages(),
+            'mitra_join_stages' => Setting::mitraJoinStages(),
+            'mitra_voucher_stages' => Setting::mitraVoucherStages(),
             'tutorial_videos' => Setting::tutorialVideos(),
         ]);
+    }
+
+    /**
+     * Field satu tahap: judul, isi, video Browser, dan video HP.
+     *
+     * @return array<int, Component>
+     */
+    private function stageFields(string $directory): array
+    {
+        return [
+            TextInput::make('title')
+                ->label('Judul tahap')
+                ->required()
+                ->maxLength(120),
+            Textarea::make('body')
+                ->label('Isi')
+                ->required()
+                ->rows(3)
+                ->maxLength(1000),
+            FileUpload::make('video_browser')
+                ->label('Video Browser (landscape)')
+                ->helperText('MP4 atau WebM. Opsional; bila kosong memakai video bawaan.')
+                ->acceptedFileTypes(['video/mp4', 'video/webm'])
+                ->disk('public')
+                ->directory($directory)
+                ->maxSize(102400),
+            FileUpload::make('video_hp')
+                ->label('Video HP (portrait)')
+                ->helperText('MP4 atau WebM. Opsional; bila kosong memakai video bawaan.')
+                ->acceptedFileTypes(['video/mp4', 'video/webm'])
+                ->disk('public')
+                ->directory($directory)
+                ->maxSize(102400),
+        ];
     }
 
     public function defaultForm(Schema $schema): Schema
@@ -147,22 +184,34 @@ class ManageInformationSettings extends Page
                                 }
                             }),
                     ]),
-                Section::make('Tahapan pelaksanaan program')
-                    ->description('Alur program yang tampil di halaman Bantuan & Informasi.')
+                Section::make('Tahapan pendaftaran')
+                    ->description('Tahapan pendaftaran peserta yang tampil di halaman Bantuan & Informasi. Tiap tahap bisa punya video versi Browser (landscape) dan versi HP (portrait); tampil otomatis sesuai layar.')
                     ->schema([
-                        Repeater::make('program_stages')
+                        Repeater::make('registration_stages')
                             ->hiddenLabel()
-                            ->schema([
-                                TextInput::make('title')
-                                    ->label('Judul tahap')
-                                    ->required()
-                                    ->maxLength(120),
-                                Textarea::make('body')
-                                    ->label('Isi')
-                                    ->required()
-                                    ->rows(3)
-                                    ->maxLength(1000),
-                            ])
+                            ->schema($this->stageFields('support/videos/registration'))
+                            ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
+                            ->addActionLabel('Tambah tahap')
+                            ->reorderable()
+                            ->defaultItems(0),
+                    ]),
+                Section::make('Tahapan jadi Mitra')
+                    ->description('Tahapan menjadi Mitra yang tampil di halaman Bantuan & Informasi untuk semua pengunjung.')
+                    ->schema([
+                        Repeater::make('mitra_join_stages')
+                            ->hiddenLabel()
+                            ->schema($this->stageFields('support/videos/mitra-join'))
+                            ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
+                            ->addActionLabel('Tambah tahap')
+                            ->reorderable()
+                            ->defaultItems(0),
+                    ]),
+                Section::make('Tahapan kelola voucher (khusus Mitra)')
+                    ->description('Tahapan kelola voucher yang hanya tampil setelah login sebagai Mitra; tidak muncul di halaman publik.')
+                    ->schema([
+                        Repeater::make('mitra_voucher_stages')
+                            ->hiddenLabel()
+                            ->schema($this->stageFields('support/videos/mitra-voucher'))
                             ->itemLabel(fn (array $state): ?string => $state['title'] ?? null)
                             ->addActionLabel('Tambah tahap')
                             ->reorderable()
@@ -270,9 +319,23 @@ class ManageInformationSettings extends Page
             return $item;
         }, $data['tutorial_videos'] ?? []);
 
+        $cleanStages = function (array $stages): array {
+            return array_map(function (array $item): array {
+                foreach (['video_browser', 'video_hp'] as $field) {
+                    if (blank($item[$field] ?? null)) {
+                        unset($item[$field]);
+                    }
+                }
+
+                return $item;
+            }, $stages);
+        };
+
         Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, $writingGuide);
         Setting::putJsonObject(Setting::KEY_SUPPORT_WRITING_TECHNIQUE, $writingTechnique);
-        Setting::putJson(Setting::KEY_SUPPORT_PROGRAM_STAGES, $data['program_stages'] ?? []);
+        Setting::putJson(Setting::KEY_SUPPORT_REGISTRATION_STAGES, $cleanStages($data['registration_stages'] ?? []));
+        Setting::putJson(Setting::KEY_SUPPORT_MITRA_JOIN_STAGES, $cleanStages($data['mitra_join_stages'] ?? []));
+        Setting::putJson(Setting::KEY_SUPPORT_MITRA_VOUCHER_STAGES, $cleanStages($data['mitra_voucher_stages'] ?? []));
         Setting::putJson(Setting::KEY_SUPPORT_TUTORIAL_VIDEOS, $tutorialVideos);
 
         Notification::make()

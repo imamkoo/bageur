@@ -53,6 +53,38 @@ it('resolves the uploaded writing technique image in the API', function () {
         ->assertJsonPath('data.writing_technique.image_url', Storage::disk('public')->url('support/writing-technique/teknik.svg'));
 });
 
+it('resolves the uploaded stage videos in the API', function () {
+    Storage::fake('public');
+    Setting::putJson(Setting::KEY_SUPPORT_REGISTRATION_STAGES, [
+        [
+            'title' => 'Tahap pendaftaran',
+            'body' => 'Isi.',
+            'video_browser' => 'support/videos/registration/daftar.mp4',
+            'video_hp' => 'support/videos/registration/daftar-hp.mp4',
+        ],
+        ['title' => 'Tahap tanpa video', 'body' => 'Isi.'],
+    ]);
+    Setting::putJson(Setting::KEY_SUPPORT_MITRA_JOIN_STAGES, [
+        ['title' => 'Tahap jadi mitra', 'body' => 'Isi.', 'video_browser' => 'support/videos/mitra-join/mitra.mp4'],
+    ]);
+    Setting::putJson(Setting::KEY_SUPPORT_MITRA_VOUCHER_STAGES, [
+        ['title' => 'Tahap kelola voucher', 'body' => 'Isi.', 'video_hp' => 'support/videos/mitra-voucher/voucher-hp.mp4'],
+    ]);
+
+    $mitra = User::factory()->create(['role' => 'mitra']);
+    $token = $mitra->createToken('mitra-app', ['mitra'], now()->addDays(90));
+
+    $this->withHeader('Authorization', 'Bearer '.$token->plainTextToken)
+        ->getJson('/api/support-information')
+        ->assertOk()
+        ->assertJsonPath('data.registration_stages.0.video_browser_url', Storage::disk('public')->url('support/videos/registration/daftar.mp4'))
+        ->assertJsonPath('data.registration_stages.0.video_hp_url', Storage::disk('public')->url('support/videos/registration/daftar-hp.mp4'))
+        ->assertJsonPath('data.registration_stages.1.video_browser_url', null)
+        ->assertJsonPath('data.registration_stages.1.video_hp_url', null)
+        ->assertJsonPath('data.mitra_join_stages.0.video_browser_url', Storage::disk('public')->url('support/videos/mitra-join/mitra.mp4'))
+        ->assertJsonPath('data.mitra_voucher_stages.0.video_hp_url', Storage::disk('public')->url('support/videos/mitra-voucher/voucher-hp.mp4'));
+});
+
 it('keeps the default writing guide image null when no image is saved', function () {
     $this->getJson('/api/support-information')
         ->assertOk()
@@ -65,7 +97,9 @@ it('rejects a tutorial video without either a youtube url or an uploaded file', 
     Livewire\Livewire::test(ManageInformationSettings::class)
         ->fillForm([
             'writing_guide' => [],
-            'program_stages' => [],
+            'registration_stages' => [],
+            'mitra_join_stages' => [],
+            'mitra_voucher_stages' => [],
             'tutorial_videos' => [['title' => 'Video kosong', 'url' => null, 'video' => null]],
         ])
         ->call('save')
@@ -84,7 +118,9 @@ it('replaces the youtube url with the uploaded video file', function () {
     Livewire\Livewire::test(ManageInformationSettings::class)
         ->fillForm([
             'writing_guide' => [],
-            'program_stages' => [],
+            'registration_stages' => [],
+            'mitra_join_stages' => [],
+            'mitra_voucher_stages' => [],
             'tutorial_videos' => [[
                 'title' => 'Video',
                 'url' => 'https://www.youtube.com/watch?v=abc123XYZ',
@@ -112,7 +148,9 @@ it('saves an uploaded video file and uploaded writing guide image from the admin
                 'body' => 'Isi poin.',
                 'image' => [UploadedFile::fake()->create('panduan.webp', 50, 'image/webp')],
             ]],
-            'program_stages' => [],
+            'registration_stages' => [],
+            'mitra_join_stages' => [],
+            'mitra_voucher_stages' => [],
             'tutorial_videos' => [[
                 'title' => 'Video baru',
                 'url' => null,
@@ -139,7 +177,9 @@ it('replaces the uploaded video with the youtube url when the url is filled', fu
     Livewire\Livewire::test(ManageInformationSettings::class)
         ->fillForm([
             'writing_guide' => [],
-            'program_stages' => [],
+            'registration_stages' => [],
+            'mitra_join_stages' => [],
+            'mitra_voucher_stages' => [],
             'tutorial_videos' => [[
                 'title' => 'Video',
                 'url' => 'https://www.youtube.com/watch?v=abc123XYZ',

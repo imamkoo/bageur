@@ -652,10 +652,26 @@ export type SupportWritingTechnique = {
   video_url?: string | null
 }
 
+export type SupportStageItem = {
+  title: string
+  body: string
+  /** Path file video di disk public (diisi dari admin); maya di API. */
+  video_browser?: string | null
+  /** Path file video versi HP di disk public; maya di API. */
+  video_hp?: string | null
+  /** URL siap pakai untuk video versi Browser. */
+  video_browser_url?: string | null
+  /** URL siap pakai untuk video versi HP. */
+  video_hp_url?: string | null
+}
+
 export type SupportInformation = {
   writing_guide: SupportInformationItem[]
   writing_technique: SupportWritingTechnique
-  program_stages: SupportInformationItem[]
+  registration_stages: SupportStageItem[]
+  mitra_join_stages: SupportStageItem[]
+  /** Hanya ada saat request membawa sesi Mitra yang valid. */
+  mitra_voucher_stages?: SupportStageItem[]
   tutorial_videos: SupportTutorialVideo[]
 }
 

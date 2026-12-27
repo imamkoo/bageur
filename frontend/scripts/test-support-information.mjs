@@ -9,7 +9,9 @@ test('halaman bantuan memuat informasi lengkap di atas formulir pengaduan', () =
   assert.match(page, /Bantuan & Informasi/)
   assert.match(page, /Tata cara penulisan/)
   assert.match(page, /Teknik penulisan/)
-  assert.match(page, /Tahapan pelaksanaan/)
+  assert.match(page, /Tahapan pendaftaran/)
+  assert.match(page, /Tahapan jadi Mitra/)
+  assert.match(page, /Tahapan kelola voucher/)
   assert.match(page, /Video tutorial/)
   assert.match(page, /getSupportInformation/)
   assert.match(page, /youtubeEmbedUrl/)
@@ -18,7 +20,9 @@ test('halaman bantuan memuat informasi lengkap di atas formulir pengaduan', () =
   assert.ok(page.indexOf('Tata cara penulisan') < page.indexOf('Kirim Pengaduan'))
   assert.ok(page.indexOf('withImages') < page.indexOf('<VideoTutorialSection'))
   assert.ok(page.indexOf('<VideoTutorialSection') < page.indexOf('<WritingTechniqueSection'))
-  assert.ok(page.indexOf('<WritingTechniqueSection') < page.indexOf('kicker="Alur program"'))
+  assert.ok(page.indexOf('<WritingTechniqueSection') < page.indexOf('registration_stages'))
+  assert.ok(page.indexOf('registration_stages') < page.indexOf('mitra_join_stages'))
+  assert.ok(page.indexOf('mitra_join_stages') < page.indexOf('mitra_voucher_stages'))
 })
 
 test('panduan menulis mushaf menampilkan gambar ilustrasi', () => {
@@ -55,6 +59,26 @@ test('API menyertakan section teknik penulisan', () => {
   assert.match(api, /export type SupportWritingTechnique/)
   assert.match(api, /writing_technique: SupportWritingTechnique/)
   assert.match(api, /export type SupportWritingTechnique[\s\S]*?image_url\?: string \| null/)
+})
+
+test('API mendefinisikan tahapan pendaftaran, jadi Mitra, dan kelola voucher', () => {
+  assert.match(api, /export type SupportStageItem/)
+  assert.match(api, /registration_stages: SupportStageItem\[\]/)
+  assert.match(api, /mitra_join_stages: SupportStageItem\[\]/)
+  assert.match(api, /mitra_voucher_stages\?: SupportStageItem\[\]/)
+})
+
+test('tahapan kelola voucher hanya dirender untuk sesi Mitra', () => {
+  assert.match(page, /isMitra = Boolean\(readMitraToken\(\)\)/)
+  assert.match(page, /\{isMitra \? \(\s*<StageSection\s+slug="kelola-voucher"/)
+})
+
+test('section tahapan memakai video sesuai layar', () => {
+  const section = page.slice(page.indexOf('function StageSection'), page.indexOf('function WritingTechniqueSection'))
+
+  assert.match(section, /resolveTahapanVideo\(item, slug, isCompact\)/)
+  assert.match(section, /TAHAPAN_VIDEO_Hp/)
+  assert.match(section, /<video/)
 })
 
 test('API menyediakan endpoint informasi bantuan publik', () => {

@@ -15,8 +15,14 @@ it('fills the information form with the stored values', function () {
     Setting::putJson(Setting::KEY_SUPPORT_WRITING_GUIDE, [
         ['title' => 'Langkah tersimpan', 'body' => 'Isi langkah.'],
     ]);
-    Setting::putJson(Setting::KEY_SUPPORT_PROGRAM_STAGES, [
+    Setting::putJson(Setting::KEY_SUPPORT_REGISTRATION_STAGES, [
         ['title' => 'Tahap tersimpan', 'body' => 'Isi tahap.'],
+    ]);
+    Setting::putJson(Setting::KEY_SUPPORT_MITRA_JOIN_STAGES, [
+        ['title' => 'Jadi mitra tersimpan', 'body' => 'Isi mitra.'],
+    ]);
+    Setting::putJson(Setting::KEY_SUPPORT_MITRA_VOUCHER_STAGES, [
+        ['title' => 'Voucher tersimpan', 'body' => 'Isi voucher.'],
     ]);
     Setting::putJson(Setting::KEY_SUPPORT_TUTORIAL_VIDEOS, [
         ['title' => 'Video tersimpan', 'url' => 'https://youtu.be/abc123XYZ'],
@@ -27,7 +33,9 @@ it('fills the information form with the stored values', function () {
     $state = $component->get('data');
 
     expect(array_values($state['writing_guide'])[0])->toMatchArray(['title' => 'Langkah tersimpan', 'body' => 'Isi langkah.'])
-        ->and(array_values($state['program_stages'])[0])->toBe(['title' => 'Tahap tersimpan', 'body' => 'Isi tahap.'])
+        ->and(array_values($state['registration_stages'])[0])->toMatchArray(['title' => 'Tahap tersimpan', 'body' => 'Isi tahap.'])
+        ->and(array_values($state['mitra_join_stages'])[0])->toMatchArray(['title' => 'Jadi mitra tersimpan', 'body' => 'Isi mitra.'])
+        ->and(array_values($state['mitra_voucher_stages'])[0])->toMatchArray(['title' => 'Voucher tersimpan', 'body' => 'Isi voucher.'])
         ->and(array_values($state['tutorial_videos'])[0])->toMatchArray(['title' => 'Video tersimpan', 'url' => 'https://youtu.be/abc123XYZ']);
 });
 
@@ -35,14 +43,18 @@ it('saves the information content', function () {
     Livewire::test(ManageInformationSettings::class)
         ->fillForm([
             'writing_guide' => [['title' => 'Langkah baru', 'body' => 'Isi langkah baru.']],
-            'program_stages' => [['title' => 'Tahap baru', 'body' => 'Isi tahap baru.']],
+            'registration_stages' => [['title' => 'Tahap baru', 'body' => 'Isi tahap baru.']],
+            'mitra_join_stages' => [['title' => 'Mitra baru', 'body' => 'Isi mitra baru.']],
+            'mitra_voucher_stages' => [['title' => 'Voucher baru', 'body' => 'Isi voucher baru.']],
             'tutorial_videos' => [['title' => 'Video baru', 'url' => 'https://www.youtube.com/watch?v=abc123XYZ']],
         ])
         ->call('save')
         ->assertHasNoFormErrors();
 
     expect(Setting::writingGuide())->toBe([['title' => 'Langkah baru', 'body' => 'Isi langkah baru.']])
-        ->and(Setting::programStages())->toBe([['title' => 'Tahap baru', 'body' => 'Isi tahap baru.']])
+        ->and(Setting::registrationStages())->toBe([['title' => 'Tahap baru', 'body' => 'Isi tahap baru.']])
+        ->and(Setting::mitraJoinStages())->toBe([['title' => 'Mitra baru', 'body' => 'Isi mitra baru.']])
+        ->and(Setting::mitraVoucherStages())->toBe([['title' => 'Voucher baru', 'body' => 'Isi voucher baru.']])
         ->and(Setting::tutorialVideos())->toBe([['title' => 'Video baru', 'url' => 'https://www.youtube.com/watch?v=abc123XYZ']]);
 });
 
@@ -54,7 +66,9 @@ it('rejects a tutorial url that is not youtube', function () {
     Livewire::test(ManageInformationSettings::class)
         ->fillForm([
             'writing_guide' => [],
-            'program_stages' => [],
+            'registration_stages' => [],
+            'mitra_join_stages' => [],
+            'mitra_voucher_stages' => [],
             'tutorial_videos' => [['title' => 'Video salah', 'url' => 'https://example.com/video']],
         ])
         ->call('save')
@@ -87,7 +101,9 @@ it('fills and saves the writing technique section', function () {
                 'video' => null,
             ],
             'writing_guide' => [],
-            'program_stages' => [],
+            'registration_stages' => [],
+            'mitra_join_stages' => [],
+            'mitra_voucher_stages' => [],
             'tutorial_videos' => [],
         ])
         ->call('save')
@@ -110,7 +126,9 @@ it('saves an uploaded writing technique image', function () {
                 'image' => [UploadedFile::fake()->create('teknik.png', 20, 'image/png')],
             ],
             'writing_guide' => [],
-            'program_stages' => [],
+            'registration_stages' => [],
+            'mitra_join_stages' => [],
+            'mitra_voucher_stages' => [],
             'tutorial_videos' => [],
         ])
         ->call('save')
@@ -134,6 +152,43 @@ it('rejects a writing technique url that is not youtube', function () {
         ])
         ->call('save')
         ->assertHasFormErrors(['writing_technique.url']);
+});
+
+it('saves the uploaded stage videos from the admin form', function () {
+    Storage::fake('public');
+
+    Livewire::test(ManageInformationSettings::class)
+        ->fillForm([
+            'writing_guide' => [],
+            'registration_stages' => [[
+                'title' => 'Tahap pendaftaran',
+                'body' => 'Isi pendaftaran.',
+                'video_browser' => [UploadedFile::fake()->create('daftar-browser.mp4', 100, 'video/mp4')],
+                'video_hp' => [UploadedFile::fake()->create('daftar-hp.mp4', 100, 'video/mp4')],
+            ]],
+            'mitra_join_stages' => [[
+                'title' => 'Tahap jadi mitra',
+                'body' => 'Isi mitra.',
+                'video_browser' => [UploadedFile::fake()->create('mitra-browser.mp4', 100, 'video/mp4')],
+            ]],
+            'mitra_voucher_stages' => [[
+                'title' => 'Tahap kelola voucher',
+                'body' => 'Isi voucher.',
+                'video_hp' => [UploadedFile::fake()->create('voucher-hp.mp4', 100, 'video/mp4')],
+            ]],
+            'tutorial_videos' => [],
+        ])
+        ->call('save')
+        ->assertHasNoFormErrors();
+
+    $registration = Setting::registrationStages()[0];
+    $join = Setting::mitraJoinStages()[0];
+    $voucher = Setting::mitraVoucherStages()[0];
+
+    expect(Storage::disk('public')->exists($registration['video_browser']))->toBeTrue()
+        ->and(Storage::disk('public')->exists($registration['video_hp']))->toBeTrue()
+        ->and(Storage::disk('public')->exists($join['video_browser']))->toBeTrue()
+        ->and(Storage::disk('public')->exists($voucher['video_hp']))->toBeTrue();
 });
 
 it('shows the default writing guide image when no upload is saved', function () {
@@ -180,7 +235,9 @@ it('replaces the preview with the newly uploaded image before saving', function 
                 'body' => 'Isi langkah.',
                 'image' => [UploadedFile::fake()->create('baru.webp', 50, 'image/webp')],
             ]],
-            'program_stages' => [],
+            'registration_stages' => [],
+            'mitra_join_stages' => [],
+            'mitra_voucher_stages' => [],
             'tutorial_videos' => [],
         ])
         ->assertOk();

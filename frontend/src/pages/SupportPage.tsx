@@ -6,10 +6,19 @@ import { CheckIcon, ArrowRight } from '../components/icons'
 import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { SealEmblem } from '../components/SealEmblem'
 import { createSupportComplaint, getSupportInformation } from '../lib/api'
-import type { SupportInformation, SupportInformationItem, SupportTutorialVideo, SupportWritingTechnique } from '../lib/api'
+import type {
+  SupportInformation,
+  SupportInformationItem,
+  SupportStageItem,
+  SupportTutorialVideo,
+  SupportWritingTechnique,
+} from '../lib/api'
 import { youtubeEmbedUrl, youtubeThumbnailUrl } from '../lib/youtube.mjs'
 import { resolveWritingGuideImage } from '../lib/writing-guide.mjs'
 import { resolveWritingTechniqueImage, resolveWritingTechniqueVideo } from '../lib/writing-technique.mjs'
+import { TAHAPAN_VIDEO_Hp, resolveTahapanVideo } from '../lib/tahapan-video.mjs'
+import { useMediaQuery } from '../hooks/useMediaQuery'
+import { readMitraToken } from '../lib/mitraSession.mjs'
 import {
   SUPPORT_CATEGORY_OPTIONS,
   buildSupportPayload,
@@ -33,6 +42,7 @@ export function SupportPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [information, setInformation] = useState<SupportInformation | null>(null)
+  const isMitra = Boolean(readMitraToken())
 
   useEffect(() => {
     const controller = new AbortController()
@@ -104,8 +114,8 @@ export function SupportPage() {
           Panduan menulis, tahapan program, dan pengaduan
         </h1>
         <p className="mt-3 max-w-[620px] text-sm font-medium leading-6 text-ink/65 sm:text-base">
-          Pelajari tata cara penulisan mushaf, tahapan pelaksanaan program, dan video tutorial. Bila ada
-          kendala, sampaikan lewat formulir pengaduan di bawah ini dan tim BAGEUR akan membalas melalui email.
+          Pelajari tata cara penulisan mushaf, tahapan pendaftaran, tahapan menjadi Mitra, dan video tutorial. Bila
+          ada kendala, sampaikan lewat formulir pengaduan di bawah ini dan tim BAGEUR akan membalas melalui email.
         </p>
 
         {information ? (
@@ -118,11 +128,26 @@ export function SupportPage() {
             />
             <VideoTutorialSection videos={information.tutorial_videos} />
             <WritingTechniqueSection technique={information.writing_technique} />
-            <InformationSection
-              kicker="Alur program"
-              title="Tahapan pelaksanaan"
-              items={information.program_stages}
+            <StageSection
+              slug="pendaftaran"
+              kicker="Alur pendaftaran peserta"
+              title="Tahapan pendaftaran"
+              items={information.registration_stages}
             />
+            <StageSection
+              slug="jadi-mitra"
+              kicker="Alur Mitra"
+              title="Tahapan jadi Mitra"
+              items={information.mitra_join_stages}
+            />
+            {isMitra ? (
+              <StageSection
+                slug="kelola-voucher"
+                kicker="Khusus Mitra"
+                title="Tahapan kelola voucher"
+                items={information.mitra_voucher_stages ?? []}
+              />
+            ) : null}
           </>
         ) : null}
 
@@ -374,6 +399,62 @@ function InformationSection({
           )
         })}
       </ol>
+    </section>
+  )
+}
+
+function StageSection({
+  slug,
+  kicker,
+  title,
+  items,
+}: {
+  slug: 'pendaftaran' | 'jadi-mitra' | 'kelola-voucher'
+  kicker: string
+  title: string
+  items: SupportStageItem[]
+}) {
+  const isCompact = useMediaQuery(TAHAPAN_VIDEO_Hp)
+
+  if (items.length === 0) {
+    return null
+  }
+
+  return (
+    <section className="mt-10 max-w-[620px]">
+      <p className="text-[11px] font-black uppercase tracking-[0.2em] text-brand">{kicker}</p>
+      <h2 className="mt-2 text-2xl font-black tracking-[-0.03em] text-ink">{title}</h2>
+      <div className="mt-4 grid gap-4">
+        {items.map((item, index) => {
+          const videoUrl = resolveTahapanVideo(item, slug, isCompact)
+
+          return (
+            <figure
+              key={`${item.title}-${index}`}
+              className="overflow-hidden rounded-3xl border border-black/[0.06] bg-white shadow-[0_24px_50px_-46px_rgba(17,17,17,0.5)]"
+            >
+              <div className={isCompact ? 'aspect-[9/16] bg-ink' : 'aspect-video bg-ink'}>
+                <video
+                  src={videoUrl}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="h-full w-full object-contain"
+                >
+                  Maaf, peramban Anda tidak mendukung pemutar video.
+                </video>
+              </div>
+              <figcaption className="p-5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand/10 text-sm font-black text-brand">
+                  {index + 1}
+                </span>
+                <h3 className="mt-3 text-base font-black leading-tight text-ink">{item.title}</h3>
+                <p className="mt-2 text-sm font-medium leading-6 text-ink/65">{item.body}</p>
+              </figcaption>
+            </figure>
+          )
+        })}
+      </div>
     </section>
   )
 }

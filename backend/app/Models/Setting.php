@@ -23,7 +23,11 @@ class Setting extends Model
 
     public const KEY_SUPPORT_WRITING_TECHNIQUE = 'support.writing_technique';
 
-    public const KEY_SUPPORT_PROGRAM_STAGES = 'support.program_stages';
+    public const KEY_SUPPORT_REGISTRATION_STAGES = 'support.registration_stages';
+
+    public const KEY_SUPPORT_MITRA_JOIN_STAGES = 'support.mitra_join_stages';
+
+    public const KEY_SUPPORT_MITRA_VOUCHER_STAGES = 'support.mitra_voucher_stages';
 
     public const KEY_SUPPORT_TUTORIAL_VIDEOS = 'support.tutorial_videos';
 
@@ -72,7 +76,7 @@ class Setting extends Model
     /**
      * @var array<int, array{title: string, body: string}>
      */
-    public const DEFAULT_PROGRAM_STAGES = [
+    public const DEFAULT_REGISTRATION_STAGES = [
         [
             'title' => 'Pendaftaran & pembayaran',
             'body' => 'Pilih paket, lengkapi data peserta, dan selesaikan pembayaran. Kode pendaftaran tampil di halaman status.',
@@ -92,6 +96,58 @@ class Setting extends Model
         [
             'title' => 'Distribusi',
             'body' => 'Mushaf disalurkan kepada penerima manfaat di wilayah Bandung.',
+        ],
+    ];
+
+    /**
+     * @var array<int, array{title: string, body: string}>
+     */
+    public const DEFAULT_MITRA_JOIN_STAGES = [
+        [
+            'title' => 'Daftar sebagai Mitra',
+            'body' => 'Hubungi panitia untuk mendaftar sebagai Mitra. Anda akan mendapatkan nomor HP dan PIN Mitra untuk masuk ke menu Mitra.',
+        ],
+        [
+            'title' => 'Masuk ke menu Mitra',
+            'body' => 'Buka menu Mitra lalu masuk dengan nomor HP dan PIN Mitra Anda.',
+        ],
+        [
+            'title' => 'Beli voucher',
+            'body' => 'Pilih jenis voucher dan jumlahnya di halaman Beli, lengkapi data, lalu selesaikan pembayaran.',
+        ],
+        [
+            'title' => 'Voucher terbit otomatis',
+            'body' => 'Setelah pembayaran lunas, kode voucher terbit otomatis dan muncul di daftar voucher Anda.',
+        ],
+        [
+            'title' => 'Daftarkan peserta',
+            'body' => 'Gunakan voucher untuk mendaftarkan peserta lewat menu Daftar di menu Mitra.',
+        ],
+    ];
+
+    /**
+     * @var array<int, array{title: string, body: string}>
+     */
+    public const DEFAULT_MITRA_VOUCHER_STAGES = [
+        [
+            'title' => 'Lihat daftar voucher',
+            'body' => 'Semua voucher Anda tampil di menu Mitra lengkap dengan jenis, nominal, status, dan masa berlakunya.',
+        ],
+        [
+            'title' => 'Beli voucher tambahan',
+            'body' => 'Buka menu Beli di menu Mitra kapan saja untuk membeli voucher tambahan sesuai jenis dan jumlah yang dibutuhkan.',
+        ],
+        [
+            'title' => 'Daftarkan peserta',
+            'body' => 'Buka menu Daftar, lalu lengkapi data peserta yang akan didaftarkan.',
+        ],
+        [
+            'title' => 'Scan QR atau ketik kode voucher',
+            'body' => 'Scan QR pada voucher atau ketik 6 karakter kode voucher, pilih kategori pendaftaran, lalu kirim.',
+        ],
+        [
+            'title' => 'Pantau status pemakaian',
+            'body' => 'Status voucher berubah setelah dipakai sehingga sisa voucher yang masih tersedia selalu terlihat.',
         ],
     ];
 
@@ -207,9 +263,25 @@ class Setting extends Model
     /**
      * @return array<int, array{title: string, body: string}>
      */
-    public static function programStages(): array
+    public static function registrationStages(): array
     {
-        return static::getJson(self::KEY_SUPPORT_PROGRAM_STAGES, self::DEFAULT_PROGRAM_STAGES);
+        return static::getJson(self::KEY_SUPPORT_REGISTRATION_STAGES, self::DEFAULT_REGISTRATION_STAGES);
+    }
+
+    /**
+     * @return array<int, array{title: string, body: string}>
+     */
+    public static function mitraJoinStages(): array
+    {
+        return static::getJson(self::KEY_SUPPORT_MITRA_JOIN_STAGES, self::DEFAULT_MITRA_JOIN_STAGES);
+    }
+
+    /**
+     * @return array<int, array{title: string, body: string}>
+     */
+    public static function mitraVoucherStages(): array
+    {
+        return static::getJson(self::KEY_SUPPORT_MITRA_VOUCHER_STAGES, self::DEFAULT_MITRA_VOUCHER_STAGES);
     }
 
     /**
@@ -223,11 +295,14 @@ class Setting extends Model
     /**
      * Konten publik halaman Bantuan & Informasi. Path file yang di-upload dari
      * admin (disk `public`) diubah menjadi URL siap pakai: `image_url` untuk
-     * gambar poin panduan dan `video_url` untuk video tutorial hasil upload.
+     * gambar poin panduan, `video_url` untuk video tutorial, dan
+     * `video_browser_url`/`video_hp_url` untuk video tahapan.
      *
-     * @return array{writing_guide: array<int, mixed>, writing_technique: array<string, mixed>, program_stages: array<int, mixed>, tutorial_videos: array<int, mixed>}
+     * Tahapan kelola voucher hanya disertakan bila diminta oleh sesi Mitra.
+     *
+     * @return array<string, mixed>
      */
-    public static function supportInformation(): array
+    public static function supportInformation(bool $includeMitraVoucherStages = false): array
     {
         $writingGuide = array_map(static function (mixed $item): mixed {
             if (! is_array($item)) {
@@ -253,12 +328,37 @@ class Setting extends Model
         $technique['image_url'] = static::publicStorageUrl($technique['image'] ?? null);
         $technique['video_url'] = static::publicStorageUrl($technique['video'] ?? null);
 
-        return [
+        $information = [
             'writing_guide' => $writingGuide,
             'writing_technique' => $technique,
-            'program_stages' => static::programStages(),
+            'registration_stages' => static::stageItemsWithVideos(static::registrationStages()),
+            'mitra_join_stages' => static::stageItemsWithVideos(static::mitraJoinStages()),
             'tutorial_videos' => $tutorialVideos,
         ];
+
+        if ($includeMitraVoucherStages) {
+            $information['mitra_voucher_stages'] = static::stageItemsWithVideos(static::mitraVoucherStages());
+        }
+
+        return $information;
+    }
+
+    /**
+     * @param  array<int, mixed>  $stages
+     * @return array<int, mixed>
+     */
+    private static function stageItemsWithVideos(array $stages): array
+    {
+        return array_map(static function (mixed $item): mixed {
+            if (! is_array($item)) {
+                return $item;
+            }
+
+            $item['video_browser_url'] = static::publicStorageUrl($item['video_browser'] ?? null);
+            $item['video_hp_url'] = static::publicStorageUrl($item['video_hp'] ?? null);
+
+            return $item;
+        }, $stages);
     }
 
     private static function publicStorageUrl(mixed $path): ?string
