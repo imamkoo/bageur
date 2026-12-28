@@ -25,6 +25,7 @@ import {
   type SchoolNameMatch,
 } from '../lib/api'
 import { campaignGateState } from '../lib/campaign-gate.mjs'
+import { EDUCATION_LEVEL_OPTIONS } from '../lib/educationLevel.mjs'
 import { editionDescriptions, getEditionBenefits, isPublicEdition, toEdition, type VipInvitation } from '../lib/editions'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
 import { formatRupiah, getBasePrice } from '../lib/payment'
@@ -949,7 +950,7 @@ export function BookingPage() {
                 </div>
                 {values.institution_type === 'SEKOLAH' ? (
                   <>
-                    <Select label="Jenjang Pendidikan" name="education_level" value={values.education_level} error={errors.education_level} placeholder="Pilih jenjang pendidikan" options={['SD', 'SMP', 'SMA'].map((level) => ({ label: level, value: level }))} onChange={updateValue} />
+                    <Select label="Jenjang Pendidikan" name="education_level" value={values.education_level} error={errors.education_level} placeholder="Pilih jenjang pendidikan" options={EDUCATION_LEVEL_OPTIONS} onChange={updateValue} />
                     <SearchableSchoolSelect
                       key={schoolFieldResetKey}
                       label="Nama Sekolah"

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\SchoolSuggestions\Tables;
 
 use App\Models\District;
+use App\Support\EducationLevel;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -53,12 +54,7 @@ class SchoolSuggestionsTable
             ->filters([
                 SelectFilter::make('education_level')
                     ->label('Jenjang')
-                    ->options([
-                        'SD' => 'SD',
-                        'SMP' => 'SMP',
-                        'SMA' => 'SMA',
-                        'UMUM' => 'UMUM',
-                    ]),
+                    ->options(EducationLevel::options()),
                 SelectFilter::make('district_id')
                     ->label('Kecamatan')
                     ->options(fn (): array => District::query()->orderBy('name')->pluck('name', 'id')->toArray())

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Batches\Tables;
 use App\Filament\Exports\BatchExporter;
 use App\Models\Batch;
 use App\Models\District;
+use App\Support\EducationLevel;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -132,12 +133,7 @@ class BatchesTable
             ->filters([
                 SelectFilter::make('education_level')
                     ->label('Jenjang')
-                    ->options([
-                        'SD' => 'SD',
-                        'SMP' => 'SMP',
-                        'SMA' => 'SMA',
-                        'UMUM' => 'UMUM',
-                    ]),
+                    ->options(EducationLevel::options()),
                 SelectFilter::make('district_id')
                     ->label('Kecamatan')
                     ->options(fn (): array => District::query()->orderBy('name')->pluck('name', 'id')->toArray())

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Registrations\Schemas;
 use App\Models\PriceCategory;
 use App\Models\SchoolSuggestion;
 use App\Models\University;
+use App\Support\EducationLevel;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -82,10 +83,7 @@ class RegistrationForm
                             ->required(),
                         Select::make('education_level')
                             ->label('Jenjang Peserta')
-                            ->options([
-                                'SD' => 'SD / Sederajat',
-                                'SMP' => 'SMP / Sederajat',
-                                'SMA' => 'SMA / Sederajat',
+                            ->options(EducationLevel::options(includeUmum: false) + [
                                 'UMUM' => 'Umum / Mahasiswa',
                             ])
                             ->live()

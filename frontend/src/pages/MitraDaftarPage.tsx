@@ -16,6 +16,7 @@ import {
   type InstitutionType,
 } from '../lib/api'
 import { shouldClearMitraToken } from '../lib/mitraSession.mjs'
+import { educationLevelLabel } from '../lib/educationLevel.mjs'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
 import { applyRowChange } from '../lib/mitraRow.mjs'
 import { normalizeVoucherCode, VOUCHER_CODE_LENGTH } from '../lib/voucher.mjs'
@@ -471,7 +472,7 @@ export function MitraDaftarPage() {
                     >
                       {educationLevels.map((level) => (
                         <option key={level} value={level}>
-                          {level}
+                          {educationLevelLabel(level)}
                         </option>
                       ))}
                     </select>

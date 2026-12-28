@@ -7,6 +7,7 @@ use App\Models\District;
 use App\Models\PriceCategory;
 use App\Models\Registration;
 use App\Services\Payments\PaymentTransitionService;
+use App\Support\EducationLevel;
 use Filament\Actions\BulkAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -273,12 +274,7 @@ class RegistrationsTable
                         ->toArray()),
                 SelectFilter::make('education_level')
                     ->label('Jenjang')
-                    ->options([
-                        'SD' => 'SD',
-                        'SMP' => 'SMP',
-                        'SMA' => 'SMA',
-                        'UMUM' => 'UMUM',
-                    ]),
+                    ->options(EducationLevel::options()),
                 SelectFilter::make('institution_type')
                     ->label('Jenis Institusi')
                     ->options([

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SchoolSuggestions\Schemas;
 
+use App\Support\EducationLevel;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -21,11 +22,7 @@ class SchoolSuggestionForm
 
                 Select::make('education_level')
                     ->label('Jenjang')
-                    ->options([
-                        'SD' => 'SD / sederajat',
-                        'SMP' => 'SMP / sederajat',
-                        'SMA' => 'SMA / sederajat',
-                    ])
+                    ->options(EducationLevel::options(includeUmum: false))
                     ->required(),
 
                 TextInput::make('name')

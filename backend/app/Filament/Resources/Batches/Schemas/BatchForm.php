@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Batches\Schemas;
 
+use App\Support\EducationLevel;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -37,10 +38,7 @@ class BatchForm
                 Select::make('education_level')
                     ->label('Tingkat Pendidikan')
                     ->helperText('Wajib untuk batch kecamatan. Kosongkan untuk batch VIP / Uji Coba global.')
-                    ->options([
-                        'SD' => 'SD',
-                        'SMP' => 'SMP',
-                        'SMA' => 'SMA',
+                    ->options(EducationLevel::options(includeUmum: false) + [
                         'UMUM' => 'Umum / Mahasiswa',
                     ])
                     ->required(fn (Get $get): bool => filled($get('district_id'))),
