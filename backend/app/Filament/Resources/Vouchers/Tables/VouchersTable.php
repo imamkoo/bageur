@@ -81,11 +81,17 @@ class VouchersTable
                 SelectFilter::make('status')
                     ->label('Status')
                     ->options([
-                        Voucher::STATUS_TERSEDIA => 'Tersedia',
-                        Voucher::STATUS_TERBIT => 'Tersedia',
+                        'available' => 'Tersedia',
                         Voucher::STATUS_TERPAKAI => 'Terpakai',
                         Voucher::STATUS_BATAL => 'Batal',
-                    ]),
+                    ])
+                    ->query(function (Builder $query, array $data): Builder {
+                        return match ($data['value'] ?? null) {
+                            'available' => $query->whereIn('status', [Voucher::STATUS_TERSEDIA, Voucher::STATUS_TERBIT]),
+                            Voucher::STATUS_TERPAKAI, Voucher::STATUS_BATAL => $query->where('status', $data['value']),
+                            default => $query,
+                        };
+                    }),
                 SelectFilter::make('price_category_slug')
                     ->label('Jenis')
                     ->options(fn (): array => PriceCategory::query()->voucherEligible()->orderBy('sort_order')->pluck('name', 'slug')->all()),

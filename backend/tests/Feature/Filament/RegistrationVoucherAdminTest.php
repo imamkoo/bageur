@@ -72,6 +72,17 @@ it('shows the registration code of the voucher user in the vouchers table', func
         ->assertTableColumnStateSet('usedByRegistration.registration_code', $registration->registration_code, $voucher);
 });
 
+it('filters both available voucher statuses with one Tersedia option', function () {
+    $available = Voucher::factory()->create(['status' => Voucher::STATUS_TERSEDIA]);
+    $issued = Voucher::factory()->create(['status' => Voucher::STATUS_TERBIT]);
+    $used = Voucher::factory()->redeemed()->create();
+
+    Livewire::test(ListVouchers::class)
+        ->filterTable('status', 'available')
+        ->assertCanSeeTableRecords([$available, $issued])
+        ->assertCanNotSeeTableRecords([$used]);
+});
+
 it('exports the voucher code with registrations', function () {
     $names = collect(RegistrationExporter::getColumns())
         ->map(fn ($column): string => (string) $column->getName())
