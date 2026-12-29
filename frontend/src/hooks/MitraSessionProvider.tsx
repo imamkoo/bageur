@@ -9,8 +9,8 @@ import {
   type MitraVoucher,
 } from '../lib/api'
 import {
-  clearAudience,
   clearMitraToken,
+  finishMitraSession,
   readMitraToken,
   saveAudience,
   saveMitraToken,
@@ -114,8 +114,7 @@ export function MitraSessionProvider({ children }: { children: ReactNode }) {
       // Token mungkin sudah tidak valid; sesi lokal tetap dibersihkan.
     }
 
-    clearMitraToken()
-    clearAudience()
+    finishMitraSession()
     setIdentity(null)
     setVouchers([])
     setVoucherError('')

@@ -24,7 +24,7 @@ export function MitraAkunPage() {
 
   async function handleLogout() {
     await logout()
-    // Muat ulang ke root agar layar pilih peran muncul lagi (peran sudah dihapus).
+    // Keluar kembali ke mode peserta, bukan layar masuk Mitra.
     window.location.assign('/')
   }
 

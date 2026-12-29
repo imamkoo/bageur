@@ -81,8 +81,8 @@ export function MitraPage() {
   const { identity, isRestoringSession, vouchers, voucherError, isLoadingVouchers, refreshVouchers, logout } = useMitraSession()
   async function handleLogout() {
     await logout()
-    // Kembali ke halaman masuk Mitra setelah sesi dihapus.
-    window.location.assign('/mitra')
+    // Keluar kembali ke mode peserta, bukan layar masuk Mitra.
+    window.location.assign('/')
   }
   const [printVouchers, setPrintVouchers] = useState<MitraVoucher[] | null>(null)
   const [voucherPage, setVoucherPage] = useState(1)

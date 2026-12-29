@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useMitraSession } from '../hooks/MitraSessionContext'
+import { saveAudience } from '../lib/mitraSession.mjs'
 import { normalizeIndonesianPhone } from '../lib/phone'
 
 const inputClass =
@@ -81,6 +82,17 @@ export function MitraLoginForm() {
       >
         Belum punya akun? Beli voucher untuk menjadi Mitra
       </Link>
+
+      <button
+        type="button"
+        onClick={() => {
+          saveAudience('peserta')
+          window.location.assign('/')
+        }}
+        className="mt-3 block w-full text-center text-xs font-bold text-ink/60 underline"
+      >
+        Kembali ke mode peserta
+      </button>
     </form>
   )
 }

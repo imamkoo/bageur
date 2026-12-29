@@ -15,4 +15,5 @@ export function clearMitraToken(storage?: StorageLike): void
 export function readAudience(storage?: StorageLike): Audience | null
 export function saveAudience(audience: Audience, storage?: StorageLike): void
 export function clearAudience(storage?: StorageLike): void
+export function finishMitraSession(storage?: StorageLike): void
 export function shouldClearMitraToken(error: unknown): boolean

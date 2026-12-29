@@ -6,6 +6,7 @@ import {
   MITRA_TOKEN_STORAGE_KEY,
   clearAudience,
   clearMitraToken,
+  finishMitraSession,
   readAudience,
   readMitraToken,
   saveAudience,
@@ -116,6 +117,28 @@ test('only a 401 clears the stored token', () => {
   assert.equal(shouldClearMitraToken(new Error('offline')), false)
 })
 
+test('logout ends the mitra session and returns the app to peserta mode', async () => {
+  const storage = memoryStorage({
+    [MITRA_TOKEN_STORAGE_KEY]: 'tok_123',
+    [AUDIENCE_STORAGE_KEY]: 'mitra',
+  })
+
+  finishMitraSession(storage)
+
+  assert.equal(readMitraToken(storage), null, 'token Mitra dicabut saat keluar')
+  assert.equal(readAudience(storage), 'peserta', 'setelah keluar app kembali ke mode peserta')
+
+  const [pageSource, akunSource, loginFormSource] = await Promise.all([
+    readFile(new URL('../src/pages/MitraPage.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/pages/MitraAkunPage.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/MitraLoginForm.tsx', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(pageSource, /window\.location\.assign\('\/'\)/, 'beranda Mitra pindah ke mode peserta setelah keluar')
+  assert.match(akunSource, /window\.location\.assign\('\/'\)/, 'halaman akun pindah ke mode peserta setelah keluar')
+  assert.match(loginFormSource, /Kembali ke mode peserta/, 'form masuk Mitra punya jalan kembali ke mode peserta')
+})
+
 test('mitra session restores before showing the login form', async () => {
   const [contextSource, pageSource, akunSource, apiSource] = await Promise.all([
     readFile(new URL('../src/hooks/MitraSessionProvider.tsx', import.meta.url), 'utf8'),
@@ -127,7 +150,7 @@ test('mitra session restores before showing the login form', async () => {
   assert.match(contextSource, /readMitraToken/, 'provider membaca token tersimpan')
   assert.match(contextSource, /isRestoringSession/, 'ada state pemulihan sesi')
   assert.match(contextSource, /mitraLogout/, 'logout memanggil backend')
-  assert.match(contextSource, /clearAudience/, 'logout menghapus pilihan peran')
+  assert.match(contextSource, /finishMitraSession/, 'logout mengakhiri sesi dan kembali ke peran peserta')
   assert.match(pageSource, /isRestoringSession/, 'beranda menunggu pemulihan sesi')
 
   const sessionGuards = contextSource.match(/shouldClearMitraToken\(/g) ?? []

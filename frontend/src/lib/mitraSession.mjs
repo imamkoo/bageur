@@ -73,6 +73,13 @@ export function clearAudience(storage) {
   }
 }
 
+// Keluar dari Mitra bukan sekadar menghapus peran: app kembali ke mode peserta
+// supaya pengguna tidak terjebak di layar masuk Mitra.
+export function finishMitraSession(storage) {
+  clearMitraToken(storage)
+  saveAudience('peserta', storage)
+}
+
 export function shouldClearMitraToken(error) {
   return Boolean(error) && typeof error === 'object' && error.status === 401
 }
