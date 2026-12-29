@@ -557,6 +557,56 @@ export async function mitraLogout(): Promise<void> {
   await apiRequest<null>('/mitra/logout', { method: 'POST' })
 }
 
+export type WhatsAppLoginResult = {
+  token: string
+  name: string
+  phone_number: string
+  is_mitra: boolean
+}
+
+export async function requestWhatsAppOtp(phone: string): Promise<void> {
+  await apiRequest<null>('/auth/whatsapp/request-otp', {
+    method: 'POST',
+    body: JSON.stringify({ phone }),
+  })
+}
+
+export async function verifyWhatsAppOtp(phone: string, code: string): Promise<WhatsAppLoginResult> {
+  const response = await apiRequest<WhatsAppLoginResult>('/auth/whatsapp/verify-otp', {
+    method: 'POST',
+    body: JSON.stringify({ phone, code }),
+  })
+
+  return response.data
+}
+
+export async function logoutWhatsAppSession(): Promise<void> {
+  await apiRequest<null>('/auth/logout', { method: 'POST' })
+}
+
+export type ParticipantRegistration = {
+  id: number
+  registration_code: string | null
+  name: string
+  education_level: string
+  edition: string
+  batch?: string | null
+  district?: string | null
+  payment_status: PaymentUiStatus
+  total_payment: number
+  page_number: number | null
+  created_at?: string | null
+  schedule?: string | null
+  location?: string | null
+  qr_image?: string | null
+}
+
+export async function getParticipantRegistrations(): Promise<ParticipantRegistration[]> {
+  const response = await apiRequest<ParticipantRegistration[]>('/participant/registrations')
+
+  return response.data
+}
+
 export type MitraVoucher = {
   code: string
   status: string

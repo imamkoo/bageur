@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+import {
+  isCompleteOtp,
+  normalizeOtpCode,
+  OTP_RESEND_COOLDOWN_SECONDS,
+  resendCooldownRemaining,
+} from '../src/lib/whatsappAuth.mjs'
+
+const root = new URL('../', import.meta.url)
+const read = (path) => readFile(new URL(path, root), 'utf8')
+
+test('OTP input is normalized to six digits', () => {
+  assert.equal(normalizeOtpCode('12 34-56'), '123456')
+  assert.equal(normalizeOtpCode('123456789'), '123456')
+  assert.equal(normalizeOtpCode('abc'), '')
+  assert.equal(isCompleteOtp('123456'), true)
+  assert.equal(isCompleteOtp('12345'), false)
+  assert.equal(isCompleteOtp('abcdef'), false)
+})
+
+test('resend cooldown counts down from 60 seconds', () => {
+  const sentAt = 1_000_000
+  assert.equal(OTP_RESEND_COOLDOWN_SECONDS, 60)
+  assert.equal(resendCooldownRemaining(sentAt, sentAt), 60)
+  assert.equal(resendCooldownRemaining(sentAt, sentAt + 25_000), 35)
+  assert.equal(resendCooldownRemaining(sentAt, sentAt + 60_000), 0)
+  assert.equal(resendCooldownRemaining(sentAt, sentAt + 120_000), 0)
+})
+
+test('WhatsApp login form requests OTP, verifies, and stores the session', async () => {
+  const source = await read('src/components/WhatsAppLoginForm.tsx')
+
+  assert.match(source, /requestWhatsAppOtp/)
+  assert.match(source, /verifyWhatsAppOtp/)
+  assert.match(source, /saveMitraToken\(/)
+  assert.match(source, /saveAuthUser\(/)
+  assert.match(source, /saveAudience\(/)
+  assert.match(source, /Kirim ulang kode/)
+  assert.match(source, /Kode OTP/)
+})
+
+test('participant account page shows registrations, QR proof, and continue payment', async () => {
+  const source = await read('src/pages/ParticipantAccountPage.tsx')
+
+  assert.match(source, /getParticipantRegistrations/)
+  assert.match(source, /WhatsAppLoginForm/)
+  assert.match(source, /qr_image/)
+  assert.match(source, /Lanjutkan pembayaran/)
+  assert.match(source, /\/booking\/details\?code=/)
+  assert.match(source, /educationLevelLabel/)
+  assert.match(source, /logoutWhatsAppSession/)
+})
+
+test('app exposes /akun route and WhatsApp login entry from welcome screen', async () => {
+  const [app, welcome, navbar] = await Promise.all([
+    read('src/App.tsx'),
+    read('src/components/AppWelcomeScreen.tsx'),
+    read('src/components/AppNavbar.tsx'),
+  ])
+
+  assert.match(app, /path="\/akun"/)
+  assert.match(app, /ParticipantAccountPage/)
+  assert.match(welcome, /Masuk dengan WhatsApp/)
+  assert.match(navbar, /to: '\/akun', label: 'Akun'/)
+})
+
+test('mitra login defaults to WhatsApp OTP with PIN fallback', async () => {
+  const source = await read('src/components/MitraLoginForm.tsx')
+
+  assert.match(source, /WhatsAppLoginForm/)
+  assert.match(source, /Masuk dengan PIN/)
+  assert.match(source, /mitraLogin|login\(/)
+})
+
+test('api client exposes WhatsApp OTP and participant endpoints', async () => {
+  const source = await read('src/lib/api.ts')
+
+  assert.match(source, /\/auth\/whatsapp\/request-otp/)
+  assert.match(source, /\/auth\/whatsapp\/verify-otp/)
+  assert.match(source, /\/auth\/logout/)
+  assert.match(source, /\/participant\/registrations/)
+})

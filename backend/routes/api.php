@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\MaintenanceOutboxStatusController;
 use App\Http\Controllers\Api\MaintenanceResetDataController;
 use App\Http\Controllers\Api\MidtransController;
 use App\Http\Controllers\Api\MosqueController;
+use App\Http\Controllers\Api\ParticipantController;
 use App\Http\Controllers\Api\PriceCategoryController;
 use App\Http\Controllers\Api\RegistrationCampaignController;
 use App\Http\Controllers\Api\RegistrationController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Api\SupportInformationController;
 use App\Http\Controllers\Api\UniversityController;
 use App\Http\Controllers\Api\VoucherController;
 use App\Http\Controllers\Api\VoucherOrderController;
+use App\Http\Controllers\Api\WhatsAppAuthController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:20,1,register')->post('/register', [RegistrationController::class, 'store']);
@@ -73,6 +75,14 @@ Route::post('/maintenance/reset-test-data', [MaintenanceResetDataController::cla
 
 // Voucher: verifikasi publik dibatasi ketat untuk mencegah brute force kode.
 Route::middleware('throttle:10,1,voucher-verify')->post('/vouchers/verify', [VoucherController::class, 'verify']);
+
+Route::middleware('throttle:10,1,wa-otp-request')->post('/auth/whatsapp/request-otp', [WhatsAppAuthController::class, 'requestOtp']);
+Route::middleware('throttle:10,1,wa-otp-verify')->post('/auth/whatsapp/verify-otp', [WhatsAppAuthController::class, 'verifyOtp']);
+
+Route::middleware(['auth:sanctum', 'throttle:60,1,wa-session'])->group(function () {
+    Route::post('/auth/logout', [WhatsAppAuthController::class, 'logout']);
+    Route::get('/participant/registrations', [ParticipantController::class, 'registrations']);
+});
 
 // Mitra: login ringan HP + PIN dan daftar voucher miliknya. Throttle ketat
 // untuk mencegah brute force PIN.

@@ -29,4 +29,29 @@ final class IndonesianPhone
 
         return $digits;
     }
+
+    /**
+     * Variasi penulisan nomor yang mungkin tersimpan (62…, 0…, 8…).
+     *
+     * @return list<string>
+     */
+    public static function variants(string $raw): array
+    {
+        $normalized = self::normalizeWhatsAppTarget($raw);
+        if ($normalized === '') {
+            return [];
+        }
+
+        $variants = [$normalized];
+
+        if (str_starts_with($normalized, '62')) {
+            $local = substr($normalized, 2);
+            if ($local !== '') {
+                $variants[] = '0'.$local;
+                $variants[] = $local;
+            }
+        }
+
+        return array_values(array_unique($variants));
+    }
 }

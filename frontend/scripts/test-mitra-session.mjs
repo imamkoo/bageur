@@ -3,13 +3,17 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import {
   AUDIENCE_STORAGE_KEY,
+  AUTH_USER_STORAGE_KEY,
   MITRA_TOKEN_STORAGE_KEY,
   clearAudience,
+  clearAuthUser,
   clearMitraToken,
   finishMitraSession,
   readAudience,
+  readAuthUser,
   readMitraToken,
   saveAudience,
+  saveAuthUser,
   saveMitraToken,
   shouldClearMitraToken,
 } from '../src/lib/mitraSession.mjs'
@@ -33,6 +37,23 @@ test('saves, reads, and clears the mitra token', () => {
   assert.equal(readMitraToken(storage), 'tok_123')
   clearMitraToken(storage)
   assert.equal(readMitraToken(storage), null)
+})
+
+test('saves, reads, and clears the WhatsApp auth user', () => {
+  const storage = memoryStorage()
+
+  assert.equal(readAuthUser(storage), null)
+  saveAuthUser({ name: 'Aisyah', phone_number: '6281234567890', is_mitra: false }, storage)
+  assert.deepEqual(readAuthUser(storage), {
+    name: 'Aisyah',
+    phone_number: '6281234567890',
+    is_mitra: false,
+  })
+  clearAuthUser(storage)
+  assert.equal(readAuthUser(storage), null)
+
+  storage.setItem(AUTH_USER_STORAGE_KEY, 'not-json')
+  assert.equal(readAuthUser(storage), null)
 })
 
 test('only accepts known audience values', () => {
@@ -127,6 +148,7 @@ test('logout ends the mitra session and returns the app to peserta mode', async 
 
   assert.equal(readMitraToken(storage), null, 'token Mitra dicabut saat keluar')
   assert.equal(readAudience(storage), 'peserta', 'setelah keluar app kembali ke mode peserta')
+  assert.equal(readAuthUser(storage), null, 'data pengguna sesi ikut dibersihkan')
 
   const [pageSource, akunSource, loginFormSource] = await Promise.all([
     readFile(new URL('../src/pages/MitraPage.tsx', import.meta.url), 'utf8'),

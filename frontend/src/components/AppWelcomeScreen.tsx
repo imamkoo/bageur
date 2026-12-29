@@ -4,10 +4,11 @@ import { SealEmblem } from './SealEmblem'
 type AppWelcomeScreenProps = {
   onEnterHome: () => void
   onEnterMitra: () => void
+  onEnterAccount: () => void
   onCheckCode: () => void
 }
 
-export function AppWelcomeScreen({ onEnterHome, onEnterMitra, onCheckCode }: AppWelcomeScreenProps) {
+export function AppWelcomeScreen({ onEnterHome, onEnterMitra, onEnterAccount, onCheckCode }: AppWelcomeScreenProps) {
   const shouldReduceMotion = useReducedMotion()
 
   return (
@@ -59,6 +60,15 @@ export function AppWelcomeScreen({ onEnterHome, onEnterMitra, onCheckCode }: App
           className="inline-flex h-12 w-full items-center justify-center rounded-2xl border border-ink/15 bg-white/80 px-6 text-sm font-black text-ink shadow-sm backdrop-blur transition-all duration-200 hover:bg-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15"
         >
           Masuk sebagai Mitra
+        </button>
+
+        {/* Tombol Akun: login OTP WhatsApp untuk melihat pendaftaran dan QR */}
+        <button
+          type="button"
+          onClick={onEnterAccount}
+          className="inline-flex h-12 w-full items-center justify-center rounded-2xl border border-ink/15 bg-white/80 px-6 text-sm font-black text-ink shadow-sm backdrop-blur transition-all duration-200 hover:bg-white active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15"
+        >
+          Masuk dengan WhatsApp
         </button>
 
         {/* Tautan Ketiga: Cek Kode (lacak status/kode pendaftaran) */}

@@ -1,5 +1,6 @@
 export const MITRA_TOKEN_STORAGE_KEY = 'bageur:mitra-token'
 export const AUDIENCE_STORAGE_KEY = 'bageur:audience'
+export const AUTH_USER_STORAGE_KEY = 'bageur:auth-user'
 
 // Fallback saat storage ditolak (mode privat/quota): sesi tetap jalan sampai app ditutup.
 let memoryToken = null
@@ -73,10 +74,53 @@ export function clearAudience(storage) {
   }
 }
 
+export function readAuthUser(storage) {
+  try {
+    const raw = safeStorage(storage)?.getItem(AUTH_USER_STORAGE_KEY)
+    if (!raw) return null
+
+    const parsed = JSON.parse(raw)
+
+    if (!parsed || typeof parsed !== 'object') return null
+
+    return {
+      name: typeof parsed.name === 'string' ? parsed.name : null,
+      phone_number: typeof parsed.phone_number === 'string' ? parsed.phone_number : null,
+      is_mitra: Boolean(parsed.is_mitra),
+    }
+  } catch {
+    return null
+  }
+}
+
+export function saveAuthUser(user, storage) {
+  try {
+    safeStorage(storage)?.setItem(
+      AUTH_USER_STORAGE_KEY,
+      JSON.stringify({
+        name: user?.name ?? null,
+        phone_number: user?.phone_number ?? null,
+        is_mitra: Boolean(user?.is_mitra),
+      }),
+    )
+  } catch {
+    // Data tampilan sesi hanya hilang saat app ditutup.
+  }
+}
+
+export function clearAuthUser(storage) {
+  try {
+    safeStorage(storage)?.removeItem(AUTH_USER_STORAGE_KEY)
+  } catch {
+    // Data tampilan sesi hanya hilang saat app ditutup.
+  }
+}
+
 // Keluar dari Mitra bukan sekadar menghapus peran: app kembali ke mode peserta
 // supaya pengguna tidak terjebak di layar masuk Mitra.
 export function finishMitraSession(storage) {
   clearMitraToken(storage)
+  clearAuthUser(storage)
   saveAudience('peserta', storage)
 }
 

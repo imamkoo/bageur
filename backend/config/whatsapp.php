@@ -23,6 +23,15 @@ return [
         'enabled' => filter_var(env('WHATSAPP_PAYMENT_SUCCESS_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
     ],
 
+    'proof_qr' => [
+        'secret' => env('WHATSAPP_PROOF_QR_SECRET'),
+    ],
+
+    'event' => [
+        'schedule' => env('EVENT_SCHEDULE'),
+        'location' => env('EVENT_LOCATION'),
+    ],
+
     'green_api' => [
         'url' => env('GREEN_API_URL'),
         'id_instance' => env('GREEN_API_ID_INSTANCE'),

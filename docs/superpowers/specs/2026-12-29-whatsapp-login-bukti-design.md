@@ -123,7 +123,7 @@ Endpoint Mitra yang ada (`/api/mitra/me`, `/api/mitra/my-vouchers`, `/api/mitra/
 
 - Dipicu saat pembayaran sukses (jalur yang sama dengan `PaymentSuccessWhatsAppNotifier` sekarang).
 - Isi pesan: kode pendaftaran, nama, jenjang, kategori/edisi, kecamatan, batch, halaman, jadwal/lokasi bila tersedia, dan kalimat bahwa QR adalah bukti pendaftaran.
-- QR: payload `BAGEUR:<kode>:<HMAC-SHA256(kode, secret)>` (base64url), dibuat sebagai PNG di server dengan pustaka QR PHP (mis. `simplesoftwareio/simple-qrcode` atau `bacon/bacon-qr-code`) lalu dikirim lewat `sendImage` dengan caption pesan. Bila `sendImage` gagal, kirim `sendText` tanpa gambar. Generator yang sama dipakai untuk `qr_image` di API pendaftaran peserta.
+- QR: payload `BAGEUR:<kode>:<HMAC-SHA256(kode, secret)>` (heksadesimal huruf besar agar seluruh payload memakai mode alfanumerik QR), dibuat sebagai PNG di server dengan `bacon/bacon-qr-code` + encoder PNG zlib PHP (tanpa ekstensi GD/Imagick/iconv) lalu dikirim lewat `sendImage` dengan caption pesan. Bila `sendImage` gagal, kirim `sendText` tanpa gambar. Generator yang sama dipakai untuk `qr_image` di API pendaftaran peserta.
 - Penanda `whatsapp_payment_notified_at` tetap dipakai agar tidak kirim ganda.
 
 ---
@@ -168,7 +168,7 @@ Frontend:
 
 ## 9. Rollout dan Kompatibilitas
 
-- Config baru: driver pengirim WhatsApp (default `green_api`), secret HMAC QR (default turunan `APP_KEY`).
+- Config baru: secret HMAC QR (`WHATSAPP_PROOF_QR_SECRET`, default turunan `APP_KEY`), jadwal/lokasi acara opsional (`EVENT_SCHEDULE`, `EVENT_LOCATION`).
 - Tidak ada perubahan wajib pada `.env` selain bila ingin memakai secret terpisah.
 - Replikasi ke `gemma449` dan `jejaka500`; di jejaka500 perubahan frontend ditempel manual karena basis kode lebih lama.
 - Bila `WHATSAPP_NOTIFICATIONS_ENABLED` mati, OTP tidak terkirim dan endpoint tetap membalas pesan netral (sama seperti perilaku notifikasi sekarang).

@@ -40,6 +40,9 @@ const MitraCheckoutPage = lazy(() =>
 const MitraOrderPage = lazy(() =>
   import('./pages/MitraOrderPage').then((module) => ({ default: module.MitraOrderPage })),
 )
+const ParticipantAccountPage = lazy(() =>
+  import('./pages/ParticipantAccountPage').then((module) => ({ default: module.ParticipantAccountPage })),
+)
 
 const BookingPage = lazy(() =>
   import('./pages/BookingPage').then((module) => ({ default: module.BookingPage })),
@@ -177,6 +180,13 @@ function App() {
     navigate('/mitra')
   }
 
+  function chooseAccount() {
+    saveAudience('peserta')
+    setAudience('peserta')
+    setHasEntered(true)
+    navigate('/akun')
+  }
+
   return (
     <LazyMotion features={domAnimation} strict>
       <ScrollProgress />
@@ -196,6 +206,7 @@ function App() {
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/support" element={<SupportPage />} />
+            <Route path="/akun" element={<ParticipantAccountPage />} />
             <Route path="/mitra" element={<MitraShell />}>
               <Route index element={<MitraPage />} />
               <Route path="daftar" element={<MitraDaftarPage />} />
@@ -210,7 +221,12 @@ function App() {
       </AppErrorBoundary>
       <AnimatePresence mode="sync">
         {showWelcome ? (
-          <AppWelcomeScreen onEnterHome={choosePeserta} onEnterMitra={chooseMitra} onCheckCode={checkCode} />
+          <AppWelcomeScreen
+            onEnterHome={choosePeserta}
+            onEnterMitra={chooseMitra}
+            onEnterAccount={chooseAccount}
+            onCheckCode={checkCode}
+          />
         ) : null}
       </AnimatePresence>
       <PwaUpdatePrompt />

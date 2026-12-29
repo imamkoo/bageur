@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Contracts\CreatesSnapPaymentToken;
 use App\Services\Midtrans\SnapTokenService;
+use App\Services\WhatsApp\GreenApiSender;
+use App\Services\WhatsApp\WhatsAppSender;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -18,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(CreatesSnapPaymentToken::class, SnapTokenService::class);
+        $this->app->singleton(WhatsAppSender::class, GreenApiSender::class);
     }
 
     /**

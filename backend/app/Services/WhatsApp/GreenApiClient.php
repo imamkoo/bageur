@@ -41,11 +41,52 @@ final class GreenApiClient
         }
     }
 
+    public function sendImage(string $phoneNumber, string $imageData, string $mimeType, string $caption): void
+    {
+        if (! $this->isConfigured()) {
+            throw new RuntimeException('Green API belum dikonfigurasi lengkap di .env.');
+        }
+
+        $normalizedPhone = IndonesianPhone::normalizeWhatsAppTarget($phoneNumber);
+        if ($normalizedPhone === '') {
+            throw new RuntimeException('Nomor tujuan WhatsApp tidak valid.');
+        }
+
+        $extension = match ($mimeType) {
+            'image/jpeg' => 'jpg',
+            'image/webp' => 'webp',
+            default => 'png',
+        };
+
+        $response = Http::acceptJson()
+            ->timeout($this->timeoutSeconds())
+            ->withOptions(['verify' => $this->guzzleVerifyOption()])
+            ->attach('file', $imageData, 'qr.'.$extension, ['Content-Type' => $mimeType])
+            ->post($this->sendFileByUploadUrl(), [
+                'chatId' => $normalizedPhone.'@c.us',
+                'caption' => $caption,
+            ]);
+
+        if (! $response->successful()) {
+            throw new RuntimeException(
+                'Green API HTTP '.$response->status().': '.$response->body()
+            );
+        }
+    }
+
     private function sendMessageUrl(): string
     {
         return $this->baseUrl()
             .'/waInstance'.$this->idInstance()
             .'/sendMessage/'
+            .$this->apiToken();
+    }
+
+    private function sendFileByUploadUrl(): string
+    {
+        return $this->baseUrl()
+            .'/waInstance'.$this->idInstance()
+            .'/sendFileByUpload/'
             .$this->apiToken();
     }
 

@@ -3,6 +3,7 @@
 namespace App\Services\WhatsApp;
 
 use App\Models\Registration;
+use App\Services\Registration\RegistrationProofQr;
 
 final class PaymentSuccessWhatsAppNotifier
 {
@@ -10,7 +11,9 @@ final class PaymentSuccessWhatsAppNotifier
 
     public function __construct(
         private readonly GreenApiClient $greenApiClient,
+        private readonly WhatsAppSender $sender,
         private readonly PaymentSuccessMessageBuilder $messageBuilder,
+        private readonly RegistrationProofQr $proofQr,
     ) {}
 
     public function send(
@@ -29,10 +32,15 @@ final class PaymentSuccessWhatsAppNotifier
 
         $registration->loadMissing(['district', 'batch']);
 
-        $this->greenApiClient->sendText(
-            $recipient,
-            $this->messageBuilder->build($registration),
-        );
+        $message = $this->messageBuilder->build($registration);
+        $code = (string) $registration->registration_code;
+
+        try {
+            $this->sender->sendImage($recipient, $this->proofQr->png($code), 'image/png', $message);
+        } catch (\Throwable) {
+            // Bila gambar QR gagal terkirim, bukti teks tetap dikirim.
+            $this->sender->sendText($recipient, $message);
+        }
 
         $registration->forceFill([
             'whatsapp_payment_notified_at' => now(),

@@ -10,6 +10,7 @@ const navLinks = [
   { to: '/districts', label: 'Kecamatan' },
   { to: '/communities', label: 'Komunitas' },
   { to: '/booking', label: 'Daftar' },
+  { to: '/akun', label: 'Akun' },
   { to: '/mitra', label: 'Mitra' },
 ] as const
 
