@@ -53,7 +53,7 @@ export function HomePage() {
               </h2>
               <p className="mt-4 flex items-center gap-2 text-sm font-bold text-ink/70">
                 <span className="h-2 w-2 rounded-full bg-brand motion-safe:animate-pulse" />
-                {districts.length || 44} wilayah aktif · diperbarui langsung dari lapangan
+                {isLoading ? 'Memuat' : districts.length} wilayah aktif · diperbarui langsung dari lapangan
               </p>
             </Reveal>
             <Reveal delay={0.08}>
