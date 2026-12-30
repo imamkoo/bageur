@@ -114,4 +114,20 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Sesi API (Sanctum bearer token)
+    |--------------------------------------------------------------------------
+    |
+    | Token berlaku ttl_days sejak diterbitkan. Setelah refresh_after_days,
+    | frontend memperpanjang token (sliding) agar pengguna aktif tidak perlu
+    | login OTP ulang.
+    |
+    */
+
+    'tokens' => [
+        'ttl_days' => (int) env('AUTH_TOKEN_TTL_DAYS', 90),
+        'refresh_after_days' => (int) env('AUTH_TOKEN_REFRESH_AFTER_DAYS', 30),
+    ],
+
 ];

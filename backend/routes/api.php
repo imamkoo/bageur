@@ -93,6 +93,7 @@ Route::post('/webhooks/whatsapp/meta', [WhatsAppWebhookController::class, 'recei
 
 Route::middleware(['auth:sanctum', 'throttle:60,1,wa-session'])->group(function () {
     Route::get('/auth/me', [WhatsAppAuthController::class, 'me']);
+    Route::post('/auth/refresh', [WhatsAppAuthController::class, 'refresh']);
     Route::post('/auth/logout', [WhatsAppAuthController::class, 'logout']);
     Route::get('/participant/registrations', [ParticipantController::class, 'registrations']);
 });

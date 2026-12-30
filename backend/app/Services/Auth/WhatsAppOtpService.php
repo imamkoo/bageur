@@ -113,7 +113,11 @@ final class WhatsAppOtpService
         $isMitra = $user->isMitra();
         $abilities = $isMitra ? ['peserta', 'mitra'] : ['peserta'];
 
-        $token = $user->createToken($tokenName, $abilities, now()->addDays(90))->plainTextToken;
+        $token = $user->createToken(
+            $tokenName,
+            $abilities,
+            now()->addDays(max(1, (int) config('auth.tokens.ttl_days', 90))),
+        )->plainTextToken;
 
         return [
             'token' => $token,

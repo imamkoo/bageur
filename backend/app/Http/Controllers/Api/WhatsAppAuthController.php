@@ -107,6 +107,9 @@ class WhatsAppAuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         $user = $request->user();
+        $token = $user?->currentAccessToken();
+        $shouldRefresh = $token !== null && $token->created_at !== null
+            && $token->created_at->lt(now()->subDays(max(1, (int) config('auth.tokens.refresh_after_days', 30))));
 
         return response()->json([
             'success' => true,
@@ -115,6 +118,36 @@ class WhatsAppAuthController extends Controller
                 'name' => (string) $user->name,
                 'phone_number' => (string) $user->phone_number,
                 'is_mitra' => $user->isMitra(),
+                'should_refresh' => $shouldRefresh,
+            ],
+        ]);
+    }
+
+    public function refresh(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $current = $user?->currentAccessToken();
+
+        if ($user === null || $current === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi tidak ditemukan.',
+            ], 401);
+        }
+
+        $name = (string) $current->name;
+        $abilities = (array) $current->abilities;
+        $current->delete();
+
+        $expiresAt = now()->addDays(max(1, (int) config('auth.tokens.ttl_days', 90)));
+        $token = $user->createToken($name, $abilities, $expiresAt);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Sesi diperpanjang.',
+            'data' => [
+                'token' => $token->plainTextToken,
+                'expires_at' => $expiresAt->toISOString(),
             ],
         ]);
     }
