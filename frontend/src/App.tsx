@@ -241,7 +241,7 @@ function App() {
     clearGuestEntry()
     saveAudience(role)
     setAudience(role)
-    navigate(role === 'mitra' ? '/mitra' : '/', { replace: true })
+    navigate(role === 'mitra' ? '/mitra' : '/akun')
   }
 
   function handleBypass(role: AuthRole) {

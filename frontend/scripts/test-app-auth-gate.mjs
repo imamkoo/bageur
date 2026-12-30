@@ -142,3 +142,9 @@ test('boot renews the session token when the backend asks for a refresh', async 
   assert.match(app, /should_refresh/)
   assert.match(app, /refreshAuthToken/)
 })
+
+test('sends participants to their orders and mitra to the mitra dashboard', async () => {
+  const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
+
+  assert.match(app, /navigate\(role === 'mitra' \? '\/mitra' : '\/akun'\)/)
+})
