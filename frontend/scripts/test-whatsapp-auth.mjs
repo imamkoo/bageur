@@ -29,16 +29,20 @@ test('resend cooldown counts down from 60 seconds', () => {
   assert.equal(resendCooldownRemaining(sentAt, sentAt + 120_000), 0)
 })
 
-test('WhatsApp login form requests OTP, verifies, and stores the session', async () => {
+test('WhatsApp login form uses reverse OTP without typing a code', async () => {
   const source = await read('src/components/WhatsAppLoginForm.tsx')
 
-  assert.match(source, /requestWhatsAppOtp/)
-  assert.match(source, /verifyWhatsAppOtp/)
+  assert.match(source, /startWhatsAppReverseLogin/)
+  assert.match(source, /getWhatsAppReverseLoginStatus/)
   assert.match(source, /saveMitraToken\(/)
   assert.match(source, /saveAuthUser\(/)
   assert.match(source, /saveAudience\(/)
+  assert.match(source, /Buka WhatsApp/)
+  assert.match(source, /waUrl/)
+  assert.match(source, /POLL_INTERVAL_MS/)
   assert.match(source, /Kirim ulang kode/)
-  assert.match(source, /Kode OTP/)
+  assert.doesNotMatch(source, /Kode OTP/)
+  assert.doesNotMatch(source, /inputMode="numeric"/)
 })
 
 test('participant account page shows registrations, QR proof, and continue payment', async () => {
@@ -74,9 +78,11 @@ test('mitra login defaults to WhatsApp OTP with PIN fallback', async () => {
   assert.match(source, /mitraLogin|login\(/)
 })
 
-test('api client exposes WhatsApp OTP and participant endpoints', async () => {
+test('api client exposes WhatsApp reverse OTP and participant endpoints', async () => {
   const source = await read('src/lib/api.ts')
 
+  assert.match(source, /\/auth\/whatsapp\/reverse\/start/)
+  assert.match(source, /\/auth\/whatsapp\/reverse\/status/)
   assert.match(source, /\/auth\/whatsapp\/request-otp/)
   assert.match(source, /\/auth\/whatsapp\/verify-otp/)
   assert.match(source, /\/auth\/logout/)

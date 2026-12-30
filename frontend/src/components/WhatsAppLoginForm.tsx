@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
-import { requestWhatsAppOtp, verifyWhatsAppOtp, type WhatsAppLoginResult } from '../lib/api'
+import { Capacitor } from '@capacitor/core'
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, MouseEvent, ReactNode } from 'react'
+import {
+  getWhatsAppReverseLoginStatus,
+  startWhatsAppReverseLogin,
+  type WhatsAppLoginResult,
+} from '../lib/api'
 import { saveAudience, saveAuthUser, saveMitraToken } from '../lib/mitraSession.mjs'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
-import {
-  isCompleteOtp,
-  normalizeOtpCode,
-  resendCooldownRemaining,
-} from '../lib/whatsappAuth.mjs'
+
+const POLL_INTERVAL_MS = 2000
 
 const inputClass =
   'mt-1.5 w-full rounded-2xl border border-black/[0.1] bg-white px-4 py-3 text-sm font-medium text-ink shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)] transition placeholder:text-ink/35 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15'
@@ -20,36 +22,113 @@ type WhatsAppLoginFormProps = {
   onSuccess?: (result: WhatsAppLoginResult) => void
 }
 
+type ReverseSession = {
+  token: string
+  code: string
+  waUrl: string
+  expiresAt: number
+  startedAt: number
+  cooldownSeconds: number
+}
+
+function formatRemaining(seconds: number) {
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+
+  return `${minutes}:${String(rest).padStart(2, '0')}`
+}
+
 export function WhatsAppLoginForm({
   title = 'Masuk dengan WhatsApp',
-  description = 'Kami akan mengirim kode OTP 6 digit ke WhatsApp Anda.',
+  description = 'Masukkan nomor WhatsApp Anda. Kami arahkan ke chat resmi WhatsApp untuk verifikasi, tanpa mengetik kode.',
   footer,
   onSuccess,
 }: WhatsAppLoginFormProps) {
-  const [step, setStep] = useState<'phone' | 'code'>('phone')
+  const [step, setStep] = useState<'phone' | 'waiting' | 'expired'>('phone')
   const [phone, setPhone] = useState('')
-  const [code, setCode] = useState('')
-  const [sentAt, setSentAt] = useState<number | null>(null)
+  const [session, setSession] = useState<ReverseSession | null>(null)
   const [now, setNow] = useState(() => Date.now())
-  const [isSending, setIsSending] = useState(false)
-  const [isVerifying, setIsVerifying] = useState(false)
+  const [isStarting, setIsStarting] = useState(false)
   const [error, setError] = useState('')
-  const [info, setInfo] = useState('')
-
-  const cooldown = resendCooldownRemaining(sentAt, now)
+  const onSuccessRef = useRef(onSuccess)
+  const handledRef = useRef(false)
 
   useEffect(() => {
-    if (step !== 'code' || sentAt === null) return
+    onSuccessRef.current = onSuccess
+  }, [onSuccess])
+
+  useEffect(() => {
+    if (step !== 'waiting') return
 
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
 
     return () => window.clearInterval(timer)
-  }, [step, sentAt])
+  }, [step])
 
-  async function sendOtp(event?: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (step !== 'waiting' || !session) return
+
+    let cancelled = false
+
+    async function checkStatus() {
+      if (cancelled || handledRef.current || !session) return
+
+      if (Date.now() >= session.expiresAt) {
+        setStep('expired')
+        return
+      }
+
+      try {
+        const result = await getWhatsAppReverseLoginStatus(session.token)
+
+        if (cancelled || handledRef.current) return
+
+        if (result.status === 'confirmed') {
+          handledRef.current = true
+          saveMitraToken(result.token)
+          saveAuthUser(result)
+          saveAudience(result.is_mitra ? 'mitra' : 'peserta')
+
+          if (onSuccessRef.current) {
+            onSuccessRef.current(result)
+          } else {
+            window.location.assign(result.is_mitra ? '/mitra' : '/akun')
+          }
+
+          return
+        }
+
+        if (result.status === 'expired') {
+          setStep('expired')
+        }
+      } catch {
+        // Gangguan jaringan sesaat: polling berikutnya mencoba lagi.
+      }
+    }
+
+    const timer = window.setInterval(() => void checkStatus(), POLL_INTERVAL_MS)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void checkStatus()
+    }
+
+    document.addEventListener('visibilitychange', onVisible)
+    void checkStatus()
+
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [step, session])
+
+  const secondsLeft = session ? Math.max(0, Math.ceil((session.expiresAt - now) / 1000)) : 0
+  const resendCooldown = session
+    ? Math.max(0, session.cooldownSeconds - Math.floor((now - session.startedAt) / 1000))
+    : 0
+
+  async function startLogin(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault()
     setError('')
-    setInfo('')
 
     if (!isValidIndonesianPhone(phone)) {
       setError('Masukkan nomor WhatsApp Indonesia yang valid, misalnya 081234567890.')
@@ -57,50 +136,51 @@ export function WhatsAppLoginForm({
     }
 
     const normalized = normalizeIndonesianPhone(phone)
-    setIsSending(true)
+    setIsStarting(true)
 
     try {
-      await requestWhatsAppOtp(normalized)
+      const started = await startWhatsAppReverseLogin(normalized)
+      const timestamp = Date.now()
+
+      handledRef.current = false
       setPhone(normalized)
-      setCode('')
-      setSentAt(Date.now())
-      setNow(Date.now())
-      setStep('code')
-      setInfo('Jika nomor WhatsApp valid, kode OTP telah dikirim. Periksa chat WhatsApp Anda.')
+      setSession({
+        token: started.token,
+        code: started.code,
+        waUrl: started.wa_url,
+        expiresAt: timestamp + started.expires_in * 1000,
+        startedAt: timestamp,
+        cooldownSeconds: started.cooldown_seconds,
+      })
+      setNow(timestamp)
+      setStep('waiting')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kode OTP belum dapat dikirim. Silakan coba lagi.')
+      setError(err instanceof Error ? err.message : 'Login WhatsApp belum dapat dimulai. Silakan coba lagi.')
     } finally {
-      setIsSending(false)
+      setIsStarting(false)
     }
   }
 
-  async function verifyOtp(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  function resetToPhone() {
+    handledRef.current = false
+    setSession(null)
+    setStep('phone')
     setError('')
+  }
 
-    if (!isCompleteOtp(code)) {
-      setError('Masukkan 6 digit kode OTP dari WhatsApp.')
-      return
-    }
+  function copyCode() {
+    if (!session || typeof navigator === 'undefined' || !navigator.clipboard) return
 
-    setIsVerifying(true)
+    void navigator.clipboard.writeText(session.code).catch(() => undefined)
+  }
 
-    try {
-      const result = await verifyWhatsAppOtp(phone, code)
-      saveMitraToken(result.token)
-      saveAuthUser(result)
-      saveAudience(result.is_mitra ? 'mitra' : 'peserta')
+  function openWhatsApp(event: MouseEvent<HTMLAnchorElement>) {
+    if (!session || !Capacitor.isNativePlatform()) return
 
-      if (onSuccess) {
-        onSuccess(result)
-      } else {
-        window.location.assign(result.is_mitra ? '/mitra' : '/akun')
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kode OTP tidak valid atau sudah kedaluwarsa.')
-    } finally {
-      setIsVerifying(false)
-    }
+    // WebView Android tidak membuka target="_blank"; arahkan intent ke aplikasi
+    // WhatsApp lewat navigasi utama agar halaman polling tetap hidup.
+    event.preventDefault()
+    window.location.assign(session.waUrl)
   }
 
   return (
@@ -109,7 +189,7 @@ export function WhatsAppLoginForm({
       <p className="mt-2 text-sm font-semibold leading-6 text-ink/60">{description}</p>
 
       {step === 'phone' ? (
-        <form onSubmit={(event) => void sendOtp(event)} className="mt-5">
+        <form onSubmit={(event) => void startLogin(event)} className="mt-5">
           <label className="flex flex-col gap-1">
             <span className={labelClass}>Nomor WhatsApp</span>
             <input
@@ -129,73 +209,96 @@ export function WhatsAppLoginForm({
 
           <button
             type="submit"
-            disabled={isSending || !phone}
+            disabled={isStarting || !phone}
             className="mt-6 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isSending ? 'Mengirim kode...' : 'Kirim kode OTP'}
+            {isStarting ? 'Menyiapkan...' : 'Masuk dengan WhatsApp'}
           </button>
         </form>
       ) : (
-        <form onSubmit={(event) => void verifyOtp(event)} className="mt-5">
-          <p className="rounded-2xl bg-white/70 p-4 text-xs font-bold leading-5 text-ink/70">
-            Kode dikirim ke <span className="font-black text-ink">{phone}</span>.
-          </p>
+        <div className="mt-5">
+          {step === 'waiting' && session ? (
+            <>
+              <div className="rounded-2xl bg-white/70 p-4 text-xs font-bold leading-5 text-ink/70">
+                <p>
+                  1. Tekan <span className="font-black text-ink">Buka WhatsApp</span> lalu kirim pesan yang sudah
+                  terisi.
+                </p>
+                <p className="mt-1">2. Kembali ke halaman ini — Anda akan masuk otomatis.</p>
+              </div>
 
-          <label className="mt-4 flex flex-col gap-1">
-            <span className={labelClass}>Kode OTP</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={code}
-              placeholder="6 digit kode dari WhatsApp"
-              onChange={(event) => setCode(normalizeOtpCode(event.target.value))}
-              className={`${inputClass} text-center text-lg font-black tracking-[0.35em]`}
-            />
-          </label>
+              <p className="mt-4 text-center text-xs font-black uppercase tracking-[0.14em] text-ink/50">
+                Kode Anda
+              </p>
+              <p className="mt-1 text-center text-2xl font-black tracking-[0.25em] text-ink">{session.code}</p>
 
-          {error ? (
-            <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{error}</p>
-          ) : null}
-          {info ? (
-            <p className="mt-4 rounded-2xl bg-white/70 p-4 text-xs font-bold leading-5 text-ink/70">{info}</p>
-          ) : null}
+              <a
+                href={session.waUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={openWhatsApp}
+                className="mt-4 block w-full rounded-full bg-brand px-6 py-3.5 text-center font-black text-white transition hover:bg-brand-dark"
+              >
+                Buka WhatsApp
+              </a>
 
-          <button
-            type="submit"
-            disabled={isVerifying || !isCompleteOtp(code)}
-            className="mt-6 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {isVerifying ? 'Memeriksa...' : 'Verifikasi & masuk'}
-          </button>
+              <p className="mt-3 text-center text-xs font-bold text-ink/60">
+                {secondsLeft > 0
+                  ? `Menunggu konfirmasi... kode berlaku ${formatRemaining(secondsLeft)}`
+                  : 'Kode kedaluwarsa.'}
+              </p>
 
-          <div className="mt-4 flex flex-col gap-2 text-center text-xs font-bold">
-            <button
-              type="button"
-              disabled={isSending || cooldown > 0}
-              onClick={() => void sendOtp()}
-              className="text-brand underline disabled:cursor-not-allowed disabled:text-ink/40 disabled:no-underline"
-            >
-              {cooldown > 0
-                ? `Kirim ulang kode (${cooldown}s)`
-                : isSending
-                  ? 'Mengirim ulang...'
-                  : 'Kirim ulang kode'}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setStep('phone')
-                setError('')
-                setInfo('')
-              }}
-              className="text-ink/60 underline"
-            >
-              Ganti nomor WhatsApp
-            </button>
-          </div>
-        </form>
+              {error ? (
+                <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{error}</p>
+              ) : null}
+
+              <div className="mt-4 flex flex-col gap-2 text-center text-xs font-bold">
+                <button type="button" onClick={copyCode} className="text-brand underline">
+                  Salin kode
+                </button>
+                <button
+                  type="button"
+                  disabled={isStarting || resendCooldown > 0}
+                  onClick={() => void startLogin()}
+                  className="text-brand underline disabled:cursor-not-allowed disabled:text-ink/40 disabled:no-underline"
+                >
+                  {resendCooldown > 0
+                    ? `Kirim ulang kode (${resendCooldown}s)`
+                    : isStarting
+                      ? 'Menyiapkan...'
+                      : 'Kirim ulang kode'}
+                </button>
+                <button type="button" onClick={resetToPhone} className="text-ink/60 underline">
+                  Ganti nomor WhatsApp
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">
+                Kode sudah kedaluwarsa. Minta kode baru untuk masuk.
+              </p>
+
+              {error ? (
+                <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{error}</p>
+              ) : null}
+
+              <button
+                type="button"
+                disabled={isStarting}
+                onClick={() => void startLogin()}
+                className="mt-4 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isStarting ? 'Menyiapkan...' : 'Minta kode baru'}
+              </button>
+              <div className="mt-4 text-center text-xs font-bold">
+                <button type="button" onClick={resetToPhone} className="text-ink/60 underline">
+                  Ganti nomor WhatsApp
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       )}
 
       {footer ? <div className="mt-4 border-t border-black/[0.06] pt-4">{footer}</div> : null}

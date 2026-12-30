@@ -13,6 +13,9 @@ return [
     */
     'enabled' => filter_var(env('WHATSAPP_NOTIFICATIONS_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
 
+    // Driver pengirim: green_api (default) atau meta (WhatsApp Cloud API resmi).
+    'driver' => env('WHATSAPP_DRIVER', 'green_api'),
+
     'test_to' => env('WHATSAPP_TEST_TO'),
 
     'registration_success' => [
@@ -39,5 +42,31 @@ return [
         'timeout' => (int) env('GREEN_API_TIMEOUT', 20),
         'verify_ssl' => filter_var(env('GREEN_API_SSL_VERIFY', true), FILTER_VALIDATE_BOOLEAN),
         'cainfo' => env('GREEN_API_CAINFO'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | WhatsApp Cloud API resmi Meta (Reverse OTP)
+    |--------------------------------------------------------------------------
+    |
+    | business_phone: nomor WhatsApp Business resmi program (format 62…),
+    | dipakai untuk tautan wa.me pada alur Reverse OTP.
+    | verify_token & app_secret: verifikasi webhook Meta (GET + X-Hub-Signature-256).
+    | phone_number_id & access_token: untuk membalas pesan konfirmasi (opsional).
+    |
+    */
+    'meta' => [
+        'business_phone' => env('WHATSAPP_META_BUSINESS_PHONE'),
+        'phone_number_id' => env('WHATSAPP_META_PHONE_NUMBER_ID'),
+        'access_token' => env('WHATSAPP_META_ACCESS_TOKEN'),
+        'app_secret' => env('WHATSAPP_META_APP_SECRET'),
+        'verify_token' => env('WHATSAPP_META_VERIFY_TOKEN'),
+        'api_version' => env('WHATSAPP_META_API_VERSION', 'v21.0'),
+        'timeout' => (int) env('WHATSAPP_META_TIMEOUT', 20),
+    ],
+
+    'reverse_otp' => [
+        'ttl_minutes' => (int) env('WHATSAPP_REVERSE_OTP_TTL_MINUTES', 10),
+        'cooldown_seconds' => (int) env('WHATSAPP_REVERSE_OTP_COOLDOWN_SECONDS', 15),
     ],
 ];

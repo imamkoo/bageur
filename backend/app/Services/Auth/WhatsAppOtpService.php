@@ -32,6 +32,7 @@ final class WhatsAppOtpService
 
         $latest = WhatsAppOtpCode::query()
             ->where('phone_number', $phone)
+            ->where('channel', 'otp')
             ->whereNull('consumed_at')
             ->orderByDesc('id')
             ->first();
@@ -43,6 +44,7 @@ final class WhatsAppOtpService
 
         WhatsAppOtpCode::query()
             ->where('phone_number', $phone)
+            ->where('channel', 'otp')
             ->whereNull('consumed_at')
             ->update(['consumed_at' => now()]);
 
@@ -50,6 +52,7 @@ final class WhatsAppOtpService
 
         WhatsAppOtpCode::query()->create([
             'phone_number' => $phone,
+            'channel' => 'otp',
             'code_hash' => Hash::make($code),
             'attempts' => 0,
             'expires_at' => now()->addMinutes(self::CODE_TTL_MINUTES),
@@ -75,6 +78,7 @@ final class WhatsAppOtpService
 
         $otp = WhatsAppOtpCode::query()
             ->where('phone_number', $phone)
+            ->where('channel', 'otp')
             ->whereNull('consumed_at')
             ->orderByDesc('id')
             ->first();
@@ -95,11 +99,21 @@ final class WhatsAppOtpService
 
         $otp->forceFill(['consumed_at' => now()])->save();
 
+        return $this->issueSession($phone);
+    }
+
+    /**
+     * Terbitkan sesi Sanctum untuk nomor yang sudah terverifikasi.
+     *
+     * @return array{token: string, name: string, phone_number: string, is_mitra: bool}
+     */
+    public function issueSession(string $phone, string $tokenName = 'whatsapp-otp'): array
+    {
         $user = $this->findOrCreateUser($phone);
         $isMitra = $user->isMitra();
         $abilities = $isMitra ? ['peserta', 'mitra'] : ['peserta'];
 
-        $token = $user->createToken('whatsapp-otp', $abilities, now()->addDays(90))->plainTextToken;
+        $token = $user->createToken($tokenName, $abilities, now()->addDays(90))->plainTextToken;
 
         return [
             'token' => $token,

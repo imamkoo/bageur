@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\UniversityController;
 use App\Http\Controllers\Api\VoucherController;
 use App\Http\Controllers\Api\VoucherOrderController;
 use App\Http\Controllers\Api\WhatsAppAuthController;
+use App\Http\Controllers\Api\WhatsAppWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('throttle:20,1,register')->post('/register', [RegistrationController::class, 'store']);
@@ -78,6 +79,14 @@ Route::middleware('throttle:10,1,voucher-verify')->post('/vouchers/verify', [Vou
 
 Route::middleware('throttle:10,1,wa-otp-request')->post('/auth/whatsapp/request-otp', [WhatsAppAuthController::class, 'requestOtp']);
 Route::middleware('throttle:10,1,wa-otp-verify')->post('/auth/whatsapp/verify-otp', [WhatsAppAuthController::class, 'verifyOtp']);
+
+// Reverse OTP WhatsApp resmi Meta: kirim pesan berisi kode dari WhatsApp sendiri.
+Route::middleware('throttle:10,1,wa-reverse-start')->post('/auth/whatsapp/reverse/start', [WhatsAppAuthController::class, 'startReverse']);
+Route::middleware('throttle:120,1,wa-reverse-status')->get('/auth/whatsapp/reverse/status', [WhatsAppAuthController::class, 'reverseStatus']);
+
+// Webhook WhatsApp Cloud API Meta (verifikasi + pesan masuk).
+Route::get('/webhooks/whatsapp/meta', [WhatsAppWebhookController::class, 'verify']);
+Route::post('/webhooks/whatsapp/meta', [WhatsAppWebhookController::class, 'receive']);
 
 Route::middleware(['auth:sanctum', 'throttle:60,1,wa-session'])->group(function () {
     Route::post('/auth/logout', [WhatsAppAuthController::class, 'logout']);

@@ -580,6 +580,37 @@ export async function verifyWhatsAppOtp(phone: string, code: string): Promise<Wh
   return response.data
 }
 
+export type WhatsAppReverseStart = {
+  phone: string
+  code: string
+  wa_url: string
+  token: string
+  expires_in: number
+  cooldown_seconds: number
+}
+
+export async function startWhatsAppReverseLogin(phone: string): Promise<WhatsAppReverseStart> {
+  const response = await apiRequest<WhatsAppReverseStart>('/auth/whatsapp/reverse/start', {
+    method: 'POST',
+    body: JSON.stringify({ phone }),
+  })
+
+  return response.data
+}
+
+export type WhatsAppReverseStatus =
+  | { status: 'pending' }
+  | { status: 'expired' }
+  | ({ status: 'confirmed' } & WhatsAppLoginResult)
+
+export async function getWhatsAppReverseLoginStatus(token: string): Promise<WhatsAppReverseStatus> {
+  const response = await apiRequest<WhatsAppReverseStatus>(
+    `/auth/whatsapp/reverse/status?token=${encodeURIComponent(token)}`,
+  )
+
+  return response.data
+}
+
 export async function logoutWhatsAppSession(): Promise<void> {
   await apiRequest<null>('/auth/logout', { method: 'POST' })
 }

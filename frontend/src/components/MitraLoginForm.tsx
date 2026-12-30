@@ -59,7 +59,7 @@ export function MitraLoginForm() {
     return (
       <WhatsAppLoginForm
         title="Masuk sebagai Mitra"
-        description="Masukkan nomor WhatsApp Anda untuk menerima kode OTP 6 digit."
+        description="Masukkan nomor WhatsApp Anda. Anda akan diarahkan ke chat resmi WhatsApp untuk verifikasi, tanpa mengetik kode."
         footer={<MitraFooter onSwitch={() => setMode('pin')} switchLabel="Masuk dengan PIN" />}
       />
     )
