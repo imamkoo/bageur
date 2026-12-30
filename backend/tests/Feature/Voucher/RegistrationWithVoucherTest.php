@@ -24,6 +24,7 @@ function voucherRegPayload(array $extra = []): array
         'edition' => 'reguler',
         'name' => 'Peserta Voucher',
         'phone_number' => '628'.random_int(1_000_000_000, 9_999_999_999),
+        'email' => 'peserta@example.com',
         'school_name' => 'SMAN Voucher',
     ], $extra);
 }

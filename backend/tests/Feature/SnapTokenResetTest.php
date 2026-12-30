@@ -21,6 +21,7 @@ function jejakaSnapResetRegistration(District $district, array $overrides = []):
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Uji Reset JEJAKA',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281100000301',
         'school_name' => 'SMAN 60 Jakarta',
     ], $overrides))->assertCreated();
@@ -67,6 +68,7 @@ it('resets snap tokens only for pending registrations when forced', function () 
 
     $paid = jejakaSnapResetRegistration($district, [
         'name' => 'Uji Reset Paid',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281100000302',
     ]);
 

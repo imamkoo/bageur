@@ -10,6 +10,7 @@ use App\Exceptions\VoucherException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\RegistrationResource;
 use App\Http\Resources\Api\RegistrationStatusResource;
+use App\Jobs\SendRegistrationProofEmail;
 use App\Models\Mosque;
 use App\Models\PriceCategory;
 use App\Models\Registration;
@@ -91,7 +92,7 @@ class RegistrationController extends Controller
             'name' => 'required|string|max:255',
             'phone_number' => 'required|string|max:20',
             'school_name' => [Rule::requiredIf($requiresSchoolName), 'nullable', 'string', 'max:255'],
-            'email' => 'nullable|email|max:255',
+            'email' => 'required|email|max:255',
             'nik' => [$requiresPersonalDocs ? 'required' : 'nullable', 'string', 'digits:16'],
             'address' => [$requiresPersonalDocs ? 'required' : 'nullable', 'string', 'max:500'],
             'exclude_from_school_suggestions' => 'sometimes|boolean',
@@ -109,6 +110,8 @@ class RegistrationController extends Controller
             'nik.digits' => 'NIK harus 16 digit angka sesuai KTP.',
             'address.required' => 'Alamat wajib diisi untuk peserta jenjang UMUM.',
             'address.max' => 'Alamat maksimal 500 karakter.',
+            'email.required' => 'Email wajib diisi. Email dipakai untuk mengirim tiket & QR pendaftaran.',
+            'email.email' => 'Format email tidak valid.',
         ]);
 
         // Jika validasi gagal, kirim pesan error yang detail
@@ -198,6 +201,11 @@ class RegistrationController extends Controller
             $registration = $voucherCode !== null
                 ? $this->createRegistrationWithVoucher($voucherCode, $validated, $isCommunityEnrollment)
                 : $this->createRegistrationWithDuplicateGuard($validated, $isCommunityEnrollment);
+
+            // Kirim tiket (kode + QR) ke email sekali per pendaftaran baru.
+            if ($registration->wasRecentlyCreated) {
+                SendRegistrationProofEmail::dispatch($registration);
+            }
 
             // 3. Eager Loading Relasi
             // Agar hasil JSON menyertakan nama kecamatan, bukan cuma ID-nya saja

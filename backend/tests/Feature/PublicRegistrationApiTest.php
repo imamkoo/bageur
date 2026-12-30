@@ -36,6 +36,7 @@ function postReg(District $district, string $level, string $school, ?string $pho
         'edition' => 'reguler',
         'name' => 'Tester Reg',
         'phone_number' => $phone ?? '628'.random_int(1_000_000_000, 9_999_999_999),
+        'email' => 'peserta@example.com',
         'school_name' => $school,
     ], $extra);
 
@@ -50,6 +51,7 @@ function postVipWithDocs(District $district, string $level, ?string $phone = nul
         'edition' => 'vip',
         'name' => 'Tester VIP',
         'phone_number' => $phone ?? '628'.random_int(1_000_000_000, 9_999_999_999),
+        'email' => 'peserta@example.com',
         'school_name' => 'X-Inst',
     ];
 
@@ -129,6 +131,7 @@ it('can look up a registration status with the phone number only', function () {
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
         'phone_number' => '6281234567890',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
 
@@ -153,6 +156,7 @@ it('returns every registration code when one WhatsApp number has multiple regist
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
         'phone_number' => '6281999888777',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
 
@@ -163,6 +167,7 @@ it('returns every registration code when one WhatsApp number has multiple regist
         // Nomor HP sama tetapi nama berbeda: kakak/adik boleh berbagi HP.
         'name' => 'Adik Pratama',
         'phone_number' => '6281999888777',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMPN 2 Jakarta',
     ])->assertCreated();
 
@@ -189,6 +194,7 @@ it('can look up a registration status with the final booking code suffix only', 
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
         'phone_number' => '6281234567890',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
 
@@ -214,6 +220,7 @@ it('returns every matching registration when the final booking code suffix colli
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
         'phone_number' => '6281999000001',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
 
@@ -223,6 +230,7 @@ it('returns every matching registration when the final booking code suffix colli
         'edition' => 'reguler',
         'name' => 'Raya Kedua',
         'phone_number' => '6281999000002',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMPN 2 Jakarta',
     ])->assertCreated();
 
@@ -360,6 +368,7 @@ it('returns school options sourced purely from the master catalog', function () 
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
         'phone_number' => '6281234567890',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
 
@@ -382,6 +391,7 @@ it('does not list manual school names in public school options regardless of exc
         'edition' => 'reguler',
         'name' => 'Peserta Manual',
         'phone_number' => '6281010101010',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMA cengkareng',
         'exclude_from_school_suggestions' => true,
     ])->assertCreated();
@@ -399,6 +409,7 @@ it('does not list manual school names in public school options regardless of exc
         'edition' => 'reguler',
         'name' => 'Peserta Resmi',
         'phone_number' => '6282020202020',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMAN 88 Jakarta',
     ])->assertCreated();
 
@@ -435,6 +446,7 @@ it('does not require NIK and address for VIP with school-grade education level',
         'edition' => 'vip',
         'name' => 'Tester',
         'phone_number' => '6281234567890',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMAN Pelopor',
     ])
         ->assertCreated()
@@ -480,6 +492,7 @@ it('does not require NIK and address for reguler non-UMUM levels', function () {
         'edition' => 'reguler',
         'name' => 'Tester SMP',
         'phone_number' => '6281234567891',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMP Negeri 7 Cilandak',
     ])
         ->assertCreated()
@@ -1016,6 +1029,7 @@ it('derives the institution name from mosque_id when school_name is omitted', fu
         'name' => 'Tester Masjid',
         'phone_number' => '6281234500100',
         'nik' => makeNik(),
+        'email' => 'peserta@example.com',
         'address' => 'Jl. Taman Wijaya Kusuma No. 1',
     ])->assertCreated();
 
@@ -1058,6 +1072,7 @@ it('accepts a Mushaf Kampung Perorangan registration without an institution name
         'name' => 'Warga Gambir',
         'phone_number' => '6281234500222',
         'nik' => '1234567890123456',
+        'email' => 'peserta@example.com',
         'address' => 'Jl. Gambir No. 1',
         'kampung_eligibility_confirmed' => true,
     ])
@@ -1088,6 +1103,7 @@ it('keeps an explicit institution name on a Mushaf Kampung registration', functi
         'edition' => 'kampung',
         'name' => 'Warga Gambir',
         'phone_number' => '6281234500333',
+        'email' => 'peserta@example.com',
         'school_name' => 'Karang Taruna Gambir',
         'nik' => '1234567890123456',
         'address' => 'Jl. Gambir No. 1',
@@ -1133,6 +1149,7 @@ it('registers a Mushaf Kampung participant through the public api at Rp40.000', 
         'edition' => 'kampung',
         'name' => 'Warga Gambir',
         'phone_number' => '6281234500111',
+        'email' => 'peserta@example.com',
         'school_name' => 'Karang Taruna Gambir',
         'nik' => '1234567890123456',
         'address' => 'Jl. Gambir No. 1',

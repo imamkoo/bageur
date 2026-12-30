@@ -33,6 +33,7 @@ it('sends registration success WhatsApp to Green API after a new registration', 
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
@@ -65,6 +66,7 @@ it('keeps registration successful even when Green API fails', function () {
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
@@ -83,6 +85,7 @@ it('can resend registration success WhatsApp from the artisan command', function
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();

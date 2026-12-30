@@ -28,6 +28,7 @@ function hardeningRegistrationPayload(District $district, array $overrides = [])
         'edition' => 'reguler',
         'name' => 'Nadia Duplikat',
         'phone_number' => '6281200000100',
+        'email' => 'peserta@example.com',
         'school_name' => 'SMPN 2 Bandung',
     ], $overrides);
 }

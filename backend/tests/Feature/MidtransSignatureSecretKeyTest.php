@@ -64,6 +64,7 @@ it('processes midtrans notification successfully when signature_secret_key is se
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Fauzan Hakim',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567891',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();

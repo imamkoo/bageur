@@ -25,6 +25,7 @@ function voucherTestRegistration(): Registration
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Peserta Voucher',
+        'email' => 'peserta@example.com',
         'phone_number' => '628'.random_int(1_000_000_000, 9_999_999_999),
         'school_name' => 'SMAN Voucher',
     ])->assertCreated();

@@ -13,6 +13,7 @@ function trialPayload(District $district, array $extra = []): array
         'edition' => 'uji_coba',
         'name' => 'Peserta Uji Coba',
         'phone_number' => '628'.random_int(1_000_000_000, 9_999_999_999),
+        'email' => 'peserta@example.com',
         'school_name' => 'Lembaga Uji Coba',
         'nik' => '3273010101010001',
         'address' => 'Jl. Uji Coba No. 1',
@@ -57,6 +58,7 @@ it('does not change registration for editions without a pin', function () {
         'institution_type' => 'SEKOLAH',
         'edition' => 'reguler',
         'name' => 'Peserta Reguler',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMA Uji Coba',
     ])->assertCreated();

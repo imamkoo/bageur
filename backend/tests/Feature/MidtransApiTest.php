@@ -20,6 +20,7 @@ function makeMidtransPendingRegistration(): Registration
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
@@ -65,6 +66,7 @@ it('rejects snap token when payment is already successful', function () {
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
@@ -99,6 +101,7 @@ it('returns snap token and client key for a pending registration', function () {
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
@@ -195,6 +198,7 @@ it('updates registration to success on a valid settlement notification', functio
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
@@ -230,6 +234,7 @@ it('processes settlement after pending notification for the same gateway transac
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
@@ -263,6 +268,7 @@ it('syncs payment status via Midtrans Status API when settlement is returned', f
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();

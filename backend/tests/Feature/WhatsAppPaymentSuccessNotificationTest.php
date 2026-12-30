@@ -37,6 +37,7 @@ it('sends payment success WhatsApp on a valid Midtrans settlement webhook', func
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
@@ -82,6 +83,7 @@ it('falls back to a text proof when sending the QR image fails', function () {
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
@@ -126,6 +128,7 @@ it('sends payment success WhatsApp when sync status changes to success', functio
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
@@ -175,6 +178,7 @@ it('does not send payment success WhatsApp twice when webhook is followed by syn
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();
@@ -227,6 +231,7 @@ it('can resend payment success WhatsApp from the artisan command', function () {
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Raya Pratama',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281234567890',
         'school_name' => 'SMAN 1 Jakarta',
     ])->assertCreated();

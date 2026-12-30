@@ -30,6 +30,12 @@ return [
         'secret' => env('WHATSAPP_PROOF_QR_SECRET'),
     ],
 
+    // Email tiket pendaftaran (kode + QR) lewat queue; batasi laju kirim agar
+    // tidak menabrak kuota per menit SMTP hosting.
+    'proof_email' => [
+        'throttle_per_minute' => (int) env('WHATSAPP_PROOF_EMAIL_THROTTLE_PER_MINUTE', 60),
+    ],
+
     'event' => [
         'schedule' => env('EVENT_SCHEDULE'),
         'location' => env('EVENT_LOCATION'),

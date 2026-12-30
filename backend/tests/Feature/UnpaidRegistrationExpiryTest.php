@@ -24,6 +24,7 @@ function jejakaUnpaidRegistration(District $district, array $overrides = []): Re
         'education_level' => 'SMA',
         'edition' => 'reguler',
         'name' => 'Peserta Telat Bayar',
+        'email' => 'peserta@example.com',
         'phone_number' => '6281200000300',
         'school_name' => 'SMAN 8 Jakarta',
     ], $overrides))->assertCreated();
