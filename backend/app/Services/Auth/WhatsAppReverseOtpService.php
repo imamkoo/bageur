@@ -5,6 +5,7 @@ namespace App\Services\Auth;
 use App\Exceptions\WhatsAppOtpException;
 use App\Models\WhatsAppOtpCode;
 use App\Support\IndonesianPhone;
+use App\Support\QrPng;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -34,7 +35,7 @@ final class WhatsAppReverseOtpService
     }
 
     /**
-     * @return array{phone: string, code: string, wa_url: string, token: string, expires_in: int, cooldown_seconds: int}
+     * @return array{phone: string, code: string, wa_url: string, qr_data_url: string, token: string, expires_in: int, cooldown_seconds: int}
      */
     public function start(string $rawPhone): array
     {
@@ -84,6 +85,7 @@ final class WhatsAppReverseOtpService
             'phone' => $phone,
             'code' => $code,
             'wa_url' => $waUrl,
+            'qr_data_url' => 'data:image/png;base64,'.base64_encode(app(QrPng::class)->render($waUrl)),
             'token' => $pollToken,
             'expires_in' => $ttlMinutes * 60,
             'cooldown_seconds' => $cooldown,

@@ -65,6 +65,10 @@ class WhatsAppWebhookController extends Controller
                     }
 
                     AfterResponse::run(function () use ($meta, $confirmed): void {
+                        if (! config('whatsapp.meta.confirm_reply_enabled')) {
+                            return;
+                        }
+
                         if (! $meta->isConfigured()) {
                             return;
                         }

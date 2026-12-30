@@ -2,8 +2,7 @@
 
 namespace App\Services\Registration;
 
-use BaconQrCode\Common\ErrorCorrectionLevel;
-use BaconQrCode\Encoder\Encoder;
+use App\Support\QrPng;
 
 /**
  * QR bukti pendaftaran: payload bertanda tangan HMAC dan PNG yang dirender
@@ -43,46 +42,12 @@ final class RegistrationProofQr
 
     public function png(string $registrationCode, int $scale = 8, int $margin = 4): string
     {
-        $qr = Encoder::encode($this->payload($registrationCode), ErrorCorrectionLevel::M());
-        $matrix = $qr->getMatrix();
-        $modules = $matrix->getWidth();
-        $size = ($modules + ($margin * 2)) * $scale;
-
-        $rows = [];
-        for ($y = 0; $y < $size; $y++) {
-            $row = "\x00";
-            $my = intdiv($y, $scale) - $margin;
-
-            for ($x = 0; $x < $size; $x++) {
-                $mx = intdiv($x, $scale) - $margin;
-                $dark = $mx >= 0 && $my >= 0 && $mx < $modules && $my < $modules
-                    && $matrix->get($mx, $my) === 1;
-
-                $row .= $dark ? "\x00" : "\xFF";
-            }
-
-            $rows[] = $row;
-        }
-
-        $ihdr = pack('NNCCCCC', $size, $size, 8, 0, 0, 0, 0);
-
-        return "\x89PNG\r\n\x1a\n"
-            .$this->chunk('IHDR', $ihdr)
-            .$this->chunk('IDAT', gzcompress(implode('', $rows), 9))
-            .$this->chunk('IEND', '');
+        return app(QrPng::class)->render($this->payload($registrationCode), $scale, $margin);
     }
 
     public function dataUrl(string $registrationCode): string
     {
         return 'data:image/png;base64,'.base64_encode($this->png($registrationCode));
-    }
-
-    private function chunk(string $type, string $data): string
-    {
-        return pack('N', strlen($data))
-            .$type
-            .$data
-            .pack('N', crc32($type.$data));
     }
 
     private function secret(): string

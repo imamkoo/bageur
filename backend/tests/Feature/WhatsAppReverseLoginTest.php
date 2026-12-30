@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Models\WhatsAppOtpCode;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 
 beforeEach(function () {
     config()->set('whatsapp.meta.business_phone', '6281110002222');
@@ -59,6 +60,7 @@ it('logs in a participant via reverse OTP webhook without typing a code', functi
         ->and($start->json('data.phone'))->toBe('6281234567890')
         ->and($start->json('data.wa_url'))->toContain('https://wa.me/6281110002222')
         ->and($start->json('data.wa_url'))->toContain(rawurlencode('MASUK '.$code))
+        ->and($start->json('data.qr_data_url'))->toStartWith('data:image/png;base64,')
         ->and($start->json('data.expires_in'))->toBe(600);
 
     $stored = WhatsAppOtpCode::query()->firstOrFail();
@@ -95,6 +97,26 @@ it('logs in a participant via reverse OTP webhook without typing a code', functi
     $this->getJson('/api/auth/whatsapp/reverse/status?token='.$pollToken)
         ->assertOk()
         ->assertJsonPath('data.status', 'expired');
+});
+
+it('does not reply on WhatsApp unless the confirmation reply is enabled', function () {
+    Http::fake();
+    config()->set('whatsapp.meta.phone_number_id', '123');
+    config()->set('whatsapp.meta.access_token', 'token');
+
+    $start = $this->postJson('/api/auth/whatsapp/reverse/start', ['phone' => '081234567890'])->assertOk();
+    sendReverseOtpWebhook($this, reverseOtpWebhookPayload('6281234567890', 'MASUK '.$start->json('data.code')))->assertOk();
+
+    Http::assertNothingSent();
+
+    config()->set('whatsapp.meta.confirm_reply_enabled', true);
+
+    $this->travel(16)->seconds();
+
+    $second = $this->postJson('/api/auth/whatsapp/reverse/start', ['phone' => '081234567890'])->assertOk();
+    sendReverseOtpWebhook($this, reverseOtpWebhookPayload('6281234567890', 'MASUK '.$second->json('data.code')))->assertOk();
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/messages'));
 });
 
 it('does not confirm when the WhatsApp sender phone does not match', function () {

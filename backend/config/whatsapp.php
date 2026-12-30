@@ -63,6 +63,7 @@ return [
         'verify_token' => env('WHATSAPP_META_VERIFY_TOKEN'),
         'api_version' => env('WHATSAPP_META_API_VERSION', 'v21.0'),
         'timeout' => (int) env('WHATSAPP_META_TIMEOUT', 20),
+        'confirm_reply_enabled' => filter_var(env('WHATSAPP_META_CONFIRM_REPLY_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
     ],
 
     'reverse_otp' => [
