@@ -1,4 +1,6 @@
+import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
+import type { PluginListenerHandle } from '@capacitor/core'
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent, MouseEvent, ReactNode } from 'react'
 import {
@@ -6,6 +8,7 @@ import {
   startWhatsAppReverseLogin,
   type WhatsAppLoginResult,
 } from '../lib/api'
+import { shouldShowLoginQr } from '../lib/loginDevice.mjs'
 import { saveAudience, saveAuthUser, saveMitraToken } from '../lib/mitraSession.mjs'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
 import { WhatsAppOtpFallbackForm } from './WhatsAppOtpFallbackForm'
@@ -27,6 +30,7 @@ type ReverseSession = {
   token: string
   code: string
   waUrl: string
+  qrDataUrl: string | null
   expiresAt: number
   startedAt: number
   cooldownSeconds: number
@@ -112,14 +116,33 @@ export function WhatsAppLoginForm({
     const onVisible = () => {
       if (document.visibilityState === 'visible') void checkStatus()
     }
+    const isNativePlatform = Capacitor.isNativePlatform()
 
-    document.addEventListener('visibilitychange', onVisible)
+    let appStateListener: PluginListenerHandle | null = null
+
+    if (!isNativePlatform) {
+      document.addEventListener('visibilitychange', onVisible)
+    } else {
+      // APK membuka WhatsApp di luar WebView; saat kembali, cek status seketika
+      // alih-alih menunggu interval polling berikutnya.
+      void App.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) void checkStatus()
+      }).then((handle) => {
+        if (cancelled) {
+          void handle.remove()
+        } else {
+          appStateListener = handle
+        }
+      })
+    }
+
     void checkStatus()
 
     return () => {
       cancelled = true
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', onVisible)
+      void appStateListener?.remove()
     }
   }, [step, session])
 
@@ -127,6 +150,14 @@ export function WhatsAppLoginForm({
   const resendCooldown = session
     ? Math.max(0, session.cooldownSeconds - Math.floor((now - session.startedAt) / 1000))
     : 0
+  const showLoginQr =
+    Boolean(session?.qrDataUrl) &&
+    shouldShowLoginQr({
+      isNative: Capacitor.isNativePlatform(),
+      platform: Capacitor.getPlatform() as 'android' | 'ios' | 'web',
+      screenWidth: typeof window === 'undefined' ? 0 : window.screen.width,
+      pointerCoarse: typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches,
+    })
 
   async function startLogin(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault()
@@ -150,6 +181,7 @@ export function WhatsAppLoginForm({
         token: started.token,
         code: started.code,
         waUrl: started.wa_url,
+        qrDataUrl: started.qr_data_url ?? null,
         expiresAt: timestamp + started.expires_in * 1000,
         startedAt: timestamp,
         cooldownSeconds: started.cooldown_seconds,
@@ -242,6 +274,15 @@ export function WhatsAppLoginForm({
                 Kode Anda
               </p>
               <p className="mt-0.5 text-center text-2xl font-black tracking-[0.25em] text-ink">{session.code}</p>
+
+              {showLoginQr && session.qrDataUrl ? (
+                <div className="mt-3 text-center">
+                  <img src={session.qrDataUrl} alt="QR login WhatsApp" className="mx-auto w-48" />
+                  <p className="mt-1 text-xs font-bold text-ink/60">
+                    Pindai QR ini dengan WhatsApp di HP Anda.
+                  </p>
+                </div>
+              ) : null}
 
               <a
                 href={session.waUrl}

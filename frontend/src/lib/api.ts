@@ -587,6 +587,7 @@ export type WhatsAppReverseStart = {
   token: string
   expires_in: number
   cooldown_seconds: number
+  qr_data_url?: string | null
 }
 
 export async function startWhatsAppReverseLogin(phone: string): Promise<WhatsAppReverseStart> {
