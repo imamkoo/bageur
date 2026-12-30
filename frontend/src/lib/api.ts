@@ -620,10 +620,19 @@ export type AuthMe = {
   name: string
   phone_number: string
   is_mitra: boolean
+  should_refresh?: boolean
 }
 
 export async function getAuthMe(): Promise<AuthMe> {
   const response = await apiRequest<AuthMe>('/auth/me')
+
+  return response.data
+}
+
+export async function refreshAuthToken(): Promise<{ token: string; expires_at: string }> {
+  const response = await apiRequest<{ token: string; expires_at: string }>('/auth/refresh', {
+    method: 'POST',
+  })
 
   return response.data
 }

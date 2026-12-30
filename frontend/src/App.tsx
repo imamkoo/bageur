@@ -7,7 +7,7 @@ import { AppUpdatePrompt } from './components/AppUpdatePrompt'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
 import { ScrollProgress } from './components/motion/ScrollProgress'
 import { HomePage } from './pages/HomePage'
-import { getAuthMe, type WhatsAppLoginResult } from './lib/api'
+import { getAuthMe, refreshAuthToken, type WhatsAppLoginResult } from './lib/api'
 import {
   clearGuestEntry,
   GUEST_ENTRY_CHANGE_EVENT,
@@ -22,6 +22,7 @@ import {
   SESSION_CHANGE_EVENT,
   saveAudience,
   saveAuthUser,
+  saveMitraToken,
 } from './lib/mitraSession.mjs'
 import { shouldResumeMitra } from './lib/mitraShell.mjs'
 
@@ -180,7 +181,21 @@ function App() {
 
     getAuthMe()
       .then((me) => {
-        if (active) saveAuthUser(me)
+        if (!active) return
+
+        saveAuthUser(me)
+
+        // Sesi geser: token lama diperpanjang sekali setelah ambang tertentu,
+        // lalu token baru disimpan agar tidak diminta OTP berulang.
+        if (!me.should_refresh) return
+
+        return refreshAuthToken()
+          .then((result) => {
+            if (active) saveMitraToken(result.token)
+          })
+          .catch(() => {
+            // Gagal refresh bukan logout paksa; 401 berikutnya mengakhiri sesi normal.
+          })
       })
       .catch((error: unknown) => {
         if (!active) return

@@ -133,3 +133,12 @@ test('api client exposes the session check and WhatsApp status endpoints', async
   assert.match(source, /\/auth\/me/)
   assert.match(source, /\/auth\/whatsapp\/status/)
 })
+
+test('boot renews the session token when the backend asks for a refresh', async () => {
+  const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
+  const api = await readFile(new URL('../src/lib/api.ts', import.meta.url), 'utf8')
+
+  assert.match(api, /export async function refreshAuthToken/)
+  assert.match(app, /should_refresh/)
+  assert.match(app, /refreshAuthToken/)
+})
