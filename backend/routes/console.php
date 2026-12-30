@@ -12,3 +12,4 @@ Schedule::command('communities:expire-payments')->everyMinute()->withoutOverlapp
 Schedule::command('registrations:expire-unpaid')->everyTenMinutes()->withoutOverlapping();
 Schedule::command('communities:dispatch-deliveries')->everyMinute()->withoutOverlapping();
 Schedule::command('voucher-orders:expire')->everyMinute()->withoutOverlapping();
+Schedule::command('whatsapp:prune-otp-codes')->daily();
