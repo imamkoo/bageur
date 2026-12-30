@@ -107,3 +107,12 @@ test('api client exposes WhatsApp reverse OTP and participant endpoints', async 
   assert.match(source, /\/auth\/logout/)
   assert.match(source, /\/participant\/registrations/)
 })
+
+test('account page can resend the proof email', async () => {
+  const page = await read('src/pages/ParticipantAccountPage.tsx')
+  const api = await read('src/lib/api.ts')
+
+  assert.match(api, /export async function resendRegistrationProofEmail/)
+  assert.match(page, /Kirim ulang ke email/)
+  assert.match(page, /resendRegistrationProofEmail/)
+})

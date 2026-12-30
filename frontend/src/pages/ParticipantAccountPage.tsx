@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
 import { WhatsAppLoginForm } from '../components/WhatsAppLoginForm'
-import { getParticipantRegistrations, logoutWhatsAppSession, type ParticipantRegistration } from '../lib/api'
+import { getParticipantRegistrations, logoutWhatsAppSession, resendRegistrationProofEmail, type ParticipantRegistration } from '../lib/api'
 import { educationLevelLabel } from '../lib/educationLevel.mjs'
 import {
   finishMitraSession,
@@ -25,6 +25,9 @@ export function ParticipantAccountPage() {
   const [isLoading, setIsLoading] = useState(() => readMitraToken() !== null)
   const [error, setError] = useState('')
   const [sessionExpired, setSessionExpired] = useState(false)
+  const [proofState, setProofState] = useState<
+    Record<number, { status: 'sending' | 'sent' | 'error'; message?: string }>
+  >({})
 
   useEffect(() => {
     if (!hasToken) return
@@ -72,6 +75,23 @@ export function ParticipantAccountPage() {
   function openMitraMode() {
     saveAudience('mitra')
     window.location.assign('/mitra')
+  }
+
+  async function resendProof(registrationId: number) {
+    setProofState((prev) => ({ ...prev, [registrationId]: { status: 'sending' } }))
+
+    try {
+      await resendRegistrationProofEmail(registrationId)
+      setProofState((prev) => ({ ...prev, [registrationId]: { status: 'sent' } }))
+    } catch (err) {
+      setProofState((prev) => ({
+        ...prev,
+        [registrationId]: {
+          status: 'error',
+          message: err instanceof Error ? err.message : 'Tiket belum dapat dikirim ulang.',
+        },
+      }))
+    }
   }
 
   return (
@@ -224,6 +244,31 @@ export function ParticipantAccountPage() {
                         </figure>
                       ) : null}
                     </div>
+
+                    {code ? (
+                      <div className="mt-4 flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          disabled={proofState[registration.id]?.status === 'sending'}
+                          onClick={() => void resendProof(registration.id)}
+                          className="rounded-full border border-black/10 px-4 py-2 text-xs font-black text-ink/80 transition hover:bg-black/[0.04] disabled:cursor-not-allowed disabled:text-ink/40"
+                        >
+                          {proofState[registration.id]?.status === 'sending'
+                            ? 'Mengirim...'
+                            : 'Kirim ulang ke email'}
+                        </button>
+                        {proofState[registration.id]?.status === 'sent' ? (
+                          <span className="text-xs font-bold text-emerald-700">
+                            Tiket dikirim ulang ke email.
+                          </span>
+                        ) : null}
+                        {proofState[registration.id]?.status === 'error' ? (
+                          <span className="text-xs font-bold text-[#b91c1c]">
+                            {proofState[registration.id]?.message}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </section>
                 )
               })}

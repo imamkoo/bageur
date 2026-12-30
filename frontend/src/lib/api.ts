@@ -616,6 +616,10 @@ export async function logoutWhatsAppSession(): Promise<void> {
   await apiRequest<null>('/auth/logout', { method: 'POST' })
 }
 
+export async function resendRegistrationProofEmail(registrationId: number): Promise<void> {
+  await apiRequest(`/registrations/${registrationId}/resend-proof-email`, { method: 'POST' })
+}
+
 export type AuthMe = {
   name: string
   phone_number: string
