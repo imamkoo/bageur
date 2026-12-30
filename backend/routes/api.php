@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ParticipantController;
 use App\Http\Controllers\Api\PriceCategoryController;
 use App\Http\Controllers\Api\RegistrationCampaignController;
 use App\Http\Controllers\Api\RegistrationController;
+use App\Http\Controllers\Api\RegistrationProofEmailController;
 use App\Http\Controllers\Api\SchoolNameMatchController;
 use App\Http\Controllers\Api\SchoolOptionController;
 use App\Http\Controllers\Api\SupportComplaintController;
@@ -96,6 +97,8 @@ Route::middleware(['auth:sanctum', 'throttle:60,1,wa-session'])->group(function 
     Route::post('/auth/refresh', [WhatsAppAuthController::class, 'refresh']);
     Route::post('/auth/logout', [WhatsAppAuthController::class, 'logout']);
     Route::get('/participant/registrations', [ParticipantController::class, 'registrations']);
+    Route::post('/registrations/{registration}/resend-proof-email', [RegistrationProofEmailController::class, 'resend'])
+        ->middleware('throttle:5,1,proof-email-resend');
 });
 
 // Mitra: login ringan HP + PIN dan daftar voucher miliknya. Throttle ketat
