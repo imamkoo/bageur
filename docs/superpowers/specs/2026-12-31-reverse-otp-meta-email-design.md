@@ -66,11 +66,12 @@ pintas** agar HP membuka WhatsApp dengan token yang benar; PC tidak membuka APK.
 ## Sesi persisten (tidak minta OTP berulang)
 
 - Token Sanctum disimpan di **localStorage** → sesi bertahan lintas restart aplikasi/browser.
-- **TTL token 365 hari** (`AUTH_TOKEN_TTL_DAYS`, default 365) dan **sliding renewal**:
+- **TTL token 90 hari** (`AUTH_TOKEN_TTL_DAYS`, default 90) dan **sliding renewal**:
   `/auth/me` menandai `should_refresh` bila token berumur > 30 hari
   (`AUTH_TOKEN_REFRESH_AFTER_DAYS`); frontend memanggil `POST /auth/refresh` untuk
-  menerbitkan token 365 hari baru dan menghapus yang lama.
-  → Pengguna aktif **tidak pernah** diminta OTP lagi; hanya sesi tak aktif > 365 hari
+  menerbitkan token 90 hari baru dan menghapus yang lama.
+  (Standar industri sesi konsumen: 30–90 hari sliding.)
+  → Pengguna aktif **tidak pernah** diminta OTP lagi; hanya sesi tak aktif > 90 hari
   (atau token dicabut) yang perlu OTP ulang.
 - Saat aplikasi dibuka: cek `/auth/me`. Valid → langsung masuk (tanpa gate).
   401 → bersihkan sesi → gate muncul.
@@ -113,7 +114,7 @@ pintas** agar HP membuka WhatsApp dengan token yang benar; PC tidak membuka APK.
 
 - `app/Support/QrPng.php` (baru; refactor dari `RegistrationProofQr`).
 - `WhatsAppReverseOtpService::start()` → tambah `qr_data_url`.
-- `WhatsAppOtpService::issueSession()` → TTL dari config (365 hari).
+- `WhatsAppOtpService::issueSession()` → TTL dari config (90 hari).
 - `GET /auth/me` → tambah `should_refresh`; `POST /auth/refresh` (baru) rotasi token.
 - `app/Mail/RegistrationProofMail.php` + `resources/views/mail/registration-proof.blade.php` (baru).
 - `app/Jobs/SendRegistrationProofEmail.php` (baru, `ShouldQueue`).
