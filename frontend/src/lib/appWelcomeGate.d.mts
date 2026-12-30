@@ -1,8 +1,6 @@
 export type Audience = 'mitra' | 'peserta'
 
 export type ShouldShowWelcomeScreenParams = {
-  isNative: boolean
-  isStandalone: boolean
   pathname: string
   search?: string
   hasEntered: boolean

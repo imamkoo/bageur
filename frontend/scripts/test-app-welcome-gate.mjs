@@ -6,58 +6,63 @@ import { shouldResumeMitra, shouldShowWelcomeScreen } from '../src/lib/appWelcom
 const root = new URL('../', import.meta.url)
 const read = (path) => readFile(new URL(path, root), 'utf8')
 
-test('welcome gate helper correctly identifies standalone/native root sessions', () => {
-  // Hanya di native atau standalone
+test('welcome gate shows for all platforms including web, unless audience=mitra or hasEntered', () => {
+  // Semua platform (web, native, standalone) di root menampilkan welcome gate
   assert.equal(
-    shouldShowWelcomeScreen({ isNative: false, isStandalone: false, pathname: '/', hasEntered: false }),
-    false,
-    'web browser biasa langsung ke home tanpa welcome gate',
+    shouldShowWelcomeScreen({ pathname: '/', hasEntered: false }),
+    true,
+    'web browser di root harus menampilkan welcome gate',
   )
-
-  // Di native saat awal buka root
   assert.equal(
-    shouldShowWelcomeScreen({ isNative: true, isStandalone: false, pathname: '/', hasEntered: false }),
+    shouldShowWelcomeScreen({ pathname: '/', hasEntered: false }),
     true,
     'native APK di root harus menampilkan welcome gate',
   )
-
-  // Di PWA standalone saat awal buka root
   assert.equal(
-    shouldShowWelcomeScreen({ isNative: false, isStandalone: true, pathname: '/', hasEntered: false }),
+    shouldShowWelcomeScreen({ pathname: '/', hasEntered: false }),
     true,
     'PWA standalone di root harus menampilkan welcome gate',
   )
 
-  // Deep-link / route khusus tidak boleh dihadang
+  // Deep-link / route khusus tidak boleh dihadang welcome gate
   assert.equal(
-    shouldShowWelcomeScreen({ isNative: true, isStandalone: false, pathname: '/booking', hasEntered: false }),
+    shouldShowWelcomeScreen({ pathname: '/booking', hasEntered: false }),
     false,
-    'direct route booking tidak boleh terhadang welcome gate',
+    'direct route booking tidak boleh dihadang welcome gate',
   )
   assert.equal(
-    shouldShowWelcomeScreen({ isNative: true, isStandalone: false, pathname: '/booking/details', hasEntered: false }),
+    shouldShowWelcomeScreen({ pathname: '/booking/details', hasEntered: false }),
     false,
-    'direct route cek kode tidak boleh terhadang welcome gate',
+    'direct route cek kode tidak boleh dihadang welcome gate',
   )
 
-  // Setelah user menekan Daftar atau Cek Kode di sesi ini, tidak boleh muncul lagi
+  // Setelah user memilih peran di sesi ini, tidak boleh muncul lagi
   assert.equal(
-    shouldShowWelcomeScreen({ isNative: true, isStandalone: false, pathname: '/', hasEntered: true }),
+    shouldShowWelcomeScreen({ pathname: '/', hasEntered: true }),
     false,
     'setelah user masuk, welcome gate tidak muncul lagi saat kembali ke root',
   )
 
-  // Pilihan peran yang sudah tersimpan tidak menampilkan gate lagi
+  // audience=mitra: diteruskan ke /mitra oleh shouldResumeMitra, bukan lewat welcome gate
   assert.equal(
     shouldShowWelcomeScreen({
-      isNative: true,
-      isStandalone: false,
       pathname: '/',
       hasEntered: false,
       audience: 'mitra',
     }),
     false,
-    'pilihan peran yang sudah tersimpan tidak menampilkan gate lagi',
+    'audience=mitra diteruskan ke /mitra, tidak lewat welcome gate',
+  )
+
+  // audience=peserta: welcome tetap tampil agar user bisa memilih masuk akun
+  assert.equal(
+    shouldShowWelcomeScreen({
+      pathname: '/',
+      hasEntered: false,
+      audience: 'peserta',
+    }),
+    true,
+    'audience=peserta tetap menampilkan welcome agar user bisa masuk ke halaman akun',
   )
 })
 
@@ -81,10 +86,11 @@ test('welcome screen component provides smooth animated transition with Daftar a
   assert.match(welcomeSource, /SealEmblem/, 'menggunakan SealEmblem yang sama dengan splash')
   assert.match(welcomeSource, /bg-cream/, 'background senada dengan splash')
 
-  // Tiga aksi: peserta, mitra, cek kode
+  // Aksi: peserta, mitra, akun WhatsApp, cek kode
   assert.match(welcomeSource, /Cek Kode/, 'tombol Cek Kode ada')
   assert.match(welcomeSource, /Daftar/, 'tombol Daftar ada')
   assert.match(welcomeSource, /Mitra/, 'tombol Mitra ada')
+  assert.match(welcomeSource, /Masuk dengan WhatsApp/, 'tombol Masuk dengan WhatsApp ada')
 
   // Desain tombol bergaya shadcn/tailwind
   assert.match(welcomeSource, /rounded-full|rounded-2xl|rounded-xl/, 'tombol modern dengan rounded corners')

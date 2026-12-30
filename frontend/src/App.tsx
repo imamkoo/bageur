@@ -132,8 +132,6 @@ function App() {
     ('standalone' in navigator && Boolean(navigator.standalone))
   const isApp = Capacitor.isNativePlatform() || isStandalone
   const showWelcome = shouldShowWelcomeScreen({
-    isNative: Capacitor.getPlatform() === 'android',
-    isStandalone,
     pathname: location.pathname,
     search: location.search,
     hasEntered,
