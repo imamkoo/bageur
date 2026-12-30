@@ -9,9 +9,9 @@ import {
   resendCooldownRemaining,
 } from '../lib/whatsappAuth.mjs'
 
-const inputClass =
-  'mt-1.5 w-full rounded-2xl border border-black/[0.1] bg-white px-4 py-3 text-sm font-medium text-ink shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)] transition placeholder:text-ink/35 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15'
+const inputClass = 'auth-input'
 const labelClass = 'text-xs font-black uppercase tracking-[0.14em] text-ink/60'
+const errorClass = 'mt-3 rounded-xl bg-[#fef2f2] px-3 py-2 text-sm font-semibold text-[#b91c1c]'
 
 type WhatsAppOtpFallbackFormProps = {
   title?: string
@@ -106,9 +106,9 @@ export function WhatsAppOtpFallbackForm({
   }
 
   return (
-    <section className="mt-4 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9">
+    <section className="mt-2 rounded-3xl border border-black/[0.06] bg-white/80 p-5 shadow-sm sm:p-7">
       <h2 className="text-xl font-black tracking-[-0.03em]">{title}</h2>
-      <p className="mt-2 text-sm font-semibold leading-6 text-ink/60">{description}</p>
+      <p className="mt-1 text-sm leading-5 text-ink/60">{description}</p>
 
       {step === 'phone' ? (
         <form onSubmit={(event) => void sendOtp(event)} className="mt-5">
@@ -118,6 +118,7 @@ export function WhatsAppOtpFallbackForm({
               type="tel"
               inputMode="tel"
               autoComplete="tel"
+              enterKeyHint="go"
               value={phone}
               placeholder="Contoh: 081234567890"
               onChange={(event) => setPhone(event.target.value)}
@@ -125,22 +126,20 @@ export function WhatsAppOtpFallbackForm({
             />
           </label>
 
-          {error ? (
-            <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{error}</p>
-          ) : null}
+          {error ? <p role="alert" className={errorClass}>{error}</p> : null}
 
           <button
             type="submit"
             disabled={isSending || !phone}
-            className="mt-6 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+            className="auth-primary-action mt-5"
           >
             {isSending ? 'Mengirim kode...' : 'Kirim kode OTP'}
           </button>
         </form>
       ) : (
         <form onSubmit={(event) => void verifyOtp(event)} className="mt-5">
-          <p className="rounded-2xl bg-white/70 p-4 text-xs font-bold leading-5 text-ink/70">
-            Kode dikirim ke <span className="font-black text-ink">{phone}</span>.
+          <p className="rounded-xl bg-black/[0.04] px-3 py-2 text-xs leading-5 text-ink/70">
+            Jika nomor valid, kode dikirim ke <span className="font-black text-ink">{phone}</span>.
           </p>
 
           <label className="mt-4 flex flex-col gap-1">
@@ -149,6 +148,7 @@ export function WhatsAppOtpFallbackForm({
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
+              enterKeyHint="go"
               maxLength={6}
               value={code}
               placeholder="6 digit kode dari WhatsApp"
@@ -157,27 +157,23 @@ export function WhatsAppOtpFallbackForm({
             />
           </label>
 
-          {error ? (
-            <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{error}</p>
-          ) : null}
-          {info ? (
-            <p className="mt-4 rounded-2xl bg-white/70 p-4 text-xs font-bold leading-5 text-ink/70">{info}</p>
-          ) : null}
+          {error ? <p role="alert" className={errorClass}>{error}</p> : null}
+          {info ? <p role="status" className="mt-2 text-xs leading-5 text-ink/60">{info}</p> : null}
 
           <button
             type="submit"
             disabled={isVerifying || !isCompleteOtp(code)}
-            className="mt-6 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+            className="auth-primary-action mt-5"
           >
             {isVerifying ? 'Memeriksa...' : 'Verifikasi & masuk'}
           </button>
 
-          <div className="mt-4 flex flex-col gap-2 text-center text-xs font-bold">
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3">
             <button
               type="button"
               disabled={isSending || cooldown > 0}
               onClick={() => void sendOtp()}
-              className="text-brand underline disabled:cursor-not-allowed disabled:text-ink/40 disabled:no-underline"
+              className="auth-text-action text-brand disabled:cursor-not-allowed disabled:text-ink/40 disabled:no-underline"
             >
               {cooldown > 0
                 ? `Kirim ulang kode (${cooldown}s)`
@@ -192,23 +188,23 @@ export function WhatsAppOtpFallbackForm({
                 setError('')
                 setInfo('')
               }}
-              className="text-ink/60 underline"
+              className="auth-text-action text-ink/60"
             >
-              Ganti nomor WhatsApp
+              Ganti nomor
             </button>
           </div>
         </form>
       )}
 
       {onUseReverse ? (
-        <div className="mt-4 text-center text-xs font-bold">
-          <button type="button" onClick={onUseReverse} className="text-brand underline">
-            Masuk dengan WhatsApp tanpa mengetik kode
+        <div className="mt-2 flex justify-center">
+          <button type="button" onClick={onUseReverse} className="auth-text-action text-brand">
+            Masuk tanpa mengetik kode
           </button>
         </div>
       ) : null}
 
-      {footer ? <div className="mt-4 border-t border-black/[0.06] pt-4">{footer}</div> : null}
+      {footer ? <div className="mt-4 border-t border-black/[0.06] pt-3">{footer}</div> : null}
     </section>
   )
 }

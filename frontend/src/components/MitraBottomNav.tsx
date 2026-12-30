@@ -1,12 +1,15 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen'
 import { MITRA_TABS, mitraActiveTab } from '../lib/mitraShell.mjs'
 
 export function MitraBottomNav() {
   const { pathname } = useLocation()
+  const isKeyboardOpen = useMobileKeyboardOpen()
   const activeTab = mitraActiveTab(pathname)
 
   return (
     <nav
+      hidden={isKeyboardOpen}
       aria-label="Navigasi Mitra"
       className="mobile-mitra-navigation fixed inset-x-0 bottom-0 z-[60] border-t border-white/10 bg-ink/95 px-3 pt-2 text-white shadow-[0_-8px_30px_rgba(0,0,0,0.32)] backdrop-blur-xl"
     >

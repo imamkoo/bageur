@@ -12,9 +12,9 @@ import { WhatsAppOtpFallbackForm } from './WhatsAppOtpFallbackForm'
 
 const POLL_INTERVAL_MS = 2000
 
-const inputClass =
-  'mt-1.5 w-full rounded-2xl border border-black/[0.1] bg-white px-4 py-3 text-sm font-medium text-ink shadow-[0_10px_24px_-22px_rgba(17,17,17,0.5)] transition placeholder:text-ink/35 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/15'
+const inputClass = 'auth-input'
 const labelClass = 'text-xs font-black uppercase tracking-[0.14em] text-ink/60'
+const errorClass = 'mt-3 rounded-xl bg-[#fef2f2] px-3 py-2 text-sm font-semibold text-[#b91c1c]'
 
 type WhatsAppLoginFormProps = {
   title?: string
@@ -198,9 +198,9 @@ export function WhatsAppLoginForm({
   }
 
   return (
-    <section className="mt-4 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9">
+    <section className="mt-2 rounded-3xl border border-black/[0.06] bg-white/80 p-5 shadow-sm sm:p-7">
       <h2 className="text-xl font-black tracking-[-0.03em]">{title}</h2>
-      <p className="mt-2 text-sm font-semibold leading-6 text-ink/60">{description}</p>
+      <p className="mt-1 text-sm leading-5 text-ink/60">{description}</p>
 
       {step === 'phone' ? (
         <form onSubmit={(event) => void startLogin(event)} className="mt-5">
@@ -210,6 +210,7 @@ export function WhatsAppLoginForm({
               type="tel"
               inputMode="tel"
               autoComplete="tel"
+              enterKeyHint="go"
               value={phone}
               placeholder="Contoh: 081234567890"
               onChange={(event) => setPhone(event.target.value)}
@@ -217,20 +218,14 @@ export function WhatsAppLoginForm({
             />
           </label>
 
-          {error ? (
-            <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{error}</p>
-          ) : null}
+          {error ? <p role="alert" className={errorClass}>{error}</p> : null}
 
-          <button
-            type="submit"
-            disabled={isStarting || !phone}
-            className="mt-6 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
-          >
+          <button type="submit" disabled={isStarting || !phone} className="auth-primary-action mt-5">
             {isStarting ? 'Menyiapkan...' : 'Masuk dengan WhatsApp'}
           </button>
 
-          <div className="mt-4 text-center text-xs font-bold">
-            <button type="button" onClick={() => setMode('otp')} className="text-brand underline">
+          <div className="mt-2 flex justify-center">
+            <button type="button" onClick={() => setMode('otp')} className="auth-text-action text-brand">
               Pakai kode OTP
             </button>
           </div>
@@ -239,25 +234,21 @@ export function WhatsAppLoginForm({
         <div className="mt-5">
           {step === 'waiting' && session ? (
             <>
-              <div className="rounded-2xl bg-white/70 p-4 text-xs font-bold leading-5 text-ink/70">
-                <p>
-                  1. Tekan <span className="font-black text-ink">Buka WhatsApp</span> lalu kirim pesan yang sudah
-                  terisi.
-                </p>
-                <p className="mt-1">2. Kembali ke halaman ini — Anda akan masuk otomatis.</p>
+              <div className="rounded-xl bg-black/[0.04] px-3 py-2 text-xs leading-5 text-ink/70">
+                Buka WhatsApp, kirim pesan yang sudah terisi, lalu kembali ke halaman ini. Anda masuk otomatis.
               </div>
 
-              <p className="mt-4 text-center text-xs font-black uppercase tracking-[0.14em] text-ink/50">
+              <p className="mt-3 text-center text-[11px] font-black uppercase tracking-[0.14em] text-ink/50">
                 Kode Anda
               </p>
-              <p className="mt-1 text-center text-2xl font-black tracking-[0.25em] text-ink">{session.code}</p>
+              <p className="mt-0.5 text-center text-2xl font-black tracking-[0.25em] text-ink">{session.code}</p>
 
               <a
                 href={session.waUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={openWhatsApp}
-                className="mt-4 block w-full rounded-full bg-brand px-6 py-3.5 text-center font-black text-white transition hover:bg-brand-dark"
+                className="auth-primary-action mt-3"
               >
                 Buka WhatsApp
               </a>
@@ -268,19 +259,17 @@ export function WhatsAppLoginForm({
                   : 'Kode kedaluwarsa.'}
               </p>
 
-              {error ? (
-                <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{error}</p>
-              ) : null}
+              {error ? <p role="alert" className={errorClass}>{error}</p> : null}
 
-              <div className="mt-4 flex flex-col gap-2 text-center text-xs font-bold">
-                <button type="button" onClick={copyCode} className="text-brand underline">
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3">
+                <button type="button" onClick={copyCode} className="auth-text-action text-brand">
                   Salin kode
                 </button>
                 <button
                   type="button"
                   disabled={isStarting || resendCooldown > 0}
                   onClick={() => void startLogin()}
-                  className="text-brand underline disabled:cursor-not-allowed disabled:text-ink/40 disabled:no-underline"
+                  className="auth-text-action text-brand disabled:cursor-not-allowed disabled:text-ink/40 disabled:no-underline"
                 >
                   {resendCooldown > 0
                     ? `Kirim ulang kode (${resendCooldown}s)`
@@ -288,32 +277,25 @@ export function WhatsAppLoginForm({
                       ? 'Menyiapkan...'
                       : 'Kirim ulang kode'}
                 </button>
-                <button type="button" onClick={resetToPhone} className="text-ink/60 underline">
-                  Ganti nomor WhatsApp
+                <button type="button" onClick={resetToPhone} className="auth-text-action text-ink/60">
+                  Ganti nomor
                 </button>
               </div>
             </>
           ) : (
             <>
-              <p className="rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">
+              <p className="rounded-xl bg-[#fef2f2] px-3 py-2 text-sm font-semibold text-[#b91c1c]">
                 Kode sudah kedaluwarsa. Minta kode baru untuk masuk.
               </p>
 
-              {error ? (
-                <p className="mt-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">{error}</p>
-              ) : null}
+              {error ? <p role="alert" className={errorClass}>{error}</p> : null}
 
-              <button
-                type="button"
-                disabled={isStarting}
-                onClick={() => void startLogin()}
-                className="mt-4 w-full rounded-full bg-brand px-6 py-3.5 font-black text-white transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
-              >
+              <button type="button" disabled={isStarting} onClick={() => void startLogin()} className="auth-primary-action mt-4">
                 {isStarting ? 'Menyiapkan...' : 'Minta kode baru'}
               </button>
-              <div className="mt-4 text-center text-xs font-bold">
-                <button type="button" onClick={resetToPhone} className="text-ink/60 underline">
-                  Ganti nomor WhatsApp
+              <div className="mt-2 flex justify-center">
+                <button type="button" onClick={resetToPhone} className="auth-text-action text-ink/60">
+                  Ganti nomor
                 </button>
               </div>
             </>
@@ -321,7 +303,7 @@ export function WhatsAppLoginForm({
         </div>
       )}
 
-      {footer ? <div className="mt-4 border-t border-black/[0.06] pt-4">{footer}</div> : null}
+      {footer ? <div className="mt-4 border-t border-black/[0.06] pt-3">{footer}</div> : null}
     </section>
   )
 }

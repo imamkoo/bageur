@@ -51,7 +51,7 @@ export function AppAuthGate({ onCheckCode, onAuthenticated, onBypass }: AppAuthG
   }
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-cream px-6 py-10">
+    <main className="flex min-h-dvh flex-col items-center justify-start overflow-y-auto bg-cream px-4 py-[calc(var(--app-safe-top)+1rem)] pb-[calc(var(--app-safe-bottom)+1.5rem)] sm:justify-center sm:px-6 sm:py-10">
       <div className="w-full max-w-sm">
         <button
           type="button"
@@ -59,7 +59,7 @@ export function AppAuthGate({ onCheckCode, onAuthenticated, onBypass }: AppAuthG
             setRole(null)
             setWhatsappConfigured(null)
           }}
-          className="mb-2 rounded-full px-2 py-1 text-xs font-black uppercase tracking-[0.15em] text-ink/50 transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/20"
+          className="mb-1 min-h-9 rounded-full px-2 py-1 text-xs font-black uppercase tracking-[0.15em] text-ink/50 transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/20"
         >
           ← Ganti peran
         </button>
@@ -70,23 +70,25 @@ export function AppAuthGate({ onCheckCode, onAuthenticated, onBypass }: AppAuthG
           onSuccess={(result) => onAuthenticated(result, role)}
         />
 
-        {canBypassWhatsAppLogin({ configured: whatsappConfigured }) ? (
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5">
+          {canBypassWhatsAppLogin({ configured: whatsappConfigured }) ? (
+            <button
+              type="button"
+              onClick={() => onBypass(role)}
+              className="inline-flex min-h-9 items-center justify-center rounded-xl px-2 py-1 text-center text-xs font-bold text-ink/55 underline decoration-ink/30 underline-offset-2 transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/20"
+            >
+              Lanjut tanpa WhatsApp (sementara)
+            </button>
+          ) : null}
+
           <button
             type="button"
-            onClick={() => onBypass(role)}
-            className="mt-4 w-full rounded-xl px-3 py-2 text-center text-xs font-bold text-ink/50 underline transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/20"
+            onClick={onCheckCode}
+            className="inline-flex min-h-9 items-center justify-center rounded-xl px-2 py-1 text-center text-xs font-bold text-ink/55 transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/20"
           >
-            Lanjut tanpa WhatsApp (sementara)
+            Cek Kode Pendaftaran
           </button>
-        ) : null}
-
-        <button
-          type="button"
-          onClick={onCheckCode}
-          className="mt-2 w-full rounded-xl px-3 py-2 text-center text-xs font-black uppercase tracking-[0.15em] text-ink/40 transition hover:bg-white/70 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/20"
-        >
-          Cek Kode Pendaftaran
-        </button>
+        </div>
       </div>
     </main>
   )

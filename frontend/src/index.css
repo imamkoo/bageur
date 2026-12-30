@@ -140,6 +140,71 @@
 }
 
 @layer components {
+  /* Form autentikasi dipakai lintas halaman (gate, akun, Mitra). Ukuran
+     sentuh dan jarak dijaga sama agar layar kecil tidak terasa penuh. */
+  .auth-input {
+    margin-top: 0.375rem;
+    width: 100%;
+    border-radius: 0.75rem;
+    border: 1px solid rgb(0 0 0 / 12%);
+    background-color: #fff;
+    padding: 0.75rem 1rem;
+    font-size: 16px; /* iOS tidak memperbesar halaman saat fokus */
+    font-weight: 500;
+    color: var(--color-ink, #292524);
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+
+  .auth-input::placeholder {
+    color: rgb(41 37 36 / 38%);
+  }
+
+  .auth-input:focus {
+    border-color: var(--color-brand, #c2410c);
+    outline: none;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand, #c2410c) 16%, transparent);
+  }
+
+  .auth-primary-action {
+    display: flex;
+    min-height: 3rem;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background-color: var(--color-brand, #c2410c);
+    padding: 0.75rem 1.5rem;
+    font-weight: 900;
+    color: #fff;
+    transition: background-color 150ms;
+  }
+
+  .auth-primary-action:hover {
+    background-color: var(--color-brand-dark, #9a3412);
+  }
+
+  .auth-primary-action:disabled {
+    cursor: not-allowed;
+    opacity: 50%;
+  }
+
+  .auth-text-action {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    padding-inline: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: rgb(0 0 0 / 25%);
+    text-underline-offset: 3px;
+    transition: opacity 150ms;
+  }
+
+  .auth-text-action:hover {
+    opacity: 70%;
+  }
+
   .glass-dark {
     border: 1px solid rgb(255 255 255 / 12%);
     background: linear-gradient(135deg, rgb(255 255 255 / 8%), rgb(255 255 255 / 2.5%));

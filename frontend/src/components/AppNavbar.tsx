@@ -3,6 +3,7 @@ import { useMotionValueEvent, useScroll } from 'framer-motion'
 import { useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { icons } from '../assets/projectAssets'
+import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen'
 import { SealEmblem } from './SealEmblem'
 
 const navLinks = [
@@ -25,6 +26,7 @@ export function AppNavbar() {
   const [scrolled, setScrolled] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const location = useLocation()
+  const isKeyboardOpen = useMobileKeyboardOpen()
   const isNative = Capacitor.isNativePlatform()
   const isMobileNavPage =
     location.pathname === '/' ||
@@ -37,6 +39,7 @@ export function AppNavbar() {
 
   return (
     <nav
+      hidden={isKeyboardOpen}
       className={`sticky top-[var(--app-safe-top)] z-50 border-b border-white/10 backdrop-blur-2xl transition-[background-color,box-shadow,padding] duration-500 ${
         isNative && isMobileNavPage ? 'hidden lg:block ' : ''
       }${
