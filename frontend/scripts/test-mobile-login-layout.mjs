@@ -136,3 +136,11 @@ test('auth gate keeps a scrollable, safe-area aware layout', async () => {
   assert.match(gate, /--app-safe-top/, 'menghormati safe area atas')
   assert.match(gate, /--app-safe-bottom/, 'menghormati safe area bawah')
 })
+
+test('booking requires an email and explains it delivers the ticket', async () => {
+  const page = await read('src/pages/BookingPage.tsx')
+
+  assert.doesNotMatch(page, /Alamat Email \(Opsional\)/)
+  assert.match(page, /Email dipakai untuk mengirim tiket & QR pendaftaran\./)
+  assert.match(page, /label="Alamat Email"[\s\S]{0,240}required/)
+})

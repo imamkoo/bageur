@@ -1098,7 +1098,7 @@ export function BookingPage() {
                     onChange={updateValue}
                   />
                 )}
-                <Field label="Alamat Email (Opsional)" name="email" value={values.email} error={errors.email} placeholder="email@anda.com" type="email" onChange={updateValue} />
+                <Field label="Alamat Email" note="Email dipakai untuk mengirim tiket & QR pendaftaran." name="email" value={values.email} error={errors.email} placeholder="email@anda.com" type="email" inputMode="email" required onChange={updateValue} />
 
                 {needsPersonalDocs ? (
                   <div className="mt-2 rounded-[26px] border border-[#f59e0b]/30 bg-[#fff7ed]/60 p-5">
@@ -1554,7 +1554,9 @@ function validate(values: FormValues, priceBySlug: Record<string, number>): Form
     nextErrors.university_id = 'Pilih universitas/kampus Anda.'
   }
 
-  if (values.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+  if (!values.email.trim()) {
+    nextErrors.email = 'Email wajib diisi. Email dipakai untuk mengirim tiket & QR pendaftaran.'
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
     nextErrors.email = 'Format alamat email belum sesuai.'
   }
 
@@ -1622,13 +1624,16 @@ type FieldProps = {
   type?: string
   inputMode?: 'text' | 'numeric' | 'tel' | 'email' | 'url' | 'search' | 'decimal' | 'none'
   maxLength?: number
+  required?: boolean
+  note?: string
   onChange: (name: keyof FormValues, value: string) => void
 }
 
-function Field({ label, name, value, placeholder, error, type = 'text', inputMode, maxLength, onChange }: FieldProps) {
+function Field({ label, name, value, placeholder, error, type = 'text', inputMode, maxLength, required, note, onChange }: FieldProps) {
   return (
     <label className="flex min-w-0 flex-col gap-2 font-bold text-[#292524]">
       {label}
+      {note ? <span className="-mt-1 text-xs font-semibold text-[#292524]/70">{note}</span> : null}
       <input
         name={name}
         type={type}
@@ -1637,6 +1642,7 @@ function Field({ label, name, value, placeholder, error, type = 'text', inputMod
         aria-invalid={Boolean(error)}
         inputMode={inputMode}
         maxLength={maxLength}
+        required={required}
         onChange={(event) => onChange(name, event.target.value)}
         className="w-full min-w-0 rounded-full border border-black/15 px-5 py-4 font-semibold outline-none transition focus:border-[#c2410c] focus:ring-4 focus:ring-[#f59e0b]/10 aria-[invalid=true]:border-[#dc2626]"
       />
