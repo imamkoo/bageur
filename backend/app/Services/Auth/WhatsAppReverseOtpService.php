@@ -26,6 +26,14 @@ final class WhatsAppReverseOtpService
     ) {}
 
     /**
+     * Reverse OTP siap dipakai bila nomor WhatsApp Business resmi terisi.
+     */
+    public function isConfigured(): bool
+    {
+        return $this->businessPhone() !== '';
+    }
+
+    /**
      * @return array{phone: string, code: string, wa_url: string, token: string, expires_in: int, cooldown_seconds: int}
      */
     public function start(string $rawPhone): array

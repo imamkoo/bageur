@@ -6,6 +6,8 @@ use App\Exceptions\WhatsAppOtpException;
 use App\Http\Controllers\Controller;
 use App\Services\Auth\WhatsAppOtpService;
 use App\Services\Auth\WhatsAppReverseOtpService;
+use App\Services\WhatsApp\GreenApiClient;
+use App\Services\WhatsApp\MetaCloudApiSender;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -99,6 +101,41 @@ class WhatsAppAuthController extends Controller
                 ? 'Login WhatsApp berhasil.'
                 : 'Status login WhatsApp.',
             'data' => $data,
+        ]);
+    }
+
+    public function me(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Sesi aktif.',
+            'data' => [
+                'name' => (string) $user->name,
+                'phone_number' => (string) $user->phone_number,
+                'is_mitra' => $user->isMitra(),
+            ],
+        ]);
+    }
+
+    /**
+     * Apakah login WhatsApp bisa dipakai, tanpa membocorkan detail config.
+     * Dipakai frontend untuk menampilkan bypass sementara selama belum diisi.
+     */
+    public function whatsappStatus(WhatsAppReverseOtpService $reverseOtpService): JsonResponse
+    {
+        $driver = strtolower(trim((string) config('whatsapp.driver', 'green_api')));
+        $textOtpReady = $driver === 'meta'
+            ? app(MetaCloudApiSender::class)->isConfigured()
+            : app(GreenApiClient::class)->isConfigured();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Status login WhatsApp.',
+            'data' => [
+                'configured' => $reverseOtpService->isConfigured() || $textOtpReady,
+            ],
         ]);
     }
 

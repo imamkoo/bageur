@@ -70,7 +70,7 @@ test('participant account page shows registrations, QR proof, and continue payme
   assert.match(source, /logoutWhatsAppSession/)
 })
 
-test('app exposes /akun route and WhatsApp login entry from welcome screen', async () => {
+test('app exposes /akun route and WhatsApp login lives in the auth gate', async () => {
   const [app, welcome, navbar] = await Promise.all([
     read('src/App.tsx'),
     read('src/components/AppWelcomeScreen.tsx'),
@@ -79,7 +79,8 @@ test('app exposes /akun route and WhatsApp login entry from welcome screen', asy
 
   assert.match(app, /path="\/akun"/)
   assert.match(app, /ParticipantAccountPage/)
-  assert.match(welcome, /Masuk dengan WhatsApp/)
+  assert.match(app, /AppAuthGate/)
+  assert.doesNotMatch(welcome, /Masuk dengan WhatsApp/)
   assert.match(navbar, /to: '\/akun', label: 'Akun'/)
 })
 

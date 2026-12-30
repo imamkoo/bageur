@@ -1,14 +1,29 @@
-import { AnimatePresence, domAnimation, LazyMotion } from 'framer-motion'
+import { domAnimation, LazyMotion } from 'framer-motion'
 import { Capacitor } from '@capacitor/core'
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ErrorInfo, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ErrorInfo, type ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { AppAuthGate, type AuthRole } from './components/AppAuthGate'
 import { AppUpdatePrompt } from './components/AppUpdatePrompt'
-import { AppWelcomeScreen } from './components/AppWelcomeScreen'
-import { shouldResumeMitra, shouldShowWelcomeScreen } from './lib/appWelcomeGate.mjs'
-import { readAudience, saveAudience } from './lib/mitraSession.mjs'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
 import { ScrollProgress } from './components/motion/ScrollProgress'
 import { HomePage } from './pages/HomePage'
+import { getAuthMe, type WhatsAppLoginResult } from './lib/api'
+import {
+  clearGuestEntry,
+  GUEST_ENTRY_CHANGE_EVENT,
+  readGuestEntry,
+  saveGuestEntry,
+  shouldShowAuthGate,
+} from './lib/appAuthGate.mjs'
+import {
+  finishMitraSession,
+  readAudience,
+  readMitraToken,
+  SESSION_CHANGE_EVENT,
+  saveAudience,
+  saveAuthUser,
+} from './lib/mitraSession.mjs'
+import { shouldResumeMitra } from './lib/mitraShell.mjs'
 
 const TermsPage = lazy(() =>
   import('./pages/LegalPages').then((module) => ({ default: module.TermsPage })),
@@ -119,33 +134,83 @@ class AppErrorBoundary extends Component<{ children: ReactNode }, AppErrorBounda
   }
 }
 
+function subscribeSessionChange(callback: () => void) {
+  window.addEventListener(SESSION_CHANGE_EVENT, callback)
+
+  return () => window.removeEventListener(SESSION_CHANGE_EVENT, callback)
+}
+
+function getSessionSnapshot() {
+  return readMitraToken() !== null
+}
+
+function subscribeGuestEntryChange(callback: () => void) {
+  window.addEventListener(GUEST_ENTRY_CHANGE_EVENT, callback)
+
+  return () => window.removeEventListener(GUEST_ENTRY_CHANGE_EVENT, callback)
+}
+
+function getGuestEntrySnapshot() {
+  return readGuestEntry()
+}
+
 function App() {
   const location = useLocation()
   const navigate = useNavigate()
-  const [hasEntered, setHasEntered] = useState(
-    () => window.location.pathname !== '/' || window.location.search !== '',
-  )
+  const hasSession = useSyncExternalStore(subscribeSessionChange, getSessionSnapshot, () => false)
+  const guestEntry = useSyncExternalStore(subscribeGuestEntryChange, getGuestEntrySnapshot, () => false)
   const [audience, setAudience] = useState(() => readAudience())
   const resumedRef = useRef(false)
   const isStandalone =
     window.matchMedia?.('(display-mode: standalone)').matches ||
     ('standalone' in navigator && Boolean(navigator.standalone))
   const isApp = Capacitor.isNativePlatform() || isStandalone
-  const showWelcome = shouldShowWelcomeScreen({
+  const showAuthGate = shouldShowAuthGate({
     pathname: location.pathname,
     search: location.search,
-    hasEntered,
-    audience,
+    hasSession,
+    guestEntry,
   })
+
+  // Token tersimpan diverifikasi ke server; token kedaluwarsa mengakhiri sesi.
+  useEffect(() => {
+    if (!hasSession) return
+
+    let active = true
+
+    getAuthMe()
+      .then((me) => {
+        if (active) saveAuthUser(me)
+      })
+      .catch((error: unknown) => {
+        if (!active) return
+
+        const status =
+          error && typeof error === 'object' && 'status' in error
+            ? (error as { status?: number }).status
+            : null
+
+        if (status === 401) {
+          finishMitraSession()
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [hasSession])
 
   useEffect(() => {
     if (resumedRef.current) return
     resumedRef.current = true
 
-    if (shouldResumeMitra({ audience, isApp, pathname: location.pathname, search: location.search })) {
+    if (
+      hasSession &&
+      shouldResumeMitra({ audience, isApp, pathname: location.pathname, search: location.search })
+    ) {
       navigate('/mitra', { replace: true })
     }
-  }, [audience, isApp, location.pathname, location.search, navigate])
+  }, [audience, hasSession, isApp, location.pathname, location.search, navigate])
 
   useEffect(() => {
     if (Capacitor.isNativePlatform()) {
@@ -157,76 +222,66 @@ function App() {
     }
   }, [])
 
-  function enterHome() {
-    setHasEntered(true)
+  function handleAuthenticated(_result: WhatsAppLoginResult, role: AuthRole) {
+    clearGuestEntry()
+    saveAudience(role)
+    setAudience(role)
+    navigate(role === 'mitra' ? '/mitra' : '/', { replace: true })
+  }
+
+  function handleBypass(role: AuthRole) {
+    saveGuestEntry()
+    saveAudience(role)
+    setAudience(role)
+    navigate(role === 'mitra' ? '/mitra' : '/')
   }
 
   function checkCode() {
-    setHasEntered(true)
     navigate('/booking/details')
-  }
-
-  function choosePeserta() {
-    saveAudience('peserta')
-    setAudience('peserta')
-    enterHome()
-  }
-
-  function chooseMitra() {
-    saveAudience('mitra')
-    setAudience('mitra')
-    navigate('/mitra')
-  }
-
-  function chooseAccount() {
-    saveAudience('peserta')
-    setAudience('peserta')
-    setHasEntered(true)
-    navigate('/akun')
   }
 
   return (
     <LazyMotion features={domAnimation} strict>
-      <ScrollProgress />
-      <AppErrorBoundary>
-        <Suspense fallback={<PageFallback />}>
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/booking" element={<BookingPage />} />
-            <Route path="/booking/finished" element={<BookingFinishedPage />} />
-            <Route path="/booking/details" element={<BookingDetailsPage />} />
-            <Route path="/communities" element={<CommunitiesPage />} />
-            <Route path="/districts" element={<DistrictDetailsPage />} />
-            <Route path="/districts/:slug" element={<DistrictDetailsPage />} />
-            <Route path="/batches/full" element={<BatchFullPage />} />
-            <Route path="/batches/closed" element={<BatchClosedPage />} />
-            <Route path="/batches/:slug" element={<BatchDetailsPage />} />
-            <Route path="/terms" element={<TermsPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/support" element={<SupportPage />} />
-            <Route path="/akun" element={<ParticipantAccountPage />} />
-            <Route path="/mitra" element={<MitraShell />}>
-              <Route index element={<MitraPage />} />
-              <Route path="daftar" element={<MitraDaftarPage />} />
-              <Route path="peserta" element={<MitraParticipantsPage />} />
-              <Route path="akun" element={<MitraAkunPage />} />
-              <Route path="checkout" element={<MitraCheckoutPage />} />
-              <Route path="pesanan/:kode" element={<MitraOrderPage />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </Suspense>
-      </AppErrorBoundary>
-      <AnimatePresence mode="sync">
-        {showWelcome ? (
-          <AppWelcomeScreen
-            onEnterHome={choosePeserta}
-            onEnterMitra={chooseMitra}
-            onEnterAccount={chooseAccount}
-            onCheckCode={checkCode}
-          />
-        ) : null}
-      </AnimatePresence>
+      {showAuthGate ? (
+        <AppAuthGate
+          onCheckCode={checkCode}
+          onAuthenticated={handleAuthenticated}
+          onBypass={handleBypass}
+        />
+      ) : (
+        <>
+          <ScrollProgress />
+          <AppErrorBoundary>
+            <Suspense fallback={<PageFallback />}>
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/booking" element={<BookingPage />} />
+                <Route path="/booking/finished" element={<BookingFinishedPage />} />
+                <Route path="/booking/details" element={<BookingDetailsPage />} />
+                <Route path="/communities" element={<CommunitiesPage />} />
+                <Route path="/districts" element={<DistrictDetailsPage />} />
+                <Route path="/districts/:slug" element={<DistrictDetailsPage />} />
+                <Route path="/batches/full" element={<BatchFullPage />} />
+                <Route path="/batches/closed" element={<BatchClosedPage />} />
+                <Route path="/batches/:slug" element={<BatchDetailsPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/support" element={<SupportPage />} />
+                <Route path="/akun" element={<ParticipantAccountPage />} />
+                <Route path="/mitra" element={<MitraShell />}>
+                  <Route index element={<MitraPage />} />
+                  <Route path="daftar" element={<MitraDaftarPage />} />
+                  <Route path="peserta" element={<MitraParticipantsPage />} />
+                  <Route path="akun" element={<MitraAkunPage />} />
+                  <Route path="checkout" element={<MitraCheckoutPage />} />
+                  <Route path="pesanan/:kode" element={<MitraOrderPage />} />
+                </Route>
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </AppErrorBoundary>
+        </>
+      )}
       <PwaUpdatePrompt />
       <AppUpdatePrompt />
     </LazyMotion>

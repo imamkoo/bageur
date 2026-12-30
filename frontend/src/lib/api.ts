@@ -615,6 +615,28 @@ export async function logoutWhatsAppSession(): Promise<void> {
   await apiRequest<null>('/auth/logout', { method: 'POST' })
 }
 
+export type AuthMe = {
+  name: string
+  phone_number: string
+  is_mitra: boolean
+}
+
+export async function getAuthMe(): Promise<AuthMe> {
+  const response = await apiRequest<AuthMe>('/auth/me')
+
+  return response.data
+}
+
+export type WhatsAppLoginStatus = {
+  configured: boolean
+}
+
+export async function getWhatsAppLoginStatus(): Promise<WhatsAppLoginStatus> {
+  const response = await apiRequest<WhatsAppLoginStatus>('/auth/whatsapp/status')
+
+  return response.data
+}
+
 export type ParticipantRegistration = {
   id: number
   registration_code: string | null

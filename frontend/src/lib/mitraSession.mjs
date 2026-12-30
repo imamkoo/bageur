@@ -1,9 +1,17 @@
+import { clearGuestEntry } from './appAuthGate.mjs'
+
 export const MITRA_TOKEN_STORAGE_KEY = 'bageur:mitra-token'
 export const AUDIENCE_STORAGE_KEY = 'bageur:audience'
 export const AUTH_USER_STORAGE_KEY = 'bageur:auth-user'
+export const SESSION_CHANGE_EVENT = 'bageur:session-change'
 
 // Fallback saat storage ditolak (mode privat/quota): sesi tetap jalan sampai app ditutup.
 let memoryToken = null
+
+function notifySessionChange() {
+  if (typeof globalThis.window === 'undefined') return
+  globalThis.window.dispatchEvent(new Event(SESSION_CHANGE_EVENT))
+}
 
 function safeStorage(storage) {
   return storage ?? (typeof globalThis.localStorage === 'undefined' ? null : globalThis.localStorage)
@@ -36,6 +44,8 @@ export function saveMitraToken(token, storage) {
   } catch {
     // Penyimpanan ditolak: token tetap dipakai dari memori sampai app ditutup.
   }
+
+  notifySessionChange()
 }
 
 export function clearMitraToken(storage) {
@@ -46,6 +56,8 @@ export function clearMitraToken(storage) {
   } catch {
     // Tidak ada yang bisa dilakukan bila penyimpanan ditolak.
   }
+
+  notifySessionChange()
 }
 
 export function readAudience(storage) {
@@ -122,6 +134,8 @@ export function finishMitraSession(storage) {
   clearMitraToken(storage)
   clearAuthUser(storage)
   saveAudience('peserta', storage)
+  // Bypass sementara ikut berakhir agar logout selalu kembali ke gate login.
+  clearGuestEntry()
 }
 
 export function shouldClearMitraToken(error) {

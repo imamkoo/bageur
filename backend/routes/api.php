@@ -84,11 +84,15 @@ Route::middleware('throttle:10,1,wa-otp-verify')->post('/auth/whatsapp/verify-ot
 Route::middleware('throttle:10,1,wa-reverse-start')->post('/auth/whatsapp/reverse/start', [WhatsAppAuthController::class, 'startReverse']);
 Route::middleware('throttle:120,1,wa-reverse-status')->get('/auth/whatsapp/reverse/status', [WhatsAppAuthController::class, 'reverseStatus']);
 
+// Status siap/tidaknya login WhatsApp (tanpa detail config), untuk bypass sementara.
+Route::middleware('throttle:120,1,wa-status')->get('/auth/whatsapp/status', [WhatsAppAuthController::class, 'whatsappStatus']);
+
 // Webhook WhatsApp Cloud API Meta (verifikasi + pesan masuk).
 Route::get('/webhooks/whatsapp/meta', [WhatsAppWebhookController::class, 'verify']);
 Route::post('/webhooks/whatsapp/meta', [WhatsAppWebhookController::class, 'receive']);
 
 Route::middleware(['auth:sanctum', 'throttle:60,1,wa-session'])->group(function () {
+    Route::get('/auth/me', [WhatsAppAuthController::class, 'me']);
     Route::post('/auth/logout', [WhatsAppAuthController::class, 'logout']);
     Route::get('/participant/registrations', [ParticipantController::class, 'registrations']);
 });

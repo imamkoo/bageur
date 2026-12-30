@@ -9,6 +9,7 @@ export type StorageLike = {
 export const MITRA_TOKEN_STORAGE_KEY: string
 export const AUDIENCE_STORAGE_KEY: string
 export const AUTH_USER_STORAGE_KEY: string
+export const SESSION_CHANGE_EVENT: string
 
 export type AuthUser = {
   name: string | null
