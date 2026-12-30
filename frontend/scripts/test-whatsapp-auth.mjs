@@ -41,8 +41,21 @@ test('WhatsApp login form uses reverse OTP without typing a code', async () => {
   assert.match(source, /waUrl/)
   assert.match(source, /POLL_INTERVAL_MS/)
   assert.match(source, /Kirim ulang kode/)
+  assert.match(source, /Capacitor\.isNativePlatform\(\)/)
+  assert.match(source, /WhatsAppOtpFallbackForm/)
+  assert.match(source, /Pakai kode OTP/)
   assert.doesNotMatch(source, /Kode OTP/)
   assert.doesNotMatch(source, /inputMode="numeric"/)
+})
+
+test('OTP fallback form remains available as a backup login method', async () => {
+  const source = await read('src/components/WhatsAppOtpFallbackForm.tsx')
+
+  assert.match(source, /requestWhatsAppOtp/)
+  assert.match(source, /verifyWhatsAppOtp/)
+  assert.match(source, /Kode OTP/)
+  assert.match(source, /Kirim ulang kode/)
+  assert.match(source, /onUseReverse/)
 })
 
 test('participant account page shows registrations, QR proof, and continue payment', async () => {

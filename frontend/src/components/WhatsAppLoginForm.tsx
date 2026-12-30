@@ -8,6 +8,7 @@ import {
 } from '../lib/api'
 import { saveAudience, saveAuthUser, saveMitraToken } from '../lib/mitraSession.mjs'
 import { isValidIndonesianPhone, normalizeIndonesianPhone } from '../lib/phone'
+import { WhatsAppOtpFallbackForm } from './WhatsAppOtpFallbackForm'
 
 const POLL_INTERVAL_MS = 2000
 
@@ -44,6 +45,7 @@ export function WhatsAppLoginForm({
   footer,
   onSuccess,
 }: WhatsAppLoginFormProps) {
+  const [mode, setMode] = useState<'reverse' | 'otp'>('reverse')
   const [step, setStep] = useState<'phone' | 'waiting' | 'expired'>('phone')
   const [phone, setPhone] = useState('')
   const [session, setSession] = useState<ReverseSession | null>(null)
@@ -183,6 +185,18 @@ export function WhatsAppLoginForm({
     window.location.assign(session.waUrl)
   }
 
+  if (mode === 'otp') {
+    return (
+      <WhatsAppOtpFallbackForm
+        title={title}
+        description="Kami akan mengirim kode OTP 6 digit ke WhatsApp Anda."
+        footer={footer}
+        onSuccess={onSuccess}
+        onUseReverse={() => setMode('reverse')}
+      />
+    )
+  }
+
   return (
     <section className="mt-4 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9">
       <h2 className="text-xl font-black tracking-[-0.03em]">{title}</h2>
@@ -214,6 +228,12 @@ export function WhatsAppLoginForm({
           >
             {isStarting ? 'Menyiapkan...' : 'Masuk dengan WhatsApp'}
           </button>
+
+          <div className="mt-4 text-center text-xs font-bold">
+            <button type="button" onClick={() => setMode('otp')} className="text-brand underline">
+              Pakai kode OTP
+            </button>
+          </div>
         </form>
       ) : (
         <div className="mt-5">
