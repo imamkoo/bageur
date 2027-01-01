@@ -67,6 +67,15 @@ class CircleCiDeployConfigTests(unittest.TestCase):
         android = workflow.split("- android:", 1)[1]
         self.assertIn("deploy-cpanel", android, "android harus menunggu deploy-cpanel agar endpoint clear-cache sudah terpasang")
 
+    def test_android_job_builds_signed_aab_for_play_store(self):
+        block = _job_block(_config(), "android")
+        self.assertIn("bundleRelease", block)
+        self.assertIn("outputs/bundle/release", block)
+        self.assertIn("BAGEUR-${VERSION}.aab", block)
+        self.assertIn("BAGEUR-*.aab", block)
+        release = block[block.index("GitHub Release"):block.index("Upload APK ke server")]
+        self.assertIn("$AAB", release)
+
     def test_no_ftp_credentials_anywhere(self):
         text = _config()
         self.assertNotIn("CPANEL_FTP_PASSWORD", text)

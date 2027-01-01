@@ -30,6 +30,23 @@ FASE C — Distribusi ke HP
 
 ---
 
+## 0.1. Output build: APK dan AAB
+
+CircleCI membangun dua file sekaligus:
+
+| File | Fungsi |
+|---|---|
+| `BAGEUR-<versi>.apk` | Distribusi langsung ke HP (GitHub Release + server) |
+| `BAGEUR-<versi>.aab` | Upload ke Google Play Store (Android App Bundle) |
+| `BAGEUR-<versi>.aab.sha256` | Checksum SHA-256 untuk verifikasi serah terima |
+
+AAB tidak diunggah ke server APK. Ketiganya disimpan sebagai artifact CircleCI;
+APK dan AAB juga dilampirkan ke GitHub Release. Untuk checklist penyerahan ke
+pengelola akun Google Play, lihat
+[`PLAYSTORE-HANDOVER.md`](./PLAYSTORE-HANDOVER.md).
+
+---
+
 ## FASE A — Persiapan sekali saja
 
 ### A.1. Pastikan keystore release aman (wajib)

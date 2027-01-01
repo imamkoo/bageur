@@ -350,7 +350,7 @@ jobs:
             pnpm run build
             npx cap sync android
             cd android
-            # Versi APK naik otomatis tiap build agar notifikasi update
+            # Versi aplikasi naik otomatis tiap build agar notifikasi update
             # (AppUpdatePrompt) selalu menunjuk APK yang selaras dengan web
             # yang baru di-deploy. Nomor build CircleCI monoton per project.
             CURRENT_CODE=$(grep -oP 'versionCode \K[0-9]+' app/build.gradle)
@@ -359,8 +359,8 @@ jobs:
             sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/" app/build.gradle
             sed -i -E "s/versionName \"[^\"]+\"/versionName \"${MAJOR_MINOR}.${VERSION_CODE}\"/" app/build.gradle
             grep -nE 'versionCode|versionName' app/build.gradle
-            ./gradlew assembleRelease --no-daemon 2>&1
-            find . -name '*.apk' -type f
+            ./gradlew assembleRelease bundleRelease --no-daemon 2>&1
+            find . \( -name '*.apk' -o -name '*.aab' \) -type f
       - save_cache:
           name: Save Gradle cache
           key: gradle-v1-{{ checksum "frontend/android/build.gradle" }}-{{ checksum "frontend/android/variables.gradle" }}
@@ -368,20 +368,33 @@ jobs:
             - ~/.gradle/caches
             - ~/.gradle/wrapper
       - run:
-          name: Extract APK metadata
+          name: Extract APK + AAB metadata
           command: |
             set -euo pipefail
             APK=$(find frontend/android/app/build/outputs/apk/release -name '*-release.apk' -type f | head -1)
+            AAB=$(find frontend/android/app/build/outputs/bundle/release -name '*.aab' -type f | head -1)
             VERSION=$(grep -oP 'versionName "\K[^"]+' frontend/android/app/build.gradle)
             cp "$APK" "BAGEUR-${VERSION}.apk"
-            ls -lh "BAGEUR-${VERSION}.apk"
+            cp "$AAB" "BAGEUR-${VERSION}.aab"
+            ls -lh "BAGEUR-${VERSION}.apk" "BAGEUR-${VERSION}.aab"
+            sha256sum "BAGEUR-${VERSION}.aab" > "BAGEUR-${VERSION}.aab.sha256"
+            cat "BAGEUR-${VERSION}.aab.sha256"
       - store_artifacts:
           path: BAGEUR-*.apk
+      - store_artifacts:
+          path: BAGEUR-*.aab
+      - store_artifacts:
+          path: BAGEUR-*.aab.sha256
       - run:
           name: GitHub Release
           command: |
             set -euo pipefail
             APK=$(find . -maxdepth 1 -name 'BAGEUR-*.apk' -type f | head -1)
+            AAB=$(find . -maxdepth 1 -name 'BAGEUR-*.aab' -type f | head -1)
+            CHECKSUM=$(find . -maxdepth 1 -name 'BAGEUR-*.aab.sha256' -type f | head -1)
+            if [ -z "$APK" ] || [ -z "$AAB" ] || [ -z "$CHECKSUM" ]; then
+              echo "ERROR: APK/AAB/checksum tidak lengkap"; exit 1
+            fi
             VERSION=$(basename "$APK" .apk | sed 's/BAGEUR-//')
             # install gh CLI resmi, deterministik
             if ! command -v gh >/dev/null 2>&1; then
@@ -394,13 +407,13 @@ jobs:
             export GH_TOKEN="$GITHUB_TOKEN"
             if gh release view "v$VERSION" --repo imamkoo/bageur >/dev/null 2>&1; then
               echo "Release v$VERSION sudah ada; upsert asset."
-              gh release upload "v$VERSION" "$APK" --clobber --repo imamkoo/bageur
+              gh release upload "v$VERSION" "$APK" "$AAB" "$CHECKSUM" --clobber --repo imamkoo/bageur
             else
               gh release create "v$VERSION" \
                 --repo imamkoo/bageur \
                 --title "v$VERSION" \
                 --notes "CircleCI build." \
-                "$APK"
+                "$APK" "$AAB" "$CHECKSUM"
             fi
       - run:
           name: Upload APK ke server
