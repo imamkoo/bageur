@@ -67,7 +67,8 @@ test('participant account page shows registrations, QR proof, and continue payme
   const source = await read('src/pages/ParticipantAccountPage.tsx')
 
   assert.match(source, /getParticipantRegistrations/)
-  assert.match(source, /WhatsAppLoginForm/)
+  assert.doesNotMatch(source, /WhatsAppLoginForm/, 'akun peserta tidak meminta login WhatsApp')
+  assert.match(source, /<Navigate to="\/booking\/details" replace \/>/, 'peserta tanpa sesi langsung ke cek kode')
   assert.match(source, /qr_image/)
   assert.match(source, /Lanjutkan pembayaran/)
   assert.match(source, /\/booking\/details\?code=/)
@@ -75,11 +76,12 @@ test('participant account page shows registrations, QR proof, and continue payme
   assert.match(source, /logoutWhatsAppSession/)
 })
 
-test('app exposes /akun route and WhatsApp login lives in the auth gate', async () => {
-  const [app, welcome, navbar] = await Promise.all([
+test('app exposes /akun route and the auth gate no longer asks for WhatsApp login', async () => {
+  const [app, welcome, navbar, gate] = await Promise.all([
     read('src/App.tsx'),
     read('src/components/AppWelcomeScreen.tsx'),
     read('src/components/AppNavbar.tsx'),
+    read('src/components/AppAuthGate.tsx'),
   ])
 
   assert.match(app, /path="\/akun"/)
@@ -87,12 +89,13 @@ test('app exposes /akun route and WhatsApp login lives in the auth gate', async 
   assert.match(app, /AppAuthGate/)
   assert.doesNotMatch(welcome, /Masuk dengan WhatsApp/)
   assert.match(navbar, /to: '\/akun', label: 'Akun'/)
+  assert.doesNotMatch(gate, /WhatsAppLoginForm/)
 })
 
-test('mitra login defaults to WhatsApp OTP with PIN fallback', async () => {
+test('mitra login uses PIN directly without WhatsApp login', async () => {
   const source = await read('src/components/MitraLoginForm.tsx')
 
-  assert.match(source, /WhatsAppLoginForm/)
+  assert.doesNotMatch(source, /WhatsAppLoginForm/, 'mitra tidak diminta login WhatsApp')
   assert.match(source, /Masuk dengan PIN/)
   assert.match(source, /mitraLogin|login\(/)
 })

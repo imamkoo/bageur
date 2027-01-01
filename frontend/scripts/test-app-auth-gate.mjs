@@ -104,15 +104,16 @@ test('welcome screen keeps the brand look without a standalone WhatsApp button',
   assert.match(welcomeSource, /useReducedMotion/)
 })
 
-test('auth gate asks for WhatsApp login after choosing a role, with a temporary bypass', async () => {
+test('auth gate enters the app directly for each role without WhatsApp login', async () => {
   const gateSource = await read('src/components/AppAuthGate.tsx')
 
-  assert.match(gateSource, /WhatsAppLoginForm/)
-  assert.match(gateSource, /getWhatsAppLoginStatus/)
-  assert.match(gateSource, /canBypassWhatsAppLogin/)
-  assert.match(gateSource, /Lanjut tanpa WhatsApp/)
-  assert.match(gateSource, /Ganti peran/)
-  assert.match(gateSource, /onCheckCode|Cek Kode/)
+  assert.match(gateSource, /AppWelcomeScreen/)
+  assert.match(gateSource, /onBypass\('peserta'\)/)
+  assert.match(gateSource, /onBypass\('mitra'\)/)
+  assert.match(gateSource, /onCheckCode/)
+  assert.doesNotMatch(gateSource, /WhatsAppLoginForm/)
+  assert.doesNotMatch(gateSource, /getWhatsAppLoginStatus/)
+  assert.doesNotMatch(gateSource, /Lanjut tanpa WhatsApp/)
 })
 
 test('App renders the auth gate instead of the routes, driven by the stored session', async () => {
@@ -143,8 +144,9 @@ test('boot renews the session token when the backend asks for a refresh', async 
   assert.match(app, /refreshAuthToken/)
 })
 
-test('sends participants to their orders and mitra to the mitra dashboard', async () => {
+test('entering as mitra opens the mitra dashboard and peserta goes straight to home', async () => {
   const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
 
-  assert.match(app, /navigate\(role === 'mitra' \? '\/mitra' : '\/akun'\)/)
+  assert.match(app, /navigate\(role === 'mitra' \? '\/mitra' : '\/'\)/)
+  assert.doesNotMatch(app, /handleAuthenticated/, 'tidak ada langkah login WhatsApp di gate')
 })

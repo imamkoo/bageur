@@ -7,9 +7,8 @@ import { AppUpdatePrompt } from './components/AppUpdatePrompt'
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt'
 import { ScrollProgress } from './components/motion/ScrollProgress'
 import { HomePage } from './pages/HomePage'
-import { getAuthMe, refreshAuthToken, type WhatsAppLoginResult } from './lib/api'
+import { getAuthMe, refreshAuthToken } from './lib/api'
 import {
-  clearGuestEntry,
   GUEST_ENTRY_CHANGE_EVENT,
   readGuestEntry,
   saveGuestEntry,
@@ -237,13 +236,6 @@ function App() {
     }
   }, [])
 
-  function handleAuthenticated(_result: WhatsAppLoginResult, role: AuthRole) {
-    clearGuestEntry()
-    saveAudience(role)
-    setAudience(role)
-    navigate(role === 'mitra' ? '/mitra' : '/akun')
-  }
-
   function handleBypass(role: AuthRole) {
     saveGuestEntry()
     saveAudience(role)
@@ -260,7 +252,6 @@ function App() {
       {showAuthGate ? (
         <AppAuthGate
           onCheckCode={checkCode}
-          onAuthenticated={handleAuthenticated}
           onBypass={handleBypass}
         />
       ) : (

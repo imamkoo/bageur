@@ -111,8 +111,9 @@ test('login forms keep secondary actions in one compact wrap row', async () => {
 
   assert.match(mitraForm, /flex-wrap/, 'aksi sekunder mitra tidak menumpuk satu per baris')
   assert.match(mitraForm, /p-5/, 'padding kartu login mitra lebih ringkas di layar kecil')
-  assert.match(gate, /flex-wrap/, 'aksi sekunder gate tidak menumpuk satu per baris')
-  assert.match(gate, /min-h-dvh[\s\S]{0,200}overflow-y-auto|overflow-y-auto/, 'gate bisa digulir saat keyboard muncul')
+  assert.doesNotMatch(gate, /WhatsAppLoginForm/, 'gate langsung masuk tanpa form WhatsApp')
+  assert.match(gate, /onBypass\('peserta'\)/, 'peserta langsung masuk')
+  assert.match(gate, /onBypass\('mitra'\)/, 'mitra langsung ke halaman Mitra')
   assert.match(mitraForm, /Jadi Mitra/, 'ajakan panjang disingkat tanpa hilang fungsinya')
   assert.match(mitraForm, /aria-label="Belum punya akun\? Beli voucher untuk menjadi Mitra"/, 'nama aksi tetap jelas bagi pembaca layar')
   assert.match(mitraForm, /Mode peserta/, 'tautan kembali ke peserta singkat')
@@ -130,11 +131,11 @@ test('WhatsApp login states use the compact shared form and action layout', asyn
   assert.match(otp, /flex-wrap[^\n]*>[\s\S]*?Kirim ulang kode[\s\S]*?Ganti nomor/, 'opsi OTP dibungkus dalam baris responsif')
 })
 
-test('auth gate keeps a scrollable, safe-area aware layout', async () => {
-  const gate = await read('src/components/AppAuthGate.tsx')
+test('welcome screen keeps a scrollable, safe-area aware layout', async () => {
+  const welcome = await read('src/components/AppWelcomeScreen.tsx')
 
-  assert.match(gate, /--app-safe-top/, 'menghormati safe area atas')
-  assert.match(gate, /--app-safe-bottom/, 'menghormati safe area bawah')
+  assert.match(welcome, /--app-safe-top/, 'menghormati safe area atas')
+  assert.match(welcome, /--app-safe-bottom/, 'menghormati safe area bawah')
 })
 
 test('booking requires an email and explains it delivers the ticket', async () => {

@@ -44,7 +44,7 @@ export function AppWelcomeScreen({ onEnterPeserta, onEnterMitra, onCheckCode }: 
       >
         <h1 className="text-2xl font-black tracking-[-0.02em] text-ink">Selamat datang</h1>
         <p className="mt-2 text-sm font-semibold leading-6 text-ink/60">
-          Pilih peran Anda, lalu masuk dengan WhatsApp.
+          Pilih peran Anda untuk melanjutkan.
         </p>
       </m.div>
 

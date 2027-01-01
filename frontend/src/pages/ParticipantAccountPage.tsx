@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
-import { WhatsAppLoginForm } from '../components/WhatsAppLoginForm'
 import { getParticipantRegistrations, logoutWhatsAppSession, resendRegistrationProofEmail, type ParticipantRegistration } from '../lib/api'
 import { educationLevelLabel } from '../lib/educationLevel.mjs'
 import {
@@ -24,7 +23,6 @@ export function ParticipantAccountPage() {
   const [registrations, setRegistrations] = useState<ParticipantRegistration[]>([])
   const [isLoading, setIsLoading] = useState(() => readMitraToken() !== null)
   const [error, setError] = useState('')
-  const [sessionExpired, setSessionExpired] = useState(false)
   const [proofState, setProofState] = useState<
     Record<number, { status: 'sending' | 'sent' | 'error'; message?: string }>
   >({})
@@ -47,7 +45,6 @@ export function ParticipantAccountPage() {
           finishMitraSession()
           setHasToken(false)
           setUser(null)
-          setSessionExpired(true)
         } else {
           setError(err instanceof Error ? err.message : 'Pendaftaran belum dapat dimuat.')
         }
@@ -94,31 +91,16 @@ export function ParticipantAccountPage() {
     }
   }
 
+  if (!hasToken) {
+    return <Navigate to="/booking/details" replace />
+  }
+
   return (
     <>
       <AppNavbar />
       <main className="min-h-[calc(100vh-73px)] bg-cream px-5 py-10">
         <div className="mx-auto w-full max-w-[860px]">
-          {!hasToken ? (
-            <>
-              {sessionExpired ? (
-                <p className="mb-4 rounded-2xl bg-[#fef2f2] p-4 text-sm font-bold text-[#b91c1c]">
-                  Sesi Anda berakhir. Silakan masuk kembali dengan WhatsApp.
-                </p>
-              ) : null}
-              <WhatsAppLoginForm
-                title="Masuk ke Akun Peserta"
-                description="Masukkan nomor WhatsApp yang Anda pakai saat mendaftar untuk melihat pendaftaran, status pembayaran, dan bukti QR."
-                onSuccess={() => {
-                  setUser(readAuthUser())
-                  setHasToken(true)
-                  setIsLoading(true)
-                  setSessionExpired(false)
-                }}
-              />
-            </>
-          ) : (
-            <div className="space-y-6">
+          <div className="space-y-6">
               <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)]">
                 <p className="text-xs font-black uppercase tracking-[0.14em] text-ink/50">Akun Peserta</p>
                 <p className="mt-1 text-lg font-black">{user?.name ?? 'Peserta'}</p>
@@ -272,8 +254,7 @@ export function ParticipantAccountPage() {
                   </section>
                 )
               })}
-            </div>
-          )}
+          </div>
         </div>
       </main>
     </>
