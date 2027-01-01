@@ -35,13 +35,15 @@ test('plugin native AppInstallSource tersedia dan membaca installer', async () =
   assert.match(buildGradle, /com\.google\.android\.play:app-update:2\.1\.0/)
 })
 
-test('AppUpdatePrompt memakai plugin native dan menyembunyikan unduh APK di Play Store', async () => {
+test('AppUpdatePrompt hanya memakai Play Store dan tidak menawarkan unduh APK', async () => {
   const prompt = await read('src/components/AppUpdatePrompt.tsx')
 
   assert.match(prompt, /registerPlugin<\w+>\('AppInstallSource'\)/)
   assert.match(prompt, /isDirectInstall/)
   assert.match(prompt, /getInstaller/)
   assert.match(prompt, /startInAppUpdate/)
-  assert.match(prompt, /Play Store/)
-  assert.match(prompt, /Unduh APK/)
+  assert.match(prompt, /Pembaruan tersedia di Play Store/)
+  assert.doesNotMatch(prompt, /Unduh APK/)
+  assert.doesNotMatch(prompt, /apk_url/)
+  assert.doesNotMatch(prompt, /getAppVersion/)
 })

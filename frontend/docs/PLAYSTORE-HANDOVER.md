@@ -92,7 +92,20 @@ mengirimkannya ke partner.
 6. Untuk update berikutnya: kirim AAB baru dengan `versionCode` lebih tinggi
    dan upload key yang sama.
 
-## 7. Template pesan serah terima
+## 7. Alur update setelah rilis Play Store
+
+1. Setiap push ke `main` menjalankan CircleCI dan membangun APK + AAB baru
+   dengan `versionCode` yang lebih tinggi.
+2. Ambil AAB terbaru dari GitHub Release atau artifact CircleCI.
+3. Upload AAB ke Play Console: **Internal testing** dulu, lalu **Production**.
+4. Pengguna yang memasang dari Play Store mendapat update lewat Play Store;
+   aplikasi menampilkan tombol **Perbarui sekarang** saat Play In-App Update
+   mendeteksi versi baru.
+5. Aplikasi yang dipasang di luar Play Store (sideload) tidak lagi menampilkan
+   tombol **Unduh APK**. Untuk pindah ke jalur Play Store, pengguna perlu
+   uninstall APK lama lalu install dari Play Store.
+
+## 8. Template pesan serah terima
 
 > Halo, berikut paket upload BAGEUR ke Play Store:
 > - AAB: `BAGEUR-<versi>.aab`

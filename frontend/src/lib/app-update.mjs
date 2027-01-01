@@ -5,9 +5,9 @@
 export const PLAY_STORE_INSTALLER = 'com.android.vending'
 
 /**
- * True bila aplikasi boleh memperbarui dirinya dengan mengunduh APK langsung.
- * Instalasi dari Play Store (installer `com.android.vending`) mengembalikan false;
- * selain itu (sideload, browser, package installer, atau tidak diketahui) true.
+ * True bila aplikasi bukan instalasi Play Store (sideload/browser/unknown).
+ * Instalasi dari Play Store (installer `com.android.vending`) mengembalikan false.
+ * Instalasi non-Play Store tidak menampilkan prompt unduh APK.
  */
 export function isDirectInstall(installer) {
   return installer !== PLAY_STORE_INSTALLER
