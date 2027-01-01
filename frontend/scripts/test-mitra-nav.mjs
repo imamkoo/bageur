@@ -24,7 +24,7 @@ test('mitra page is discoverable in the public navbar', () => {
 test('mitra is not a tab in the peserta bottom navigation', () => {
   assert.doesNotMatch(mobileNav, /to="\/mitra"/)
   assert.doesNotMatch(mobileNav, /<span>Mitra<\/span>/)
-  assert.match(mobileNav, /grid-cols-3/)
+  assert.match(mobileNav, /grid-cols-4/)
 })
 
 test('home page offers a Mode Mitra entry for mobile', () => {

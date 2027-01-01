@@ -144,9 +144,9 @@ test('boot renews the session token when the backend asks for a refresh', async 
   assert.match(app, /refreshAuthToken/)
 })
 
-test('entering as mitra opens the mitra dashboard and peserta goes straight to home', async () => {
+test('entering as mitra opens the mitra dashboard and peserta goes straight to akun', async () => {
   const app = await readFile(new URL('../src/App.tsx', import.meta.url), 'utf8')
 
-  assert.match(app, /navigate\(role === 'mitra' \? '\/mitra' : '\/'\)/)
+  assert.match(app, /navigate\(role === 'mitra' \? '\/mitra' : '\/akun'\)/)
   assert.doesNotMatch(app, /handleAuthenticated/, 'tidak ada langkah login WhatsApp di gate')
 })

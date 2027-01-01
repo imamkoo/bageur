@@ -113,7 +113,7 @@ export function MobileAppNavigation() {
         aria-label="Navigasi aplikasi"
         className="mobile-app-navigation fixed inset-x-0 bottom-0 z-[60] border-t border-white/15 bg-primary-strong/95 px-3 pt-2 text-white shadow-[0_-8px_30px_rgba(0,0,0,0.24)] backdrop-blur-xl lg:hidden"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-3 gap-2 pb-[calc(var(--app-safe-bottom)+0.5rem)]">
+        <div className="mx-auto grid max-w-lg grid-cols-4 gap-2 pb-[calc(var(--app-safe-bottom)+0.5rem)]">
           <Link
             to="/"
             aria-label="Beranda"
@@ -133,6 +133,14 @@ export function MobileAppNavigation() {
             <SearchIcon />
             <span>Cek Kode</span>
           </button>
+          <Link
+            to="/akun"
+            aria-label="Akun peserta"
+            className="flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-bold text-white/85 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30"
+          >
+            <UserIcon />
+            <span>Akun</span>
+          </Link>
           <Link
             to="/support"
             aria-label="Bantuan dan pengaduan"
@@ -207,6 +215,10 @@ function HomeIcon() {
 
 function SearchIcon() {
   return <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+}
+
+function UserIcon() {
+  return <svg aria-hidden="true" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
 }
 
 function HelpIcon() {

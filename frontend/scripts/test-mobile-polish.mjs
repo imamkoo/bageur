@@ -54,7 +54,7 @@ test('requested campaign copy appears on home', () => {
   assert.match(homeHero, /Satu Anak · Satu Halaman/)
 })
 
-test('native home and district pages render a three-action mobile navigation', () => {
+test('native home and district pages render a four-action mobile navigation', () => {
   const nav = read('src/components/MobileAppNavigation.tsx')
   return nav.then((source) => {
     assert.match(homePage, /<MobileAppNavigation\s*\/>/)
@@ -62,6 +62,7 @@ test('native home and district pages render a three-action mobile navigation', (
     assert.match(source, /Capacitor\.isNativePlatform\(\)/)
     assert.match(source, /Beranda/)
     assert.match(source, /Cek Kode/)
+    assert.match(source, /Akun/)
     assert.match(source, /Bantuan/)
     assert.doesNotMatch(source, /Kecamatan/)
     assert.match(source, /role="dialog"/)

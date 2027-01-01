@@ -240,7 +240,7 @@ function App() {
     saveGuestEntry()
     saveAudience(role)
     setAudience(role)
-    navigate(role === 'mitra' ? '/mitra' : '/')
+    navigate(role === 'mitra' ? '/mitra' : '/akun')
   }
 
   function checkCode() {

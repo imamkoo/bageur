@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
+import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { getParticipantRegistrations, logoutWhatsAppSession, resendRegistrationProofEmail, type ParticipantRegistration } from '../lib/api'
 import { educationLevelLabel } from '../lib/educationLevel.mjs'
 import {
@@ -12,6 +13,7 @@ import {
 } from '../lib/mitraSession.mjs'
 import { formatRupiah } from '../lib/payment'
 import { paymentStatusUi } from '../lib/paymentStatusUi'
+import { BookingDetailsPage } from './BookingDetailsPage'
 
 function statusLabel(status: ParticipantRegistration['payment_status']) {
   return paymentStatusUi[status]?.label ?? status
@@ -92,7 +94,7 @@ export function ParticipantAccountPage() {
   }
 
   if (!hasToken) {
-    return <Navigate to="/booking/details" replace />
+    return <BookingDetailsPage />
   }
 
   return (
@@ -257,6 +259,7 @@ export function ParticipantAccountPage() {
           </div>
         </div>
       </main>
+      <MobileAppNavigation />
     </>
   )
 }

@@ -68,7 +68,8 @@ test('participant account page shows registrations, QR proof, and continue payme
 
   assert.match(source, /getParticipantRegistrations/)
   assert.doesNotMatch(source, /WhatsAppLoginForm/, 'akun peserta tidak meminta login WhatsApp')
-  assert.match(source, /<Navigate to="\/booking\/details" replace \/>/, 'peserta tanpa sesi langsung ke cek kode')
+  assert.match(source, /<BookingDetailsPage \/>/, 'peserta tanpa sesi melihat halaman cek pendaftaran di /akun')
+  assert.match(source, /<MobileAppNavigation \/>/, 'akun peserta punya navigasi bawah di APK')
   assert.match(source, /qr_image/)
   assert.match(source, /Lanjutkan pembayaran/)
   assert.match(source, /\/booking\/details\?code=/)
