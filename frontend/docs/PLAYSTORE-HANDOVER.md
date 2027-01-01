@@ -92,18 +92,94 @@ mengirimkannya ke partner.
 6. Untuk update berikutnya: kirim AAB baru dengan `versionCode` lebih tinggi
    dan upload key yang sama.
 
-## 7. Alur update setelah rilis Play Store
+## 7. Alur update otomatis (push `main` → Play Store → prompt update)
 
-1. Setiap push ke `main` menjalankan CircleCI dan membangun APK + AAB baru
-   dengan `versionCode` yang lebih tinggi.
-2. Ambil AAB terbaru dari GitHub Release atau artifact CircleCI.
-3. Upload AAB ke Play Console: **Internal testing** dulu, lalu **Production**.
-4. Pengguna yang memasang dari Play Store mendapat update lewat Play Store;
-   aplikasi menampilkan tombol **Perbarui sekarang** saat Play In-App Update
-   mendeteksi versi baru.
-5. Aplikasi yang dipasang di luar Play Store (sideload) tidak lagi menampilkan
-   tombol **Unduh APK**. Untuk pindah ke jalur Play Store, pengguna perlu
-   uninstall APK lama lalu install dari Play Store.
+### 7.1 Gambaran alur
+
+```
+push ke main
+  │
+  ├─ CircleCI: backend, backend-mysql, frontend, deploy-tooling
+  ├─ deploy-cpanel: deploy backend + web
+  └─ android (setelah deploy-cpanel hijau)
+       ├─ build APK + AAB, versionCode naik otomatis
+       ├─ GitHub Release: BAGEUR-<versi>.apk/.aab/.sha256
+       ├─ Upload AAB ke Play Store (jika secret Play tersedia)
+       │    ├─ PLAY_TRACK=internal (default)
+       │    ├─ buat edit → upload AAB → update track → commit
+       │    └─ Play Console memproses release
+       ├─ upload APK ke server + clear cache app-version
+       └─ selesai
+              │
+              ▼
+Play Store mendeteksi versi baru
+              │
+              ▼
+HP yang memasang aplikasi dari Play Store membuka aplikasi
+              │
+              ▼
+AppUpdatePrompt: "Pembaruan tersedia di Play Store"
+                 + tombol "Perbarui sekarang"
+```
+
+### 7.2 Persiapan sekali (wajib sebelum auto-upload aktif)
+
+1. Partner upload AAB pertama secara manual ke Play Console → **Internal
+   testing**. Auto-upload tidak bisa membuat aplikasi baru; aplikasi dan package
+   `id.followtheline.bageur` harus sudah terdaftar di Play Console.
+2. Buat **service account** di Google Cloud, aktifkan **Google Play Android
+   Developer API**, lalu buat key JSON service account.
+3. Di Play Console → **Users and permissions**, undang email service account
+   dengan izin release ke track **Internal testing** (atau Production nanti).
+4. Di CircleCI project → **Environment Variables**, isi:
+   - `PLAY_SERVICE_ACCOUNT_JSON_B64` — isi file JSON service account yang sudah
+     di-base64 menjadi satu baris.
+   - `PLAY_TRACK` — `internal` (default kalau tidak diisi).
+   - Opsional `PLAY_RELEASE_STATUS` — `completed` (default), `draft`,
+     `inProgress`, atau `halted`.
+   - Opsional `PLAY_USER_FRACTION` — `0.1`–`1` untuk staged rollout bila
+     `PLAY_RELEASE_STATUS=inProgress`.
+   - Opsional `PLAY_RELEASE_NOTES` — catatan rilis; default dibuat otomatis
+     dari versi dan commit.
+   - Opsional `PLAY_RELEASE_LANGUAGE` — `id-ID` (default).
+5. Jangan menaruh JSON service account di repo, chat, atau artifact. Hanya di
+   CircleCI environment variables.
+
+### 7.3 Setiap kali ada update
+
+1. Commit + push ke `main`.
+2. Tunggu CircleCI hijau. Job `android` akan:
+   - build APK + AAB dengan `versionCode` lebih tinggi;
+   - membuat GitHub Release;
+   - upload AAB ke Play Console bila `PLAY_SERVICE_ACCOUNT_JSON_B64` ada;
+   - bila secret belum diisi, langkah upload dilewati dan pipeline tetap hijau;
+     AAB tetap tersedia di GitHub Release/artifact.
+3. Cek log step **Upload AAB ke Play Store (Internal testing)**:
+   - sukses: `Berhasil upload AAB ke Play Store: package=... versionCode=... track=internal status=completed`
+   - gagal: job `android` merah; perbaiki izin/service account lalu push ulang
+     atau upload AAB manual.
+4. Buka Play Console → **Testing → Internal testing**; pastikan release baru
+   muncul dan dibagikan ke tester.
+5. Di HP yang memasang aplikasi dari Play Store (bukan sideload):
+   - buka aplikasi setelah Play Store selesai memproses release;
+   - `AppUpdatePrompt` menampilkan **Pembaruan tersedia di Play Store**;
+   - tekan **Perbarui sekarang** untuk menjalankan Play In-App Update.
+6. Untuk naik ke Production nanti: ubah `PLAY_TRACK=production` di CircleCI,
+   atau promote release dari Internal testing ke Production di Play Console.
+
+### 7.4 Catatan penting
+
+- Prompt update hanya muncul di aplikasi yang terpasang dari Play Store. APK
+  sideload tidak lagi menampilkan tombol **Unduh APK**.
+- Play Store bisa butuh waktu memproses release; prompt muncul saat aplikasi
+  dibuka setelah Play Store mendeteksi update tersedia.
+- Auto-upload memakai `versionCode` dari AAB yang di-build; jangan upload manual
+  AAB dengan `versionCode` sama/lebih rendah.
+- Untuk mematikan auto-upload sementara, kosongkan/hapus
+  `PLAY_SERVICE_ACCOUNT_JSON_B64`; pipeline tetap build AAB dan GitHub Release.
+- Untuk pindah dari APK sideload ke Play Store, pengguna perlu uninstall APK
+  lama lalu install dari Play Store (terutama bila Play App Signing memakai
+  kunci baru dari Google).
 
 ## 8. Template pesan serah terima
 

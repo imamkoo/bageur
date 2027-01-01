@@ -268,6 +268,9 @@ jobs:
       - run:
           name: Tests
           command: cd frontend && pnpm run test
+      - run:
+          name: Tests uploader Play Store
+          command: node --test .github/scripts/test_upload_play_store.mjs
 
   android:
     executor: node-env
@@ -415,6 +418,26 @@ jobs:
                 --notes "CircleCI build." \
                 "$APK" "$AAB" "$CHECKSUM"
             fi
+      - run:
+          name: Upload AAB ke Play Store (Internal testing)
+          command: |
+            set -euo pipefail
+            if [ -z "${PLAY_SERVICE_ACCOUNT_JSON_B64:-}" ]; then
+              echo "PLAY_SERVICE_ACCOUNT_JSON_B64 kosong; lewati upload Play Store."
+              exit 0
+            fi
+            AAB=$(find . -maxdepth 1 -name 'BAGEUR-*.aab' -type f | head -1)
+            if [ -z "$AAB" ]; then
+              echo "ERROR: AAB tidak ditemukan"; exit 1
+            fi
+            PACKAGE=$(grep -oP 'applicationId "\K[^"]+' frontend/android/app/build.gradle)
+            VERSION=$(basename "$AAB" .aab | sed 's/BAGEUR-//')
+            NOTES="${PLAY_RELEASE_NOTES:-Pembaruan BAGEUR ${VERSION} dari commit ${CIRCLE_SHA1:0:7}.}"
+            node .github/scripts/upload_play_store.mjs \
+              --aab "$AAB" \
+              --package "$PACKAGE" \
+              --track "${PLAY_TRACK:-internal}" \
+              --notes "$NOTES"
       - run:
           name: Upload APK ke server
           command: |

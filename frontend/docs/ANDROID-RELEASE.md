@@ -45,6 +45,17 @@ APK dan AAB juga dilampirkan ke GitHub Release. Untuk checklist penyerahan ke
 pengelola akun Google Play, lihat
 [`PLAYSTORE-HANDOVER.md`](./PLAYSTORE-HANDOVER.md).
 
+### 0.2. Auto-upload AAB ke Play Store (Internal testing)
+
+Setelah GitHub Release, job `android` otomatis mengunggah AAB ke Play Console
+bila CircleCI env var `PLAY_SERVICE_ACCOUNT_JSON_B64` tersedia. Default track
+adalah `internal`; ubah `PLAY_TRACK` bila ingin track lain. Bila secret belum
+diisi, langkah upload dilewati dan pipeline tetap hijau.
+
+Alur lengkap, persiapan service account, dan cara kerja prompt **Perbarui
+sekarang** ada di
+[`PLAYSTORE-HANDOVER.md`](./PLAYSTORE-HANDOVER.md) bagian 7.
+
 ---
 
 ## FASE A — Persiapan sekali saja

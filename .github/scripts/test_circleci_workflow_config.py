@@ -76,6 +76,22 @@ class CircleCiDeployConfigTests(unittest.TestCase):
         release = block[block.index("GitHub Release"):block.index("Upload APK ke server")]
         self.assertIn("$AAB", release)
 
+    def test_android_job_uploads_aab_to_play_internal_track(self):
+        block = _job_block(_config(), "android")
+        release = block.index("GitHub Release")
+        play = block.index("Upload AAB ke Play Store")
+        self.assertLess(release, play, "upload Play Store harus setelah AAB dibuat")
+        step = block[play:]
+        self.assertIn("PLAY_SERVICE_ACCOUNT_JSON_B64", step)
+        self.assertIn("upload_play_store.mjs", step)
+        self.assertIn("PLAY_TRACK:-internal", step)
+        self.assertIn("BAGEUR-*.aab", step)
+        self.assertIn("exit 0", step)
+
+    def test_frontend_job_runs_play_store_uploader_tests(self):
+        block = _job_block(_config(), "frontend")
+        self.assertIn("node --test .github/scripts/test_upload_play_store.mjs", block)
+
     def test_no_ftp_credentials_anywhere(self):
         text = _config()
         self.assertNotIn("CPANEL_FTP_PASSWORD", text)
