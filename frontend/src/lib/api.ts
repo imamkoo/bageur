@@ -3,6 +3,7 @@ import { readMitraToken } from './mitraSession.mjs'
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api').replace(/\/$/, '')
 const lastRegistrationKey = 'bageur:last-registration'
+const localRegistrationsKey = 'bageur:peserta-registrations'
 
 const GENERIC_REQUEST_ERROR = 'Permintaan belum dapat diproses. Silakan coba lagi.'
 const SERVER_ERROR = 'Layanan sedang mengalami kendala. Silakan coba beberapa saat lagi.'
@@ -1033,8 +1034,106 @@ export async function fetchSchoolNameMatches(params: {
   return response.data
 }
 
+export type LocalParticipantRegistration = {
+  id: number
+  registration_code: string | null
+  payment_reference?: string | null
+  name: string
+  phone_number: string
+  school_name?: string | null
+  edition?: string | null
+  education_level: string
+  institution_type?: string | null
+  page_number: number | null
+  status: PaymentUiStatus
+  total_payment: number
+  payment_expires_at?: string | null
+  district_name?: string | null
+  batch_name?: string | null
+  created_at?: string | null
+  updated_at?: string | null
+}
+
+function relationName(value: unknown): string | null {
+  if (typeof value === 'string') {
+    return value.trim() === '' ? null : value
+  }
+
+  if (value && typeof value === 'object' && 'name' in value) {
+    const name = (value as { name?: unknown }).name
+    return typeof name === 'string' && name.trim() !== '' ? name : null
+  }
+
+  return null
+}
+
+function toLocalRegistration(registration: Registration): LocalParticipantRegistration {
+  return {
+    id: registration.id,
+    registration_code: registration.registration_code ?? null,
+    payment_reference: registration.payment_reference ?? null,
+    name: registration.name,
+    phone_number: registration.phone_number,
+    school_name: registration.school_name ?? null,
+    edition: registration.edition ?? null,
+    education_level: registration.education_level,
+    institution_type: registration.institution_type ?? null,
+    page_number: registration.page_number ?? null,
+    status: registration.status,
+    total_payment: registration.total_payment,
+    payment_expires_at: registration.payment_expires_at ?? null,
+    district_name: relationName(registration.district),
+    batch_name: relationName(registration.batch),
+    created_at: registration.created_at ?? null,
+    updated_at: registration.updated_at ?? null,
+  }
+}
+
+export function saveLocalRegistration(registration: Registration) {
+  try {
+    const snapshot = toLocalRegistration(registration)
+    const existing = getLocalRegistrations()
+    const next = [
+      snapshot,
+      ...existing.filter((item) => {
+        if (item.id === snapshot.id) return false
+        if (snapshot.registration_code && item.registration_code === snapshot.registration_code) return false
+        return true
+      }),
+    ].slice(0, 20)
+
+    localStorage.setItem(localRegistrationsKey, JSON.stringify(next))
+  } catch {
+    // Penyimpanan ditolak: data tetap tersedia lewat sessionStorage.
+  }
+}
+
+export function getLocalRegistrations(): LocalParticipantRegistration[] {
+  try {
+    const raw = localStorage.getItem(localRegistrationsKey)
+
+    if (!raw) {
+      return []
+    }
+
+    const parsed: unknown = JSON.parse(raw)
+
+    if (!Array.isArray(parsed)) {
+      return []
+    }
+
+    return parsed.filter(
+      (item): item is LocalParticipantRegistration =>
+        Boolean(item) && typeof item === 'object' && typeof (item as { name?: unknown }).name === 'string',
+    )
+  } catch {
+    return []
+  }
+}
+
 export function saveLastRegistration(registration: Registration) {
   sessionStorage.setItem(lastRegistrationKey, JSON.stringify(registration))
+  saveLocalRegistration(registration)
 }
 
 export function getLastRegistration(): Registration | null {

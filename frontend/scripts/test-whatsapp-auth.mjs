@@ -63,18 +63,26 @@ test('OTP fallback form remains available as a backup login method', async () =>
   assert.match(source, /onUseReverse/)
 })
 
-test('participant account page shows registrations, QR proof, and continue payment', async () => {
+test('participant account page is a profile with local registrations and optional WhatsApp connect', async () => {
   const source = await read('src/pages/ParticipantAccountPage.tsx')
+  const api = await read('src/lib/api.ts')
 
   assert.match(source, /getParticipantRegistrations/)
-  assert.doesNotMatch(source, /WhatsAppLoginForm/, 'akun peserta tidak meminta login WhatsApp')
-  assert.match(source, /<BookingDetailsPage \/>/, 'peserta tanpa sesi melihat halaman cek pendaftaran di /akun')
+  assert.match(source, /getLocalRegistrations/)
+  assert.match(source, /getWhatsAppLoginStatus/)
+  assert.doesNotMatch(source, /BookingDetailsPage/, 'akun peserta bukan duplikat halaman cek kode')
+  assert.match(source, /Sambungkan WhatsApp/)
+  assert.match(source, /<WhatsAppLoginForm/, 'login WhatsApp opsional lewat tombol sambungkan')
+  assert.match(source, /disabled=\{!whatsappConfigured\}/, 'tombol sambung nonaktif selama WhatsApp belum siap')
   assert.match(source, /<MobileAppNavigation \/>/, 'akun peserta punya navigasi bawah di APK')
   assert.match(source, /qr_image/)
   assert.match(source, /Lanjutkan pembayaran/)
   assert.match(source, /\/booking\/details\?code=/)
   assert.match(source, /educationLevelLabel/)
   assert.match(source, /logoutWhatsAppSession/)
+  assert.match(api, /export function getLocalRegistrations/)
+  assert.match(api, /export function saveLocalRegistration/)
+  assert.match(api, /saveLocalRegistration\(registration\)/, 'setiap pendaftaran tersimpan ikut masuk profil perangkat')
 })
 
 test('app exposes /akun route and the auth gate no longer asks for WhatsApp login', async () => {
