@@ -120,7 +120,14 @@ def upload_chunks(
 
             try:
                 with urllib.request.urlopen(request, timeout=timeout) as response:
-                    results.append((response.status, response.read().decode("utf-8", "replace")))
+                    status = response.status
+                    body = response.read().decode("utf-8", "replace")
+                results.append((status, body))
+                # Server bisa menyelesaikan arsip lebih awal bila staging masih
+                # menyimpan potongan dari percobaan sebelumnya. Jangan kirim sisa
+                # potongan setelah server menyatakan OK.
+                if status == 200 and body.startswith("OK"):
+                    return results
                 break
             except urllib.error.HTTPError as error:
                 try:

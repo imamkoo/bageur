@@ -50,6 +50,26 @@ class UploadChunksTests(unittest.TestCase):
             self.assertEqual(len(results), 3)
             self.assertEqual(len(calls), 3)
 
+    def test_stops_sending_after_server_confirms_archive_complete(self):
+        with TemporaryDirectory() as temp_dir:
+            chunks = _make_chunks(Path(temp_dir), [b"a" * 10, b"b" * 20, b"c" * 30])
+            calls = []
+
+            def fake_urlopen(request, timeout):
+                calls.append(request.get_full_url())
+                response = MagicMock()
+                response.status = 200
+                response.read.return_value = b"OK extracted=2"
+                response.__enter__ = lambda self=response: self
+                response.__exit__ = lambda *args: False
+                return response
+
+            with patch("upload_chunks.urllib.request.urlopen", side_effect=fake_urlopen):
+                results = upload_chunks(chunks, "f" * 64, "https://example.test/x", "tok")
+
+            self.assertEqual(len(calls), 1)
+            self.assertEqual(results, [(200, "OK extracted=2")])
+
     def test_permanent_error_is_not_retried(self):
         import urllib.error
 
