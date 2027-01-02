@@ -38,6 +38,7 @@ type ParticipantRow = {
   voucher_code: string
   name: string
   phone_number: string
+  email: string
   edition: string
   district_id: string
   education_level: EducationLevel
@@ -69,6 +70,7 @@ function newRow(edition: string, districtId: string): ParticipantRow {
     voucher_code: '',
     name: '',
     phone_number: '',
+    email: '',
     edition,
     district_id: districtId,
     education_level: 'SMA',
@@ -92,6 +94,12 @@ function validateRow(row: ParticipantRow): RowErrors {
 
   if (!isValidIndonesianPhone(row.phone_number)) {
     errors.phone_number = 'Nomor WhatsApp tidak valid.'
+  }
+
+  if (!row.email.trim()) {
+    errors.email = 'Email wajib diisi untuk mengirim tiket & QR pendaftaran.'
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.email.trim())) {
+    errors.email = 'Format email tidak valid.'
   }
 
   if (!row.district_id) {
@@ -124,6 +132,7 @@ function toBulkItem(row: ParticipantRow): BulkRegistrationItem {
     voucher_code: row.voucher_code,
     name: row.name.trim(),
     phone_number: normalizeIndonesianPhone(row.phone_number),
+    email: row.email.trim(),
     edition: row.edition,
     district_id: Number(row.district_id),
     education_level: row.education_level,
@@ -430,6 +439,23 @@ export function MitraDaftarPage() {
                   </label>
 
                   <label className="flex flex-col gap-1">
+                    <span className={labelClass}>Email Peserta</span>
+                    <input
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      value={row.email}
+                      placeholder="peserta@email.com"
+                      onChange={(event) => updateRow(row.id, 'email', event.target.value)}
+                      className={inputClass}
+                    />
+                    <span className="text-[11px] font-semibold text-ink/45">
+                      Tiket pendaftaran (kode + QR) dikirim ke email ini.
+                    </span>
+                    {errors.email ? <span className={errorClass}>{errors.email}</span> : null}
+                  </label>
+
+                  <label className="flex flex-col gap-1">
                     <span className={labelClass}>Kecamatan</span>
                     <select
                       value={row.district_id}
@@ -536,15 +562,30 @@ export function MitraDaftarPage() {
                 </div>
 
                 {result ? (
-                  <p
-                    className={`mt-3 rounded-2xl p-3 text-xs font-bold ${
-                      result.success ? 'bg-[#ecfdf5] text-[#047857]' : 'bg-[#fef2f2] text-[#b91c1c]'
-                    }`}
-                  >
-                    {result.success
-                      ? `Berhasil. Kode pendaftaran: ${result.registration_code ?? '-'}`
-                      : `Gagal: ${result.error ?? 'Tidak diketahui'}`}
-                  </p>
+                  result.success ? (
+                    <div className="mt-3 rounded-2xl bg-[#ecfdf5] p-3 text-xs font-bold text-[#047857]">
+                      <p>
+                        Berhasil. Kode pendaftaran: {result.registration_code ?? '-'}. Tiket &amp; QR dikirim ke email
+                        peserta.
+                      </p>
+                      {result.registration_code ? (
+                        <a
+                          href={`https://wa.me/${normalizeIndonesianPhone(row.phone_number)}?text=${encodeURIComponent(
+                            `Halo ${row.name}, pendaftaran Anda berhasil.\nKode pendaftaran: ${result.registration_code}\nCek status: ${window.location.origin}/booking/details?code=${encodeURIComponent(result.registration_code)}`,
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="mt-2 inline-flex rounded-full bg-brand px-3.5 py-1.5 text-[11px] font-black text-white transition hover:bg-brand-dark"
+                        >
+                          Kirim ke WhatsApp
+                        </a>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <p className="mt-3 rounded-2xl bg-[#fef2f2] p-3 text-xs font-bold text-[#b91c1c]">
+                      Gagal: {result.error ?? 'Tidak diketahui'}
+                    </p>
+                  )
                 ) : null}
               </div>
             )

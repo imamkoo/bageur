@@ -1,11 +1,13 @@
 <?php
 
+use App\Jobs\SendRegistrationProofEmail;
 use App\Models\District;
 use App\Models\Registration;
 use App\Models\User;
 use App\Models\Voucher;
 use App\Support\IndonesianPhone;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(fn () => Http::fake());
 
@@ -106,4 +108,68 @@ it('reports per-item failures without aborting the rest', function () {
     expect($results[0]['success'])->toBeTrue()
         ->and($results[1]['success'])->toBeFalse()
         ->and($results[1]['error'])->toContain('tidak ditemukan');
+});
+
+it('dispatches the proof email for every participant registered by mitra', function () {
+    Queue::fake();
+    mitraUser();
+    $vouchers = Voucher::factory()->count(2)->create();
+
+    $payload = [
+        'phone' => '081200000001',
+        'pin' => '123456',
+        'idempotency_key' => 'key-proof-email',
+        'registrations' => [
+            ['voucher_code' => $vouchers[0]->code, 'email' => 'satu@example.com'] + bulkRegPayload(),
+            ['voucher_code' => $vouchers[1]->code, 'email' => 'dua@example.com'] + bulkRegPayload(),
+        ],
+    ];
+
+    $this->postJson('/api/mitra/bulk-register', $payload)->assertOk();
+
+    Queue::assertPushed(SendRegistrationProofEmail::class, 2);
+    Queue::assertPushed(
+        SendRegistrationProofEmail::class,
+        fn (SendRegistrationProofEmail $job) => $job->registration->email === 'satu@example.com',
+    );
+    Queue::assertPushed(
+        SendRegistrationProofEmail::class,
+        fn (SendRegistrationProofEmail $job) => $job->registration->email === 'dua@example.com',
+    );
+});
+
+it('lets mitra resend the proof email only for their own participants', function () {
+    Queue::fake();
+    $owner = mitraUser();
+    $voucher = Voucher::factory()->create(['mitra_id' => $owner->id]);
+
+    $this->postJson('/api/mitra/bulk-register', [
+        'phone' => '081200000001',
+        'pin' => '123456',
+        'idempotency_key' => 'key-resend-proof',
+        'registrations' => [
+            ['voucher_code' => $voucher->code] + bulkRegPayload(),
+        ],
+    ])->assertOk()->assertJsonPath('data.results.0.success', true);
+
+    $registration = Registration::query()->latest('id')->firstOrFail();
+
+    Queue::fake();
+
+    $this->postJson("/api/mitra/participants/{$registration->id}/resend-proof-email", [
+        'phone' => '081200000001',
+        'pin' => '123456',
+    ])->assertStatus(202);
+
+    Queue::assertPushed(
+        SendRegistrationProofEmail::class,
+        fn (SendRegistrationProofEmail $job) => $job->registration->is($registration),
+    );
+
+    mitraUser('081200000002');
+
+    $this->postJson("/api/mitra/participants/{$registration->id}/resend-proof-email", [
+        'phone' => '081200000002',
+        'pin' => '123456',
+    ])->assertStatus(404);
 });

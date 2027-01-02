@@ -710,6 +710,10 @@ export async function getMitraParticipants(): Promise<MitraParticipant[]> {
   return response.data
 }
 
+export async function resendMitraProofEmail(registrationId: number): Promise<void> {
+  await apiRequest(`/mitra/participants/${registrationId}/resend-proof-email`, { method: 'POST' })
+}
+
 export type VoucherOrderStatus = 'menunggu' | 'lunas' | 'gagal' | 'kedaluwarsa'
 
 export type VoucherOrderItem = {
@@ -866,6 +870,7 @@ export type BulkRegistrationItem = {
   voucher_code: string
   name: string
   phone_number: string
+  email: string
   edition: string
   district_id: number
   education_level: EducationLevel

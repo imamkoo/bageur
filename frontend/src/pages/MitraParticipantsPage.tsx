@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MitraLoginForm } from '../components/MitraLoginForm'
 import { useMitraSession } from '../hooks/MitraSessionContext'
-import { getMitraParticipants, type MitraParticipant } from '../lib/api'
+import { getMitraParticipants, resendMitraProofEmail, type MitraParticipant } from '../lib/api'
 import { shouldClearMitraToken } from '../lib/mitraSession.mjs'
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = {
@@ -59,6 +59,9 @@ export function MitraParticipantsPage() {
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [reloadToken, setReloadToken] = useState(0)
+  const [proofState, setProofState] = useState<
+    Record<number, { status: 'sending' | 'sent' | 'error'; message?: string }>
+  >({})
 
   useEffect(() => {
     if (!identity) {
@@ -101,6 +104,27 @@ export function MitraParticipantsPage() {
     setIsLoading(true)
     setError('')
     setReloadToken((token) => token + 1)
+  }
+
+  async function resendProof(registrationId: number) {
+    setProofState((prev) => ({ ...prev, [registrationId]: { status: 'sending' } }))
+
+    try {
+      await resendMitraProofEmail(registrationId)
+      setProofState((prev) => ({ ...prev, [registrationId]: { status: 'sent' } }))
+    } catch (err) {
+      if (shouldClearMitraToken(err)) {
+        markSessionExpired()
+      }
+
+      setProofState((prev) => ({
+        ...prev,
+        [registrationId]: {
+          status: 'error',
+          message: err instanceof Error ? err.message : 'Tiket belum dapat dikirim ulang.',
+        },
+      }))
+    }
   }
 
   if (isRestoringSession) {
@@ -213,6 +237,25 @@ export function MitraParticipantsPage() {
                   </span>
                 ) : null}
               </div>
+
+              {participant.registration_code ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={proofState[participant.id]?.status === 'sending'}
+                    onClick={() => void resendProof(participant.id)}
+                    className="rounded-full border border-black/10 px-3 py-1.5 text-[11px] font-black text-ink/75 transition hover:bg-black/[0.04] disabled:cursor-not-allowed disabled:text-ink/40"
+                  >
+                    {proofState[participant.id]?.status === 'sending' ? 'Mengirim...' : 'Kirim ulang email tiket'}
+                  </button>
+                  {proofState[participant.id]?.status === 'sent' ? (
+                    <span className="text-[11px] font-bold text-emerald-700">Tiket dikirim ulang ke email.</span>
+                  ) : null}
+                  {proofState[participant.id]?.status === 'error' ? (
+                    <span className="text-[11px] font-bold text-[#b91c1c]">{proofState[participant.id]?.message}</span>
+                  ) : null}
+                </div>
+              ) : null}
             </article>
           ))}
         </div>

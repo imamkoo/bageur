@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\VoucherException;
 use App\Http\Controllers\Controller;
+use App\Jobs\SendRegistrationProofEmail;
 use App\Models\Registration;
 use App\Models\User;
 use App\Models\Voucher;
@@ -248,6 +249,60 @@ class VoucherController extends Controller
                 ];
             }),
         ]);
+    }
+
+    /**
+     * Kirim ulang tiket pendaftaran (kode + QR) ke email peserta yang
+     * didaftarkan memakai voucher Mitra yang sedang login.
+     */
+    public function resendProofEmail(Request $request, Registration $registration): JsonResponse
+    {
+        try {
+            $user = $this->resolveMitra($request);
+        } catch (VoucherException $e) {
+            return $this->voucherErrorResponse($e);
+        }
+
+        if (! $this->mitraOwnsRegistration($user, $registration)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Peserta tidak ditemukan.',
+            ], 404);
+        }
+
+        if (blank($registration->email)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Peserta belum memiliki email.',
+            ], 422);
+        }
+
+        SendRegistrationProofEmail::dispatch($registration);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Tiket akan dikirim ulang ke email peserta.',
+        ], 202);
+    }
+
+    private function mitraOwnsRegistration(User $user, Registration $registration): bool
+    {
+        if ($registration->voucher_id !== null) {
+            $ownsVoucher = Voucher::query()
+                ->withTrashed()
+                ->whereKey($registration->voucher_id)
+                ->where('mitra_id', $user->id)
+                ->exists();
+
+            if ($ownsVoucher) {
+                return true;
+            }
+        }
+
+        return VoucherUse::query()
+            ->where('registration_id', $registration->id)
+            ->whereHas('voucher', fn ($query) => $query->withTrashed()->where('mitra_id', $user->id))
+            ->exists();
     }
 
     private function resolveMitra(Request $request): User

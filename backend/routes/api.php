@@ -128,3 +128,4 @@ Route::middleware('throttle:30,1,mitra-order-status')->get('/mitra/voucher-order
 
 // Pendaftaran peserta massal memakai voucher milik Mitra.
 Route::middleware('throttle:5,1,voucher-bulk')->post('/mitra/bulk-register', [VoucherController::class, 'bulkRegister']);
+Route::middleware('throttle:10,1,mitra-proof-email')->post('/mitra/participants/{registration}/resend-proof-email', [VoucherController::class, 'resendProofEmail']);
