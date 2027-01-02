@@ -1,5 +1,39 @@
 <?php
 
+$program = strtolower((string) env('HUB_PROGRAM', 'bageur'));
+
+$proofBrands = [
+    'bageur' => [
+        'name' => 'BAGEUR',
+        'color' => '#c2410c',
+        'color_dark' => '#9a3412',
+        'color_soft' => '#fff7ed',
+        'tagline' => "Gerakan Menulis Al-Qur'an · Bandung",
+        'site_url' => 'https://bageur.followtheline.id',
+    ],
+    'gemma449' => [
+        'name' => 'GEMMA449',
+        'color' => '#b45309',
+        'color_dark' => '#92400e',
+        'color_soft' => '#fffbeb',
+        'tagline' => "Gerakan Menulis Al-Qur'an · Sumedang",
+        'site_url' => 'https://gemma449.followtheline.id',
+    ],
+    'jejaka500' => [
+        'name' => 'JEJAKA500',
+        'color' => '#ed3833',
+        'color_dark' => '#b91c1c',
+        'color_soft' => '#fef2f2',
+        'tagline' => 'Jejak Jakarta · 500 Tahun',
+        'site_url' => 'https://jejaka500.followtheline.id',
+    ],
+];
+
+$proofBrand = $proofBrands[$program] ?? $proofBrands['bageur'];
+$proofBrand['name'] = (string) env('MAIL_FROM_NAME', env('APP_NAME', $proofBrand['name']));
+$proofBrand['support_email'] = (string) env('MAIL_REPLY_TO_ADDRESS', 'support@followtheline.id');
+$proofBrand['site_url'] = rtrim((string) env('FRONTEND_URL', $proofBrand['site_url']), '/');
+
 return [
 
     /*
@@ -114,5 +148,17 @@ return [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Email Tiket Pendaftaran
+    |--------------------------------------------------------------------------
+    |
+    | Identitas visual email tiket mengikuti program (HUB_PROGRAM). Email
+    | transaksional ini memakai QR inline CID dan tautan balasan ke support.
+    |
+    */
+
+    'proof' => $proofBrand,
 
 ];
