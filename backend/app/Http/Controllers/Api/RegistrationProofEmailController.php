@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Jobs\SendRegistrationProofEmail;
 use App\Models\Registration;
+use App\Services\Registration\RegistrationProofQr;
 use App\Support\IndonesianPhone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /**
  * Kirim ulang tiket pendaftaran (kode + QR) ke email pemilik pendaftaran.
@@ -16,6 +18,21 @@ use Illuminate\Http\Request;
  */
 class RegistrationProofEmailController extends Controller
 {
+    public function qr(string $registrationCode, RegistrationProofQr $qr): Response
+    {
+        $code = strtoupper(trim($registrationCode));
+
+        abort_unless(
+            Registration::query()->whereRaw('UPPER(registration_code) = ?', [$code])->exists(),
+            404,
+        );
+
+        return response($qr->png($code), 200, [
+            'Content-Type' => 'image/png',
+            'Cache-Control' => 'public, max-age=86400',
+        ]);
+    }
+
     public function resend(Request $request, Registration $registration): JsonResponse
     {
         $phone = IndonesianPhone::normalizeWhatsAppTarget((string) $request->user()?->phone_number);

@@ -35,6 +35,7 @@ Route::middleware('throttle:120,1,price-categories')->get('/price-categories', [
 Route::middleware('throttle:10,1,pin-verify')->post('/price-categories/{slug}/verify-pin', [PriceCategoryController::class, 'verifyPin']);
 Route::middleware('throttle:60,1,status-lookup')->get('/registrations/status', [RegistrationController::class, 'statusLookup']);
 Route::middleware('throttle:60,1,status-code')->get('/registrations/{registrationCode}/status', [RegistrationController::class, 'status']);
+Route::middleware('throttle:60,1,proof-qr')->get('/registrations/{registrationCode}/qr.png', [RegistrationProofEmailController::class, 'qr']);
 Route::middleware('throttle:120,1,campaign-status')->get('/registration-campaign/status', [RegistrationCampaignController::class, 'status']);
 Route::middleware('throttle:120,1,community-read')->get('/communities', [CommunityController::class, 'index']);
 Route::middleware('throttle:10,1,community-create')->post('/communities', [CommunityController::class, 'store']);

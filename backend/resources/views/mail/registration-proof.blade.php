@@ -89,7 +89,7 @@
                         <td align="center" style="padding:24px 28px 0 28px;">
                             <div style="font-size:14px;line-height:1.4;font-weight:700;color:#1c1917;">QR Tiket Pendaftaran</div>
                             <div style="margin-top:4px;font-size:13px;line-height:1.5;color:#78716c;">Tunjukkan QR ini saat diperlukan.</div>
-                            <img src="cid:{{ $qrCid }}" width="220" height="220" alt="QR tiket pendaftaran {{ $registration->registration_code }}" style="display:block;width:220px;height:220px;margin:14px auto 0;padding:10px;background-color:#ffffff;border:1px solid #e7e5e4;border-radius:12px;">
+                            <img src="{{ $qrUrl }}" width="220" height="220" alt="QR tiket pendaftaran {{ $registration->registration_code }}" style="display:block;width:220px;height:220px;margin:14px auto 0;padding:10px;background-color:#ffffff;border:1px solid #e7e5e4;border-radius:12px;">
                             <div style="margin-top:10px;font-size:12px;line-height:1.5;color:#78716c;">
                                 QR juga terlampir sebagai <strong>qr.png</strong>.
                             </div>

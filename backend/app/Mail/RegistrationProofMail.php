@@ -12,29 +12,17 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
-use Symfony\Component\Mime\Email as SymfonyEmail;
-use Symfony\Component\Mime\Part\DataPart;
 
 /**
- * Tiket pendaftaran: kode pendaftaran + QR bukti. QR ditanam sebagai inline
- * CID (Gmail memblokir data URI) dan tetap terlampir sebagai qr.png.
+ * Tiket pendaftaran: kode pendaftaran + QR bukti. QR ditampilkan dari
+ * endpoint publik (bukan data URI/CID yang sering diblokir Gmail) dan tetap
+ * terlampir sebagai qr.png.
  */
 class RegistrationProofMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public const QR_CID = 'qr@followtheline.id';
-
-    public function __construct(public Registration $registration)
-    {
-        $this->withSymfonyMessage(function (SymfonyEmail $message): void {
-            $part = (new DataPart($this->qrPng(), 'qr-inline.png', 'image/png'))
-                ->asInline()
-                ->setContentId(self::QR_CID);
-
-            $message->addPart($part);
-        });
-    }
+    public function __construct(public Registration $registration) {}
 
     public function envelope(): Envelope
     {
@@ -59,16 +47,16 @@ class RegistrationProofMail extends Mailable
 
     public function content(): Content
     {
-        $detailsUrl = config('mail.proof.site_url')
-            .'/booking/details?code='.rawurlencode((string) $this->registration->registration_code);
+        $baseUrl = rtrim((string) config('mail.proof.site_url'), '/');
+        $code = rawurlencode((string) $this->registration->registration_code);
 
         return new Content(
             view: 'mail.registration-proof',
             text: 'mail.registration-proof-text',
             with: [
                 'brand' => config('mail.proof'),
-                'detailsUrl' => $detailsUrl,
-                'qrCid' => self::QR_CID,
+                'detailsUrl' => $baseUrl.'/booking/details?code='.$code,
+                'qrUrl' => $baseUrl.'/api/registrations/'.$code.'/qr.png',
             ],
         );
     }
