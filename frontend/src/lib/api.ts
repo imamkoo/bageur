@@ -740,7 +740,15 @@ export type VoucherOrder = {
   expires_at?: string | null
   created_at?: string | null
   created_user?: boolean
-  vouchers?: { code: string; status: string; price_category_slug?: string | null }[]
+  vouchers?: {
+    code: string
+    status: string
+    price_category_slug?: string | null
+    price_category_name?: string | null
+    expired_at?: string | null
+    used_at?: string | null
+    payment?: number | null
+  }[]
 }
 
 export type VoucherType = {
@@ -835,6 +843,17 @@ export async function createVoucherOrder(payload: {
   const response = await apiRequest<VoucherOrder>('/mitra/voucher-orders', {
     method: 'POST',
     body: JSON.stringify(payload),
+  })
+
+  return response.data
+}
+
+export async function createAuthenticatedVoucherOrder(
+  items: { price_category_slug: string; quantity: number }[],
+): Promise<VoucherOrder> {
+  const response = await apiRequest<VoucherOrder>('/mitra/voucher-orders/authenticated', {
+    method: 'POST',
+    body: JSON.stringify({ items }),
   })
 
   return response.data

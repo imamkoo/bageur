@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useMitraSession } from '../hooks/MitraSessionContext'
 import {
+  createAuthenticatedVoucherOrder,
   createVoucherOrder,
   createVoucherOrderSnapToken,
   getMitraSettings,
@@ -23,6 +25,8 @@ function formatRupiah(value: number): string {
 
 export function MitraCheckoutPage() {
   const navigate = useNavigate()
+  const { identity } = useMitraSession()
+  const isAuthenticatedMitra = identity !== null
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [pin, setPin] = useState('')
@@ -63,11 +67,9 @@ export function MitraCheckoutPage() {
   }, [])
 
   const computation = settings ? computeVoucherOrder(settings.voucher_types, quantities, settings) : null
-  const canSubmit =
-    Boolean(name.trim()) &&
-    isValidIndonesianPhone(phone) &&
-    pin.length >= 4 &&
-    computation?.error === null
+  const canSubmit = Boolean(computation) && computation?.error === null && (
+    isAuthenticatedMitra || (Boolean(name.trim()) && isValidIndonesianPhone(phone) && pin.length >= 4)
+  )
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -80,19 +82,27 @@ export function MitraCheckoutPage() {
     setIsSubmitting(true)
 
     try {
-      const order = await createVoucherOrder({
-        name: name.trim(),
-        phone: normalizeIndonesianPhone(phone),
-        pin,
-        items: computation.items.map(({ price_category_slug, quantity }) => ({ price_category_slug, quantity })),
-      })
+      let order
 
-      try {
-        const session = await mitraLogin(normalizeIndonesianPhone(phone), pin)
-        saveMitraToken(session.token)
-        saveAudience('mitra')
-      } catch {
-        // Pesanan tetap lanjut; Mitra bisa masuk manual dengan PIN nanti.
+      if (isAuthenticatedMitra) {
+        order = await createAuthenticatedVoucherOrder(
+          computation.items.map(({ price_category_slug, quantity }) => ({ price_category_slug, quantity })),
+        )
+      } else {
+        order = await createVoucherOrder({
+          name: name.trim(),
+          phone: normalizeIndonesianPhone(phone),
+          pin,
+          items: computation.items.map(({ price_category_slug, quantity }) => ({ price_category_slug, quantity })),
+        })
+
+        try {
+          const session = await mitraLogin(normalizeIndonesianPhone(phone), pin)
+          saveMitraToken(session.token)
+          saveAudience('mitra')
+        } catch {
+          // Pesanan tetap lanjut; Mitra bisa masuk manual dengan PIN nanti.
+        }
       }
 
       try {
@@ -137,41 +147,45 @@ export function MitraCheckoutPage() {
           className="mt-8 rounded-3xl border border-black/[0.06] bg-gold-soft/20 p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)] sm:p-9"
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 sm:col-span-2">
-              <span className={labelClass}>Nama Lengkap</span>
-              <input
-                type="text"
-                value={name}
-                placeholder="Nama pemilik akun Mitra"
-                onChange={(event) => setName(event.target.value)}
-                className={inputClass}
-              />
-            </label>
+            {!isAuthenticatedMitra && (
+              <>
+                <label className="flex flex-col gap-1 sm:col-span-2">
+                  <span className={labelClass}>Nama Lengkap</span>
+                  <input
+                    type="text"
+                    value={name}
+                    placeholder="Nama pemilik akun Mitra"
+                    onChange={(event) => setName(event.target.value)}
+                    className={inputClass}
+                  />
+                </label>
 
-            <label className="flex flex-col gap-1">
-              <span className={labelClass}>Nomor HP / WhatsApp</span>
-              <input
-                type="tel"
-                inputMode="tel"
-                value={phone}
-                placeholder="Contoh: 081234567890"
-                onChange={(event) => setPhone(event.target.value)}
-                className={inputClass}
-              />
-            </label>
+                <label className="flex flex-col gap-1">
+                  <span className={labelClass}>Nomor HP / WhatsApp</span>
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    value={phone}
+                    placeholder="Contoh: 081234567890"
+                    onChange={(event) => setPhone(event.target.value)}
+                    className={inputClass}
+                  />
+                </label>
 
-            <label className="flex flex-col gap-1">
-              <span className={labelClass}>PIN</span>
-              <input
-                type="password"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                value={pin}
-                placeholder="PIN akun Mitra (min. 4 angka)"
-                onChange={(event) => setPin(event.target.value)}
-                className={inputClass}
-              />
-            </label>
+                <label className="flex flex-col gap-1">
+                  <span className={labelClass}>PIN</span>
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    value={pin}
+                    placeholder="PIN akun Mitra (min. 4 angka)"
+                    onChange={(event) => setPin(event.target.value)}
+                    className={inputClass}
+                  />
+                </label>
+              </>
+            )}
 
             <div className="flex flex-col gap-3 sm:col-span-2">
               <span className={labelClass}>Jumlah Voucher</span>

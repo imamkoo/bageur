@@ -191,10 +191,10 @@ export function MitraOrderPage() {
           status: voucher.status,
           amount: item?.unit_price ?? 0,
           price_category_slug: voucher.price_category_slug,
-          price_category_name: item?.name,
-          expired_at: null,
-          used_at: null,
-          payment: null,
+          price_category_name: voucher.price_category_name ?? item?.name,
+          expired_at: voucher.expired_at ?? null,
+          used_at: voucher.used_at ?? null,
+          payment: voucher.payment ?? null,
         }
       }),
     )

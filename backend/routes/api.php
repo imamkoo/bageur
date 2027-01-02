@@ -122,6 +122,8 @@ Route::middleware('throttle:60,1,mitra-settings')->get('/mitra/settings', [Vouch
 // Checkout voucher: buat pesanan, terbitkan token Snap, rekonsiliasi status.
 Route::middleware('throttle:5,1,mitra-order')->group(function () {
     Route::post('/mitra/voucher-orders', [VoucherOrderController::class, 'store']);
+    Route::post('/mitra/voucher-orders/authenticated', [VoucherOrderController::class, 'storeAuthenticated'])
+        ->middleware('auth:sanctum');
     Route::post('/mitra/voucher-orders/{orderCode}/snap-token', [VoucherOrderController::class, 'snapToken']);
     Route::post('/mitra/voucher-orders/{orderCode}/sync', [VoucherOrderController::class, 'sync']);
 });

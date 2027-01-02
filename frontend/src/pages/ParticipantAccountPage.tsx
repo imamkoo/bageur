@@ -405,19 +405,6 @@ export function ParticipantAccountPage() {
                               Ambil Tiket
                             </button>
                           ) : null}
-
-                          {registration.qr_image ? (
-                            <figure className="rounded-2xl border border-black/[0.06] bg-white p-3">
-                              <img
-                                src={registration.qr_image}
-                                alt={`QR bukti pendaftaran ${code ?? registration.name}`}
-                                className="h-40 w-40"
-                              />
-                              <figcaption className="mt-1 text-center text-[10px] font-bold uppercase tracking-[0.12em] text-ink/50">
-                                QR bukti pendaftaran
-                              </figcaption>
-                            </figure>
-                          ) : null}
                         </div>
 
                         {code ? (

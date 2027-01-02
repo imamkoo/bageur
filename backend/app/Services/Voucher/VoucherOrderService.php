@@ -60,25 +60,51 @@ final class VoucherOrderService
                 $user->verifyMitraPin($pin);
             }
 
-            $quantity = array_sum(array_column($normalized, 'quantity'));
-            $total = array_sum(array_map(
-                fn (array $item): int => $item['quantity'] * ($item['unit_price'] - $item['cashback_per_voucher']),
-                $normalized,
-            ));
-
-            $order = VoucherOrder::query()->create([
-                'order_code' => $this->newOrderCode(),
-                'user_id' => $user->id,
-                'quantity' => $quantity,
-                'total_amount' => $total,
-                'status' => VoucherOrder::STATUS_MENUNGGU,
-                'expires_at' => now()->addMinutes(max(5, (int) config('midtrans.snap_expiry_minutes', 60))),
-            ]);
-
-            $order->items()->createMany($normalized);
-
-            return ['order' => $order, 'created_user' => $createdUser];
+            return ['order' => $this->persistOrder($user, $normalized), 'created_user' => $createdUser];
         });
+    }
+
+    /**
+     * Buat pesanan untuk Mitra yang sudah terautentikasi. Identitas diambil
+     * dari sesi server, bukan dari input klien, agar checkout tidak membuat
+     * akun ganda atau meminta PIN ulang.
+     *
+     * @param  array<int, array{price_category_slug?: string, quantity?: int|string}>  $items
+     */
+    public function createOrderForMitra(User $mitra, array $items): VoucherOrder
+    {
+        $normalized = $this->normalizeItems($items);
+
+        return DB::transaction(function () use ($mitra, $normalized): VoucherOrder {
+            $user = User::query()->whereKey($mitra->id)->lockForUpdate()->firstOrFail();
+
+            return $this->persistOrder($user, $normalized);
+        });
+    }
+
+    /**
+     * @param  array<int, array{price_category_slug: string, quantity: int, unit_price: int, cashback_per_voucher: int}>  $normalized
+     */
+    private function persistOrder(User $user, array $normalized): VoucherOrder
+    {
+        $quantity = array_sum(array_column($normalized, 'quantity'));
+        $total = array_sum(array_map(
+            fn (array $item): int => $item['quantity'] * ($item['unit_price'] - $item['cashback_per_voucher']),
+            $normalized,
+        ));
+
+        $order = VoucherOrder::query()->create([
+            'order_code' => $this->newOrderCode(),
+            'user_id' => $user->id,
+            'quantity' => $quantity,
+            'total_amount' => $total,
+            'status' => VoucherOrder::STATUS_MENUNGGU,
+            'expires_at' => now()->addMinutes(max(5, (int) config('midtrans.snap_expiry_minutes', 60))),
+        ]);
+
+        $order->items()->createMany($normalized);
+
+        return $order;
     }
 
     /**

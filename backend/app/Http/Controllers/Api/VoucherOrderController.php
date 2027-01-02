@@ -92,6 +92,40 @@ class VoucherOrderController extends Controller
         ], 201);
     }
 
+    /**
+     * Checkout untuk Mitra yang sudah memiliki sesi aktif.
+     * Identitas pembeli selalu diambil dari token, bukan input form.
+     */
+    public function storeAuthenticated(Request $request, VoucherOrderService $service): JsonResponse
+    {
+        $user = $request->user();
+
+        abort_unless($user !== null && $user->isMitra(), 403);
+
+        $validated = $request->validate([
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.price_category_slug' => [
+                'required',
+                'string',
+                'distinct',
+                Rule::exists('price_categories', 'slug')
+                    ->where('is_active', true)
+                    ->where('requires_pin', false),
+            ],
+            'items.*.quantity' => ['required', 'integer', 'min:0', 'max:10000'],
+        ]);
+
+        $order = $service->createOrderForMitra($user, $validated['items']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pesanan dibuat.',
+            'data' => $this->orderPayload($order) + [
+                'created_user' => false,
+            ],
+        ], 201);
+    }
+
     public function snapToken(string $orderCode, VoucherOrderService $service): JsonResponse
     {
         $order = $this->findOrder($orderCode);
@@ -133,7 +167,9 @@ class VoucherOrderController extends Controller
         $order = VoucherOrder::query()
             ->where('order_code', $this->normalizeCode($orderCode))
             ->with([
-                'vouchers' => fn ($query) => $query->orderBy('id'),
+                'vouchers' => fn ($query) => $query
+                    ->with(['priceCategory', 'usedByRegistration'])
+                    ->orderBy('id'),
                 'items.priceCategory',
             ])
             ->first();
@@ -150,10 +186,7 @@ class VoucherOrderController extends Controller
             'success' => true,
             'data' => $this->orderPayload($order) + [
                 'vouchers' => $order->isPaid()
-                    ? $order->vouchers->map(fn (Voucher $voucher) => [
-                        'code' => $voucher->code,
-                        'status' => $voucher->status,
-                    ])->values()
+                    ? $order->vouchers->map(fn (Voucher $voucher) => $this->voucherPayload($voucher))->values()
                     : [],
             ],
         ]);
@@ -181,16 +214,15 @@ class VoucherOrderController extends Controller
             return $this->voucherErrorResponse($e);
         }
 
+        $order->loadMissing(['vouchers.priceCategory', 'vouchers.usedByRegistration']);
+
         return response()->json([
             'success' => true,
             'message' => 'Status pesanan diperbarui.',
             'data' => $this->orderPayload($order) + [
                 'vouchers' => $order->isPaid()
-                    ? $order->vouchers()->orderBy('id')->get(['code', 'status'])
-                        ->map(fn (Voucher $voucher) => [
-                            'code' => $voucher->code,
-                            'status' => $voucher->status,
-                        ])->values()
+                    ? $order->vouchers->sortBy('id')
+                        ->map(fn (Voucher $voucher) => $this->voucherPayload($voucher))->values()
                     : [],
             ],
         ]);
@@ -236,6 +268,22 @@ class VoucherOrderController extends Controller
             'paid_at' => $order->paid_at?->toIso8601String(),
             'expires_at' => $order->expires_at?->toIso8601String(),
             'created_at' => $order->created_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function voucherPayload(Voucher $voucher): array
+    {
+        return [
+            'code' => $voucher->code,
+            'status' => $voucher->status,
+            'price_category_slug' => $voucher->price_category_slug,
+            'price_category_name' => $voucher->typeLabel(),
+            'expired_at' => $voucher->expired_at?->toIso8601String(),
+            'used_at' => $voucher->used_at?->toIso8601String(),
+            'payment' => $voucher->usedByRegistration?->total_payment,
         ];
     }
 

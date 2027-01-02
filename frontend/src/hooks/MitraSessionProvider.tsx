@@ -11,8 +11,10 @@ import {
 import {
   clearMitraToken,
   finishMitraSession,
+  readAuthUser,
   readMitraToken,
   saveAudience,
+  saveAuthUser,
   saveMitraToken,
   shouldClearMitraToken,
 } from '../lib/mitraSession.mjs'
@@ -31,8 +33,30 @@ function statusRank(status: string): number {
 }
 
 export function MitraSessionProvider({ children }: { children: ReactNode }) {
-  const [identity, setIdentity] = useState<MitraIdentity | null>(null)
-  const [isRestoringSession, setIsRestoringSession] = useState(() => readMitraToken() !== null)
+  const [identity, setIdentity] = useState<MitraIdentity | null>(() => {
+    const token = readMitraToken()
+
+    if (!token) {
+      return null
+    }
+
+    // Pulihkan identitas dari cache segera saat muat ulang agar tidak ada
+    // jeda layar masuk; data segar diambil oleh efek di bawah.
+    const cached = readAuthUser()
+
+    return cached?.is_mitra
+      ? { name: cached.name ?? null, phone_number: cached.phone_number ?? null }
+      : null
+  })
+  const [isRestoringSession, setIsRestoringSession] = useState(() => {
+    const token = readMitraToken()
+
+    if (!token) {
+      return false
+    }
+
+    return !readAuthUser()?.is_mitra
+  })
   const [loginError, setLoginError] = useState('')
   const [vouchers, setVouchers] = useState<MitraVoucher[]>([])
   const [voucherError, setVoucherError] = useState('')
@@ -74,10 +98,11 @@ export function MitraSessionProvider({ children }: { children: ReactNode }) {
         const me = await getMitraMe()
         if (!active) return
         setIdentity(me)
-        await loadVouchers()
+        void loadVouchers()
       } catch (error) {
         if (shouldClearMitraToken(error)) {
           clearMitraToken()
+          setIdentity(null)
         }
         if (active) {
           setLoginError(
@@ -87,7 +112,9 @@ export function MitraSessionProvider({ children }: { children: ReactNode }) {
           )
         }
       } finally {
-        if (active) setIsRestoringSession(false)
+        if (active) {
+          setIsRestoringSession(false)
+        }
       }
     })()
 
@@ -103,8 +130,9 @@ export function MitraSessionProvider({ children }: { children: ReactNode }) {
     const session = await mitraLogin(phone, pin)
     saveMitraToken(session.token)
     saveAudience('mitra')
+    saveAuthUser(session)
     setIdentity(session)
-    await loadVouchers()
+    void loadVouchers()
   }
 
   async function logout() {
