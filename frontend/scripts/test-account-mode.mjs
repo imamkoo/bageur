@@ -30,10 +30,10 @@ test('each account mode has a target, label, and description', () => {
 })
 
 test('mode switch exposes both modes accessibly in dark and light variants', async () => {
-  const source = await readFile(
-    new URL('../src/components/AccountModeSwitch.tsx', import.meta.url),
-    'utf8',
-  )
+  const [source, accountPage] = await Promise.all([
+    readFile(new URL('../src/components/AccountModeSwitch.tsx', import.meta.url), 'utf8'),
+    readFile(new URL('../src/pages/ParticipantAccountPage.tsx', import.meta.url), 'utf8'),
+  ])
 
   assert.match(source, /role="group"/)
   assert.match(source, /aria-label="Mode akun"/)
@@ -42,4 +42,6 @@ test('mode switch exposes both modes accessibly in dark and light variants', asy
   assert.match(source, /short: 'Mitra'/)
   assert.match(source, /navigate\(accountModeTarget\(item\.value\)\)/)
   assert.match(source, /variant === 'dark'/)
+  // Di desktop, navbar sudah punya switcher; banner /akun hanya menampilkannya di layar sempit.
+  assert.match(accountPage, /AccountModeSwitch variant="light" className="ml-auto lg:hidden"/)
 })

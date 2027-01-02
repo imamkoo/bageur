@@ -33,6 +33,11 @@ export function AppNavbar() {
     location.pathname === '/' ||
     location.pathname === '/districts' ||
     location.pathname.startsWith('/districts/')
+  // Halaman akun sudah punya pemilih mode sendiri di banner; jangan tampilkan dua kali.
+  const hasPageModeSwitch =
+    location.pathname === '/akun' ||
+    location.pathname === '/mitra' ||
+    location.pathname.startsWith('/mitra/')
 
   useMotionValueEvent(scrollY, 'change', (latest) => {
     setScrolled(latest > 18)
@@ -153,12 +158,14 @@ export function AppNavbar() {
                 {link.label}
               </NavLink>
             ))}
-            <div className="px-1 py-2">
-              <p className="mb-1.5 px-3 text-[10px] font-black uppercase tracking-[0.16em] text-white/45">
-                Mode akun
-              </p>
-              <AccountModeSwitch variant="dark" className="w-full justify-center" />
-            </div>
+            {!hasPageModeSwitch && (
+              <div className="px-1 py-2">
+                <p className="mb-1.5 px-3 text-[10px] font-black uppercase tracking-[0.16em] text-white/45">
+                  Mode akun
+                </p>
+                <AccountModeSwitch variant="dark" className="w-full justify-center" />
+              </div>
+            )}
             <Link
               to="/booking/details"
               onClick={() => setIsMenuOpen(false)}

@@ -134,12 +134,14 @@ export function MitraCheckoutPage() {
               Satu voucher untuk satu pendaftaran peserta. Voucher terbit otomatis setelah pembayaran berhasil.
             </p>
           </div>
-          <Link
-            to="/mitra"
-            className="rounded-full border border-black/10 px-4 py-2 text-xs font-bold text-ink/70 transition hover:bg-black/[0.04]"
-          >
-            Sudah punya akun? Masuk
-          </Link>
+          {!isAuthenticatedMitra && (
+            <Link
+              to="/mitra"
+              className="rounded-full border border-black/10 px-4 py-2 text-xs font-bold text-ink/70 transition hover:bg-black/[0.04]"
+            >
+              Sudah punya akun? Masuk
+            </Link>
+          )}
         </div>
 
         <form

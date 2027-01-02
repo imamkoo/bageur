@@ -55,7 +55,7 @@ function MitraShellLayout() {
               {accountModeLabel('mitra')}
             </span>
             <span className="text-xs font-semibold text-ink/55">{accountModeDescription('mitra')}</span>
-            <AccountModeSwitch variant="light" className="ml-auto" />
+            <AccountModeSwitch variant="light" className="ml-auto lg:hidden" />
           </div>
           <Outlet />
         </main>

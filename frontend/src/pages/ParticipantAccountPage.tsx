@@ -152,7 +152,7 @@ export function ParticipantAccountPage() {
                   {accountModeLabel('peserta')}
                 </span>
                 <span className="text-xs font-semibold text-ink/55">{accountModeDescription('peserta')}</span>
-                <AccountModeSwitch variant="light" className="ml-auto" />
+                <AccountModeSwitch variant="light" className="ml-auto lg:hidden" />
               </div>
               <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)]">
                 <p className="text-xs font-black uppercase tracking-[0.14em] text-ink/50">Profil Peserta</p>

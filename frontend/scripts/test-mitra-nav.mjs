@@ -26,6 +26,19 @@ test('mitra page is discoverable from the navbar mode switch', () => {
   assert.equal(accountModeFromPath('/akun'), 'peserta')
 })
 
+test('mode switch is not duplicated in navbar and page banner', () => {
+  // Banner hanya menampilkan switcher di layar sempit; desktop memakai navbar.
+  assert.match(shell, /AccountModeSwitch variant="light" className="ml-auto lg:hidden"/)
+  // Menu hamburger tidak mengulang switcher di halaman yang sudah punya banner.
+  assert.match(navbar, /hasPageModeSwitch/)
+  assert.match(navbar, /\{!hasPageModeSwitch && \(/)
+})
+
+test('checkout hides the login link when a mitra session is active', () => {
+  assert.match(checkoutPage, /\{!isAuthenticatedMitra && \(/)
+  assert.match(checkoutPage, /Sudah punya akun\? Masuk/)
+})
+
 test('mitra is not a tab in the peserta bottom navigation', () => {
   assert.doesNotMatch(mobileNav, /to="\/mitra"/)
   assert.doesNotMatch(mobileNav, /<span>Mitra<\/span>/)
