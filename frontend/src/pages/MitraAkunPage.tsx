@@ -19,7 +19,7 @@ export function MitraAkunPage() {
 
   function switchToPeserta() {
     saveAudience('peserta')
-    window.location.assign('/')
+    window.location.assign('/akun')
   }
 
   async function handleLogout() {

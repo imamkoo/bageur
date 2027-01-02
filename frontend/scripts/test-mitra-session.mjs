@@ -158,7 +158,8 @@ test('logout ends the mitra session and returns the app to peserta mode', async 
   ])
 
   assert.match(pageSource, /window\.location\.assign\('\/'\)/, 'beranda Mitra pindah ke mode peserta setelah keluar')
-  assert.match(akunSource, /window\.location\.assign\('\/'\)/, 'halaman akun pindah ke mode peserta setelah keluar')
+  assert.match(akunSource, /window\.location\.assign\('\/akun'\)/, 'Mode peserta mengarah ke akun peserta')
+  assert.match(loginFormSource, /window\.location\.assign\('\/akun'\)/, 'form masuk Mitra punya jalan kembali ke akun peserta')
   assert.match(loginFormSource, /Kembali ke mode peserta/, 'form masuk Mitra punya jalan kembali ke mode peserta')
 })
 

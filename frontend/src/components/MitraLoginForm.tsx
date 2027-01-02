@@ -18,7 +18,7 @@ function MitraFooter() {
         type="button"
         onClick={() => {
           saveAudience('peserta')
-          window.location.assign('/')
+          window.location.assign('/akun')
         }}
         className="auth-text-action text-ink/60"
         aria-label="Kembali ke mode peserta"

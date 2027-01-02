@@ -1,7 +1,7 @@
 export const MITRA_TABS = [
   { to: '/mitra', label: 'Beranda', end: true },
   { to: '/mitra/daftar', label: 'Daftar' },
-  { to: '/mitra/peserta', label: 'Peserta' },
+  { to: '/mitra/peserta', label: 'Peserta saya' },
   { to: '/mitra/checkout', label: 'Beli' },
   { to: '/mitra/akun', label: 'Akun' },
 ]

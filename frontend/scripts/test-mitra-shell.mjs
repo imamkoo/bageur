@@ -10,7 +10,7 @@ test('mitra tabs are Beranda, Daftar, Peserta, Beli, Akun with exact routes', ()
   )
   assert.deepEqual(
     MITRA_TABS.map((tab) => tab.label),
-    ['Beranda', 'Daftar', 'Peserta', 'Beli', 'Akun'],
+    ['Beranda', 'Daftar', 'Peserta saya', 'Beli', 'Akun'],
   )
 })
 
