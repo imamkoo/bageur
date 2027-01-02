@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { BRAND_COLOR, PROGRAM_NAME } from '../lib/brand'
+import { ticketDownloadFilename } from '../lib/registrationTicket.mjs'
+import { buildRegistrationTicketPng } from '../lib/registrationTicketImage'
 
 type Props = {
   name: string
@@ -12,6 +15,8 @@ type Props = {
 export function RegistrationTicketModal({ name, code, qrUrl, detailHref, onClose }: Props) {
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
   const [failedQrUrl, setFailedQrUrl] = useState<string | null>(null)
+  const [isDownloading, setIsDownloading] = useState(false)
+  const [downloadMessage, setDownloadMessage] = useState<string | null>(null)
   const copied = copiedCode === code
   const qrFailed = failedQrUrl === qrUrl
 
@@ -21,6 +26,43 @@ export function RegistrationTicketModal({ name, code, qrUrl, detailHref, onClose
       setCopiedCode(code)
     } catch {
       setCopiedCode(null)
+    }
+  }
+
+  async function downloadTicket() {
+    if (isDownloading) {
+      return
+    }
+
+    setIsDownloading(true)
+    setDownloadMessage(null)
+
+    try {
+      const blob = await buildRegistrationTicketPng({
+        qrUrl,
+        code,
+        name,
+        brandName: PROGRAM_NAME,
+        brandColor: BRAND_COLOR,
+      })
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = ticketDownloadFilename(code)
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+    } catch {
+      const link = document.createElement('a')
+      link.href = qrUrl
+      link.download = `qr-${code}.png`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      setDownloadMessage('Gambar tiket gagal dibuat; QR polos diunduh sebagai cadangan.')
+    } finally {
+      setIsDownloading(false)
     }
   }
 
@@ -79,7 +121,7 @@ export function RegistrationTicketModal({ name, code, qrUrl, detailHref, onClose
               <div className="flex h-48 w-48 flex-col items-center justify-center rounded-2xl border border-black/[0.06] bg-white p-4 text-center sm:h-52 sm:w-52">
                 <p className="text-sm font-black text-ink/75">QR belum dapat dimuat</p>
                 <p className="mt-1 text-xs font-semibold leading-5 text-ink/55">
-                  Coba Unduh QR atau buka detail pendaftaran.
+                  Coba Unduh Tiket atau buka detail pendaftaran.
                 </p>
               </div>
             ) : (
@@ -96,13 +138,22 @@ export function RegistrationTicketModal({ name, code, qrUrl, detailHref, onClose
           </figure>
 
           <div className="mt-5 flex flex-col gap-2.5">
-            <a
-              href={qrUrl}
-              download={`qr-${code}.png`}
-              className="inline-flex justify-center rounded-full bg-brand px-5 py-3.5 text-sm font-black text-white transition hover:bg-brand-dark"
+            <p className="text-center text-[11px] font-semibold leading-5 text-ink/50">
+              Gambar berisi QR dan kode pendaftaran.
+            </p>
+            <button
+              type="button"
+              disabled={isDownloading}
+              onClick={() => void downloadTicket()}
+              className="inline-flex justify-center rounded-full bg-brand px-5 py-3.5 text-sm font-black text-white transition hover:bg-brand-dark disabled:cursor-wait disabled:opacity-60"
             >
-              Unduh QR
-            </a>
+              {isDownloading ? 'Menyiapkan...' : 'Unduh Tiket'}
+            </button>
+            {downloadMessage ? (
+              <p className="rounded-2xl bg-amber-50 px-4 py-3 text-center text-[11px] font-semibold leading-5 text-amber-800">
+                {downloadMessage}
+              </p>
+            ) : null}
             {detailHref ? (
               <Link
                 to={detailHref}

@@ -4,6 +4,8 @@ import test from 'node:test'
 import {
   canTakeRegistrationTicket,
   registrationQrUrl,
+  splitRegistrationCode,
+  ticketDownloadFilename,
 } from '../src/lib/registrationTicket.mjs'
 
 const root = new URL('../', import.meta.url)
@@ -22,6 +24,30 @@ test('registration ticket helpers build the public QR URL and gate paid registra
   assert.equal(canTakeRegistrationTicket('pending', 'BAGEUR-1'), false)
   assert.equal(canTakeRegistrationTicket('success', null), false)
   assert.equal(canTakeRegistrationTicket('success', '  '), false)
+})
+
+test('downloaded ticket filename and code wrapping include the registration code', () => {
+  assert.deepEqual(
+    splitRegistrationCode('BAGEUR-3273020-REGULER-UMUM-MUSHAF4-001-MASJID-0KB4'),
+    ['BAGEUR-3273020-REGULER-UMUM', 'MUSHAF4-001-MASJID-0KB4'],
+  )
+  assert.deepEqual(splitRegistrationCode('KODE-PANJANG-SEKALI'), ['KODE-PANJANG-SEKALI'])
+  assert.equal(
+    ticketDownloadFilename('BAGEUR-3273020-REGULER-UMUM-MUSHAF4-001-MASJID-0KB4'),
+    'tiket-BAGEUR-3273020-REGULER-UMUM-MUSHAF4-001-MASJID-0KB4.png',
+  )
+})
+
+test('ticket image builder draws QR, code, and brand into a downloadable PNG', async () => {
+  const source = await read('src/lib/registrationTicketImage.ts')
+
+  assert.match(source, /document\.createElement\('canvas'\)/)
+  assert.match(source, /toBlob/)
+  assert.match(source, /Kode Pendaftaran/i)
+  assert.match(source, /splitRegistrationCode/)
+  assert.match(source, /fillText/)
+  assert.match(source, /brandName/)
+  assert.match(source, /brandColor/)
 })
 
 test('participant account offers Ambil Tiket for paid registrations without email', async () => {
@@ -44,8 +70,9 @@ test('registration ticket modal shows QR, download link, and detail link', async
   assert.match(source, /aria-modal="true"/)
   assert.match(source, /qrUrl/)
   assert.match(source, /detailHref/)
-  assert.match(source, /Unduh QR/)
-  assert.match(source, /download=/)
+  assert.match(source, /Unduh Tiket/)
+  assert.match(source, /QR dan kode pendaftaran/)
+  assert.match(source, /buildRegistrationTicketPng/)
   assert.match(source, /Lihat Detail Pendaftaran/)
   assert.match(source, /onClick=\{onClose\}/)
   assert.match(source, /Salin Kode/)
