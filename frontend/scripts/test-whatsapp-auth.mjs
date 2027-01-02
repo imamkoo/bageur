@@ -100,7 +100,7 @@ test('app exposes /akun route and the auth gate no longer asks for WhatsApp logi
   assert.match(app, /ParticipantAccountPage/)
   assert.match(app, /AppAuthGate/)
   assert.doesNotMatch(welcome, /Masuk dengan WhatsApp/)
-  assert.match(navbar, /to: '\/akun', label: 'Akun'/)
+  assert.match(navbar, /<AccountModeSwitch/)
   assert.doesNotMatch(gate, /WhatsAppLoginForm/)
 })
 

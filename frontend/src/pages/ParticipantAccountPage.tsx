@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AccountModeSwitch } from '../components/AccountModeSwitch'
 import { AppNavbar } from '../components/AppNavbar'
 import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { RegistrationTicketModal } from '../components/RegistrationTicketModal'
@@ -17,6 +18,7 @@ import {
   type WhatsAppLoginResult,
 } from '../lib/api'
 import { educationLevelLabel } from '../lib/educationLevel.mjs'
+import { accountModeDescription, accountModeLabel } from '../lib/accountMode.mjs'
 import { canTakeRegistrationTicket } from '../lib/registrationTicket.mjs'
 import {
   finishMitraSession,
@@ -145,6 +147,13 @@ export function ParticipantAccountPage() {
       <main className="min-h-[calc(100vh-73px)] bg-cream px-5 py-10">
         <div className="mx-auto w-full max-w-[860px]">
           <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-black/[0.06] bg-white px-4 py-3 shadow-[0_10px_30px_-26px_rgba(17,17,17,0.5)]">
+                <span className="rounded-full bg-brand/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-brand">
+                  {accountModeLabel('peserta')}
+                </span>
+                <span className="text-xs font-semibold text-ink/55">{accountModeDescription('peserta')}</span>
+                <AccountModeSwitch variant="light" className="ml-auto" />
+              </div>
               <section className="rounded-3xl border border-black/[0.06] bg-white p-6 shadow-[0_30px_60px_-50px_rgba(17,17,17,0.5)]">
                 <p className="text-xs font-black uppercase tracking-[0.14em] text-ink/50">Profil Peserta</p>
                 <p className="mt-1 text-lg font-black">{profileName}</p>

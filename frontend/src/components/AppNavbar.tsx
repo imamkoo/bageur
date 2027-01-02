@@ -4,15 +4,16 @@ import { useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { icons } from '../assets/projectAssets'
 import { useMobileKeyboardOpen } from '../hooks/useMobileKeyboardOpen'
+import { AccountModeSwitch } from './AccountModeSwitch'
 import { SealEmblem } from './SealEmblem'
 
+// Akun Peserta (/akun) dan Akun Mitra (/mitra) dipilih lewat AccountModeSwitch,
+// bukan dua tautan terpisah, agar mode aktif selalu terlihat di semua perangkat.
 const navLinks = [
   { to: '/', label: 'Beranda', end: true },
   { to: '/districts', label: 'Kecamatan' },
   { to: '/communities', label: 'Komunitas' },
   { to: '/booking', label: 'Daftar' },
-  { to: '/akun', label: 'Akun' },
-  { to: '/mitra', label: 'Mitra' },
 ] as const
 
 const navLinkBaseClass =
@@ -74,23 +75,26 @@ export function AppNavbar() {
           </span>
         </Link>
 
-        <div className="hidden items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1 shadow-[0_12px_30px_-24px_rgba(0,0,0,0.55)] backdrop-blur-xl lg:flex">
-          {navLinks.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={'end' in link ? link.end : false}
-              className={({ isActive }) =>
-                `${navLinkBaseClass} ${
-                  isActive
-                    ? 'bg-brand !text-white shadow-[0_14px_32px_-16px_rgba(194,65,12,0.8)] hover:!text-white'
-                    : 'text-white/75 hover:bg-white/10 hover:text-white'
-                }`
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
+        <div className="hidden items-center gap-2 lg:flex">
+          <div className="flex items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1 shadow-[0_12px_30px_-24px_rgba(0,0,0,0.55)] backdrop-blur-xl">
+            {navLinks.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={'end' in link ? link.end : false}
+                className={({ isActive }) =>
+                  `${navLinkBaseClass} ${
+                    isActive
+                      ? 'bg-brand !text-white shadow-[0_14px_32px_-16px_rgba(194,65,12,0.8)] hover:!text-white'
+                      : 'text-white/75 hover:bg-white/10 hover:text-white'
+                  }`
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </div>
+          <AccountModeSwitch />
         </div>
 
         <div className="flex items-center gap-2">
@@ -149,6 +153,12 @@ export function AppNavbar() {
                 {link.label}
               </NavLink>
             ))}
+            <div className="px-1 py-2">
+              <p className="mb-1.5 px-3 text-[10px] font-black uppercase tracking-[0.16em] text-white/45">
+                Mode akun
+              </p>
+              <AccountModeSwitch variant="dark" className="w-full justify-center" />
+            </div>
             <Link
               to="/booking/details"
               onClick={() => setIsMenuOpen(false)}

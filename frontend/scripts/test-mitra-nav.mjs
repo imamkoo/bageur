@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { accountModeFromPath, accountModeTarget } from '../src/lib/accountMode.mjs'
 
 const root = new URL('../', import.meta.url)
 const read = (path) => readFile(new URL(path, root), 'utf8')
@@ -17,8 +18,12 @@ const [navbar, mobileNav, mitraPage, daftarPage, akunPage, checkoutPage, orderPa
   read('src/pages/HomePage.tsx'),
 ])
 
-test('mitra page is discoverable in the public navbar', () => {
-  assert.match(navbar, /to: '\/mitra', label: 'Mitra'/)
+test('mitra page is discoverable from the navbar mode switch', () => {
+  assert.match(navbar, /AccountModeSwitch/)
+  assert.equal(accountModeTarget('mitra'), '/mitra')
+  assert.equal(accountModeTarget('peserta'), '/akun')
+  assert.equal(accountModeFromPath('/mitra/akun'), 'mitra')
+  assert.equal(accountModeFromPath('/akun'), 'peserta')
 })
 
 test('mitra is not a tab in the peserta bottom navigation', () => {

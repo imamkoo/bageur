@@ -45,7 +45,7 @@ test('mitra shell uses a distinct dark header and gold-accented nav', async () =
     readFile(new URL('../src/components/MitraBottomNav.tsx', import.meta.url), 'utf8'),
   ])
   assert.match(shell, /bg-ink/)
-  assert.match(shell, /Mode Mitra/)
+  assert.match(shell, /accountModeLabel\('mitra'\)/)
   assert.match(shell, /<Outlet/)
   assert.match(nav, /aria-label="Navigasi Mitra"/)
   assert.match(nav, /MITRA_TABS/)
