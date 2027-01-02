@@ -163,7 +163,7 @@ export function ParticipantAccountPage() {
 
                 {hasToken ? (
                   <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-black text-emerald-700 ring-1 ring-emerald-200">
-                    WhatsApp tersambung
+                    {user?.is_mitra ? 'Sesi Mitra aktif' : user ? 'WhatsApp tersambung' : 'Sesi aktif'}
                   </div>
                 ) : (
                   <div className="mt-4 rounded-2xl border border-black/[0.06] bg-cream/70 p-4">

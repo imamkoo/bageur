@@ -28,3 +28,4 @@ export function saveAuthUser(user: Partial<AuthUser>, storage?: StorageLike): vo
 export function clearAuthUser(storage?: StorageLike): void
 export function finishMitraSession(storage?: StorageLike): void
 export function shouldClearMitraToken(error: unknown): boolean
+export function mitraRestoreErrorMessage(error: unknown): string

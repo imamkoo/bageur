@@ -40,6 +40,7 @@ test('mode switch exposes both modes accessibly in dark and light variants', asy
   assert.match(source, /aria-pressed=\{selected\}/)
   assert.match(source, /short: 'Peserta'/)
   assert.match(source, /short: 'Mitra'/)
+  assert.match(source, /saveAudience\(item\.value\)/)
   assert.match(source, /navigate\(accountModeTarget\(item\.value\)\)/)
   assert.match(source, /variant === 'dark'/)
   // Di desktop, navbar sudah punya switcher; banner /akun hanya menampilkannya di layar sempit.

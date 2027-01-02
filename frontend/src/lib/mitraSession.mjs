@@ -141,3 +141,19 @@ export function finishMitraSession(storage) {
 export function shouldClearMitraToken(error) {
   return Boolean(error) && typeof error === 'object' && error.status === 401
 }
+
+// Pesan pemulihan sesi dibedakan per status: 401 = sesi habis, 403 = akun
+// bukan Mitra. Tanpa ini akun Peserta disuruh "periksa koneksi" saat masuk /mitra.
+export function mitraRestoreErrorMessage(error) {
+  const status = error && typeof error === 'object' && 'status' in error ? error.status : null
+
+  if (status === 401) {
+    return 'Sesi Mitra berakhir. Silakan masuk kembali dengan PIN Anda.'
+  }
+
+  if (status === 403) {
+    return 'Akun ini belum terdaftar sebagai Mitra. Masuk dengan PIN Mitra atau daftar lewat halaman Mitra.'
+  }
+
+  return 'Tidak dapat memeriksa sesi. Periksa koneksi lalu masuk kembali.'
+}

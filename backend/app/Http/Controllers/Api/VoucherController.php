@@ -86,6 +86,8 @@ class VoucherController extends Controller
     {
         $user = $request->user();
 
+        abort_unless($user !== null && $this->isMitraSession($user), 403, 'Akun ini bukan Mitra.');
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -97,7 +99,11 @@ class VoucherController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+
+        abort_unless($user !== null && $this->isMitraSession($user), 403, 'Akun ini bukan Mitra.');
+
+        $user->currentAccessToken()->delete();
 
         return response()->json([
             'success' => true,
@@ -305,13 +311,32 @@ class VoucherController extends Controller
             ->exists();
     }
 
+    /**
+     * Sesi Mitra = user ber-role Mitra atau token dengan ability "mitra"
+     * (token hasil login PIN). Token Peserta murni tidak boleh lolos.
+     */
+    private function isMitraSession(User $user): bool
+    {
+        if ($user->isMitra()) {
+            return true;
+        }
+
+        $token = $user->currentAccessToken();
+
+        return $token instanceof PersonalAccessToken && $token->can('mitra');
+    }
+
     private function resolveMitra(Request $request): User
     {
         if ($request->bearerToken() !== null) {
             $token = PersonalAccessToken::findToken($request->bearerToken());
             $user = $token?->tokenable;
 
-            if ($user instanceof User && ($token->expires_at === null || $token->expires_at->isFuture())) {
+            if (
+                $user instanceof User
+                && ($user->isMitra() || $token->can('mitra'))
+                && ($token->expires_at === null || $token->expires_at->isFuture())
+            ) {
                 return $user;
             }
 

@@ -74,6 +74,18 @@ it('rejects an invalid bearer token instead of falling back to pin validation', 
         ->assertUnauthorized();
 });
 
+it('rejects a peserta token on mitra endpoints', function () {
+    $peserta = User::factory()->create();
+    $token = $peserta->createToken('whatsapp-otp', ['peserta'])->plainTextToken;
+
+    $this->withToken($token)->getJson('/api/mitra/me')->assertForbidden();
+    $this->withToken($token)->postJson('/api/mitra/my-vouchers')->assertUnauthorized();
+    $this->withToken($token)->postJson('/api/mitra/logout')->assertForbidden();
+
+    // Token Peserta tidak ikut dicabut oleh endpoint Mitra.
+    expect($peserta->tokens()->count())->toBe(1);
+});
+
 it('still accepts phone and pin for legacy clients', function () {
     $user = tokenMitraUser();
     $voucher = Voucher::factory()->create(['mitra_id' => $user->id]);

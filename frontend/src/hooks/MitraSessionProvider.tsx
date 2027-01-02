@@ -11,6 +11,7 @@ import {
 import {
   clearMitraToken,
   finishMitraSession,
+  mitraRestoreErrorMessage,
   readAuthUser,
   readMitraToken,
   saveAudience,
@@ -105,11 +106,7 @@ export function MitraSessionProvider({ children }: { children: ReactNode }) {
           setIdentity(null)
         }
         if (active) {
-          setLoginError(
-            shouldClearMitraToken(error)
-              ? 'Sesi Mitra berakhir. Silakan masuk kembali dengan PIN Anda.'
-              : 'Tidak dapat memeriksa sesi. Periksa koneksi lalu masuk kembali.',
-          )
+          setLoginError(mitraRestoreErrorMessage(error))
         }
       } finally {
         if (active) {

@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { accountModeFromPath, accountModeTarget } from '../lib/accountMode.mjs'
+import { saveAudience } from '../lib/mitraSession.mjs'
 
 type Props = {
   // 'dark' untuk latar gelap (navbar, header APK); 'light' untuk latar terang.
@@ -42,7 +43,11 @@ export function AccountModeSwitch({ variant = 'dark', className = '' }: Props) {
             type="button"
             aria-label={item.aria}
             aria-pressed={selected}
-            onClick={() => navigate(accountModeTarget(item.value))}
+            onClick={() => {
+              // Simpan peran yang dipilih agar app tidak otomatis kembali ke mode lain.
+              saveAudience(item.value)
+              navigate(accountModeTarget(item.value))
+            }}
             className={`rounded-full px-3 py-1.5 text-xs font-black uppercase tracking-[0.08em] transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/30 ${
               selected ? activeClass : idleClass
             }`}

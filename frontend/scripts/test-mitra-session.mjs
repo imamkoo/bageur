@@ -9,6 +9,7 @@ import {
   clearAuthUser,
   clearMitraToken,
   finishMitraSession,
+  mitraRestoreErrorMessage,
   readAudience,
   readAuthUser,
   readMitraToken,
@@ -176,9 +177,17 @@ test('mitra session restores before showing the login form', async () => {
   assert.match(pageSource, /isRestoringSession/, 'beranda menunggu pemulihan sesi')
 
   const sessionGuards = contextSource.match(/shouldClearMitraToken\(/g) ?? []
-  assert.ok(sessionGuards.length >= 3, 'restore dan voucher load menangani sesi kedaluwarsa')
+  assert.ok(sessionGuards.length >= 2, 'restore dan voucher load menangani sesi kedaluwarsa')
+  assert.match(contextSource, /mitraRestoreErrorMessage/, 'status 403 dibedakan dari sesi habis')
   assert.match(contextSource, /saveAudience\('mitra'\)/, 'login sukses mengingat peran Mitra')
   assert.match(akunSource, /saveAudience\('peserta'\)/, 'Mode peserta mengingat peran peserta')
   assert.match(apiSource, /readMitraToken/, 'API client memakai token tersimpan')
   assert.match(apiSource, /Authorization/, 'API client mengirim header Authorization')
+})
+
+test('mitra restore errors are distinguished by status', () => {
+  assert.match(mitraRestoreErrorMessage({ status: 401 }), /Sesi Mitra berakhir/)
+  assert.match(mitraRestoreErrorMessage({ status: 403 }), /belum terdaftar sebagai Mitra/)
+  assert.match(mitraRestoreErrorMessage(new Error('network')), /Periksa koneksi/)
+  assert.match(mitraRestoreErrorMessage(null), /Periksa koneksi/)
 })
