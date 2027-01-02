@@ -75,7 +75,10 @@ test('participant account page is a profile with local registrations and optiona
   assert.match(source, /<WhatsAppLoginForm/, 'login WhatsApp opsional lewat tombol sambungkan')
   assert.match(source, /disabled=\{!whatsappConfigured\}/, 'tombol sambung nonaktif selama WhatsApp belum siap')
   assert.match(source, /<MobileAppNavigation \/>/, 'akun peserta punya navigasi bawah di APK')
-  assert.match(source, /qr_image/)
+  // QR besar tidak lagi dirender inline di kartu; akses QR lewat modal tiket.
+  assert.doesNotMatch(source, /registration\.qr_image/, 'QR besar dihapus dari kartu /akun')
+  assert.match(source, /setTicket\(\{ name: registration\.name, code \}\)/, 'Ambil Tiket membuka modal tiket ber-QR')
+  assert.match(source, /RegistrationTicketModal/, 'modal tiket tersedia di halaman akun')
   assert.match(source, /Lanjutkan pembayaran/)
   assert.match(source, /\/booking\/details\?code=/)
   assert.match(source, /educationLevelLabel/)
