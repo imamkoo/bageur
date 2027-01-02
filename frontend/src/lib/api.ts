@@ -1,5 +1,6 @@
 import { normalizeCommunityResponse } from './community-view.mjs'
 import { readMitraToken } from './mitraSession.mjs'
+import { registrationQrUrl } from './registrationTicket.mjs'
 
 const apiBaseUrl = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api').replace(/\/$/, '')
 const lastRegistrationKey = 'bageur:last-registration'
@@ -673,6 +674,10 @@ export async function getParticipantRegistrations(): Promise<ParticipantRegistra
   const response = await apiRequest<ParticipantRegistration[]>('/participant/registrations')
 
   return response.data
+}
+
+export function getRegistrationQrUrl(code: string): string {
+  return registrationQrUrl(apiBaseUrl, code)
 }
 
 export type MitraVoucher = {

@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
 import { MobileAppNavigation } from '../components/MobileAppNavigation'
+import { RegistrationTicketModal } from '../components/RegistrationTicketModal'
 import { WhatsAppLoginForm } from '../components/WhatsAppLoginForm'
 import {
   getLocalRegistrations,
   getParticipantRegistrations,
+  getRegistrationQrUrl,
   getWhatsAppLoginStatus,
   logoutWhatsAppSession,
   resendRegistrationProofEmail,
@@ -15,6 +17,7 @@ import {
   type WhatsAppLoginResult,
 } from '../lib/api'
 import { educationLevelLabel } from '../lib/educationLevel.mjs'
+import { canTakeRegistrationTicket } from '../lib/registrationTicket.mjs'
 import {
   finishMitraSession,
   readAuthUser,
@@ -41,6 +44,7 @@ export function ParticipantAccountPage() {
   >({})
   const [whatsappConfigured, setWhatsappConfigured] = useState(false)
   const [isConnectOpen, setIsConnectOpen] = useState(false)
+  const [ticket, setTicket] = useState<{ name: string; code: string } | null>(null)
 
   useEffect(() => {
     if (!hasToken) return
@@ -281,9 +285,22 @@ export function ParticipantAccountPage() {
                         </dl>
 
                         <div className="mt-5 flex flex-wrap items-center gap-3">
+                          {canTakeRegistrationTicket(registration.status, code) && code ? (
+                            <button
+                              type="button"
+                              onClick={() => setTicket({ name: registration.name, code })}
+                              className="inline-flex rounded-full bg-brand px-5 py-3 text-sm font-black text-white transition hover:bg-brand-dark"
+                            >
+                              Ambil Tiket
+                            </button>
+                          ) : null}
                           <Link
                             to={detailHref}
-                            className="inline-flex rounded-full bg-brand px-5 py-3 text-sm font-black text-white transition hover:bg-brand-dark"
+                            className={
+                              canTakeRegistrationTicket(registration.status, code)
+                                ? 'inline-flex rounded-full border border-black/10 px-5 py-3 text-sm font-black text-ink/75 transition hover:bg-black/[0.04]'
+                                : 'inline-flex rounded-full bg-brand px-5 py-3 text-sm font-black text-white transition hover:bg-brand-dark'
+                            }
                           >
                             {registration.status === 'pending' ? 'Lanjutkan pembayaran' : 'Lihat detail pendaftaran'}
                           </Link>
@@ -379,6 +396,16 @@ export function ParticipantAccountPage() {
                             </Link>
                           ) : null}
 
+                          {canTakeRegistrationTicket(registration.payment_status, code) && code ? (
+                            <button
+                              type="button"
+                              onClick={() => setTicket({ name: registration.name, code })}
+                              className="inline-flex rounded-full bg-brand px-5 py-3 text-sm font-black text-white transition hover:bg-brand-dark"
+                            >
+                              Ambil Tiket
+                            </button>
+                          ) : null}
+
                           {registration.qr_image ? (
                             <figure className="rounded-2xl border border-black/[0.06] bg-white p-3">
                               <img
@@ -452,6 +479,15 @@ export function ParticipantAccountPage() {
             />
           </div>
         </div>
+      ) : null}
+      {ticket ? (
+        <RegistrationTicketModal
+          name={ticket.name}
+          code={ticket.code}
+          qrUrl={getRegistrationQrUrl(ticket.code)}
+          detailHref={`/booking/details?code=${encodeURIComponent(ticket.code)}`}
+          onClose={() => setTicket(null)}
+        />
       ) : null}
     </>
   )
