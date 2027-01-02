@@ -156,7 +156,8 @@ export function MitraParticipantsPage() {
             <p className="text-xs font-black uppercase tracking-[0.14em] text-ink/50">Akun Mitra</p>
             <h1 className="mt-1 text-lg font-black text-ink">Peserta saya</h1>
             <p className="mt-0.5 text-sm font-semibold text-ink/60">
-              Peserta yang didaftarkan memakai voucher Anda.
+              Peserta yang mendaftar memakai voucher dari akun Mitra ini. Pendaftaran pribadi Anda ada di
+              mode Peserta.
             </p>
           </div>
           <button
