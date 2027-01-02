@@ -4,6 +4,18 @@
 export const ACCOUNT_MODES = ['peserta', 'mitra']
 
 /**
+ * Posisi mode di dalam ACCOUNT_MODES, dipakai untuk menggeser thumb pemilih mode.
+ *
+ * @param {string} mode
+ * @returns {number}
+ */
+export function accountModeIndex(mode) {
+  const index = ACCOUNT_MODES.indexOf(mode)
+
+  return index === -1 ? 0 : index
+}
+
+/**
  * Mode akun berdasarkan path. Semua rute di bawah /mitra dianggap mode Mitra.
  *
  * @param {string} pathname

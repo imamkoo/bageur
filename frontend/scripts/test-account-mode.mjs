@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import * as accountMode from '../src/lib/accountMode.mjs'
 import {
   ACCOUNT_MODES,
   accountModeDescription,
@@ -45,4 +46,25 @@ test('mode switch exposes both modes accessibly in dark and light variants', asy
   assert.match(source, /variant === 'dark'/)
   // Di desktop, navbar sudah punya switcher; banner /akun hanya menampilkannya di layar sempit.
   assert.match(accountPage, /AccountModeSwitch variant="light" className="ml-auto lg:hidden"/)
+})
+
+test('account mode index orders modes for the sliding thumb', () => {
+  assert.equal(typeof accountMode.accountModeIndex, 'function')
+  assert.equal(accountMode.accountModeIndex('peserta'), 0)
+  assert.equal(accountMode.accountModeIndex('mitra'), 1)
+  assert.equal(accountMode.accountModeIndex('lainnya'), 0)
+})
+
+test('mode switch renders an equal-width sliding thumb with keyboard and reduced-motion support', async () => {
+  const source = await readFile(
+    new URL('../src/components/AccountModeSwitch.tsx', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(source, /grid-cols-2/, 'dua segmen harus sama lebar')
+  assert.match(source, /aria-hidden="true"/, 'thumb hiasan harus tersembunyi dari pembaca layar')
+  assert.match(source, /translateX\(/, 'thumb harus meluncur, bukan berganti warna')
+  assert.match(source, /motion-reduce:transition-none/, 'luncuran harus mati saat reduced motion')
+  assert.match(source, /ArrowRight/, 'panah kanan memindah segmen')
+  assert.match(source, /ArrowLeft/, 'panah kiri memindah segmen')
 })
