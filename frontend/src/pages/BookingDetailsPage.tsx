@@ -7,12 +7,14 @@ import { AppNavbar } from '../components/AppNavbar'
 import { MidtransPayButton } from '../components/MidtransPayButton'
 import { MobileAppNavigation } from '../components/MobileAppNavigation'
 import { ExpiredPaymentActions, PaymentDeadline } from '../components/PaymentDeadline'
-import { getLastRegistration, getRegistrationStatus, type RegistrationStatus } from '../lib/api'
+import { RegistrationTicketModal } from '../components/RegistrationTicketModal'
+import { getLastRegistration, getRegistrationQrUrl, getRegistrationStatus, type RegistrationStatus } from '../lib/api'
 import { bookingDisplay } from '../lib/community-view.mjs'
 import { getEditionLabel } from '../lib/editions'
 import { isNotFoundError } from '../lib/lookupState.mjs'
 import { formatRupiah } from '../lib/payment'
 import { expiredPaymentUi, paymentStatusUi } from '../lib/paymentStatusUi'
+import { canTakeRegistrationTicket } from '../lib/registrationTicket.mjs'
 import { usePaymentCountdown } from '../hooks/usePaymentCountdown'
 
 import 'swiper/css'
@@ -43,6 +45,7 @@ export function BookingDetailsPage() {
   const [message, setMessage] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [notFoundOpen, setNotFoundOpen] = useState(false)
+  const [ticket, setTicket] = useState<{ name: string; code: string } | null>(null)
 
   function goBack() {
     if (window.history.length > 1) {
@@ -136,6 +139,16 @@ export function BookingDetailsPage() {
           statuses={statuses}
           onClose={() => setStatuses([])}
           onAfterPayment={() => void checkStatus(lookup)}
+          onTakeTicket={(nextTicket) => setTicket(nextTicket)}
+        />
+      ) : null}
+
+      {ticket ? (
+        <RegistrationTicketModal
+          name={ticket.name}
+          code={ticket.code}
+          qrUrl={getRegistrationQrUrl(ticket.code)}
+          onClose={() => setTicket(null)}
         />
       ) : null}
 
@@ -207,9 +220,10 @@ type StatusModalProps = {
   statuses: RegistrationStatus[]
   onClose: () => void
   onAfterPayment: () => void
+  onTakeTicket: (ticket: { name: string; code: string }) => void
 }
 
-function StatusModal({ statuses, onClose, onAfterPayment }: StatusModalProps) {
+function StatusModal({ statuses, onClose, onAfterPayment, onTakeTicket }: StatusModalProps) {
   const primaryName = statuses[0]?.name ?? ''
   const hasMultiple = statuses.length > 1
   const [activeIndex, setActiveIndex] = useState(0)
@@ -270,6 +284,7 @@ function StatusModal({ statuses, onClose, onAfterPayment }: StatusModalProps) {
                       index={index}
                       total={statuses.length}
                       onAfterPayment={onAfterPayment}
+                      onTakeTicket={onTakeTicket}
                     />
                   </SwiperSlide>
                 ))}
@@ -280,6 +295,7 @@ function StatusModal({ statuses, onClose, onAfterPayment }: StatusModalProps) {
                 index={0}
                 total={1}
                 onAfterPayment={onAfterPayment}
+                onTakeTicket={onTakeTicket}
               />
             )}
           </div>
@@ -294,13 +310,16 @@ type StatusResultCardProps = {
   index: number
   total: number
   onAfterPayment: () => void
+  onTakeTicket: (ticket: { name: string; code: string }) => void
 }
 
-function StatusResultCard({ status, index, total, onAfterPayment }: StatusResultCardProps) {
+function StatusResultCard({ status, index, total, onAfterPayment, onTakeTicket }: StatusResultCardProps) {
   const countdown = usePaymentCountdown(status.payment_expires_at, status.created_at)
   const isPaymentExpired = status.status === 'pending' && countdown.expired
   const statusUi = isPaymentExpired ? expiredPaymentUi : paymentStatusUi[status.status]
   const display = bookingDisplay(status)
+  const ticketCode = status.registration_code
+  const canTakeTicket = canTakeRegistrationTicket(status.status, ticketCode)
   const codeTail = display.code
     ? extractCodeTail(display.code)
     : display.paymentReference
@@ -375,6 +394,14 @@ function StatusResultCard({ status, index, total, onAfterPayment }: StatusResult
                   </>
                 )}
               </>
+            ) : canTakeTicket && ticketCode ? (
+              <button
+                type="button"
+                onClick={() => onTakeTicket({ name: status.name, code: ticketCode })}
+                className="w-full rounded-full border border-white/20 bg-white px-5 py-4 text-center font-black text-emerald-700 shadow-[0_14px_36px_rgba(16,185,129,0.25)] transition hover:bg-emerald-50"
+              >
+                Ambil Tiket
+              </button>
             ) : (
               <StatusAction status={status.status} label={statusUi.actionLabel ?? statusUi.label} />
             )}

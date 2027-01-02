@@ -3,11 +3,13 @@ import { Link, useLocation } from 'react-router-dom'
 import { AppNavbar } from '../components/AppNavbar'
 import { MidtransPayButton } from '../components/MidtransPayButton'
 import { ExpiredPaymentActions, PaymentDeadline } from '../components/PaymentDeadline'
-import { getLastRegistration, getRegistrationStatus, saveLastRegistration, type PaymentUiStatus, type Registration } from '../lib/api'
+import { RegistrationTicketModal } from '../components/RegistrationTicketModal'
+import { getLastRegistration, getRegistrationQrUrl, getRegistrationStatus, saveLastRegistration, type PaymentUiStatus, type Registration } from '../lib/api'
 import { bookingDisplay, getPaymentIdentity } from '../lib/community-view.mjs'
 import { getEditionLabel } from '../lib/editions'
 import { formatRupiah } from '../lib/payment'
 import { expiredPaymentUi, paymentStatusUi } from '../lib/paymentStatusUi'
+import { canTakeRegistrationTicket } from '../lib/registrationTicket.mjs'
 import { usePaymentCountdown } from '../hooks/usePaymentCountdown'
 
 const POLL_INTERVAL_MS = 15_000
@@ -31,6 +33,7 @@ function maskNik(nik: string) {
 export function BookingFinishedPage() {
   const location = useLocation()
   const [registrationVersion, setRegistrationVersion] = useState(0)
+  const [ticket, setTicket] = useState<{ name: string; code: string } | null>(null)
 
   const registration = useMemo(() => {
     void registrationVersion
@@ -134,6 +137,8 @@ export function BookingFinishedPage() {
     : registration?.status === 'failed'
       ? 'bg-[#c2410c] shadow-[0_18px_48px_rgba(41,37,36,0.16)] hover:bg-black'
       : 'bg-[#c2410c] shadow-[0_18px_48px_rgba(194,65,12,0.2)] hover:bg-[#9a3412]'
+  const ticketCode = registration?.registration_code ?? null
+  const canTakeTicket = registration ? canTakeRegistrationTicket(registration.status, ticketCode) : false
 
   return (
     <>
@@ -231,10 +236,35 @@ export function BookingFinishedPage() {
             </div>
           )}
 
+          {canTakeTicket && ticketCode && registration ? (
+            <div className="flex flex-col gap-4 rounded-[26px] border border-emerald-200 bg-emerald-50/70 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-emerald-700">
+                  Pembayaran berhasil
+                </p>
+                <p className="mt-1 text-lg font-black text-emerald-950">Tiket siap diambil</p>
+                <p className="mt-1 text-sm font-semibold leading-6 text-emerald-900/70">
+                  QR dan kode pendaftaran tersedia di perangkat ini; tidak perlu menunggu email.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTicket({ name: registration.name, code: ticketCode })}
+                className="inline-flex shrink-0 justify-center rounded-full bg-emerald-600 px-6 py-3.5 text-sm font-black text-white shadow-[0_14px_34px_rgba(5,150,105,0.24)] transition hover:bg-emerald-700"
+              >
+                Ambil Tiket
+              </button>
+            </div>
+          ) : null}
+
           <div className="flex flex-col gap-3 sm:flex-row">
             <Link
               to={paymentIdentity ? `/booking/details?code=${encodeURIComponent(paymentIdentity)}` : '/booking/details'}
-              className={`rounded-full px-7 py-4 text-center text-base font-black !text-white transition duration-300 hover:!text-white ${primaryActionClass}`}
+              className={
+                canTakeTicket
+                  ? 'rounded-full border border-black/10 bg-white px-6 py-4 text-center font-black text-[#292524] shadow-[0_16px_42px_rgba(41,37,36,0.06)] transition hover:border-[#f59e0b] hover:text-[#92400e]'
+                  : `rounded-full px-7 py-4 text-center text-base font-black !text-white transition duration-300 hover:!text-white ${primaryActionClass}`
+              }
             >
               Lacak Kode
             </Link>
@@ -247,6 +277,15 @@ export function BookingFinishedPage() {
           </div>
         </section>
       </main>
+      {ticket ? (
+        <RegistrationTicketModal
+          name={ticket.name}
+          code={ticket.code}
+          qrUrl={getRegistrationQrUrl(ticket.code)}
+          detailHref={`/booking/details?code=${encodeURIComponent(ticket.code)}`}
+          onClose={() => setTicket(null)}
+        />
+      ) : null}
     </>
   )
 }

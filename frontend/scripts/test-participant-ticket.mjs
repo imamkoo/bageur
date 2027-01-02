@@ -48,4 +48,28 @@ test('registration ticket modal shows QR, download link, and detail link', async
   assert.match(source, /download=/)
   assert.match(source, /Lihat Detail Pendaftaran/)
   assert.match(source, /onClick=\{onClose\}/)
+  assert.match(source, /Salin Kode/)
+  assert.match(source, /Tersalin/)
+})
+
+test('booking finished page offers Ambil Tiket after payment succeeds', async () => {
+  const source = await read('src/pages/BookingFinishedPage.tsx')
+
+  assert.match(source, /RegistrationTicketModal/)
+  assert.match(source, /getRegistrationQrUrl/)
+  assert.match(source, /canTakeRegistrationTicket/)
+  assert.match(source, /Ambil Tiket/)
+  assert.match(source, /Tiket siap diambil/)
+  assert.match(source, /status === 'success'/)
+})
+
+test('booking details success card offers Ambil Tiket through the status modal', async () => {
+  const source = await read('src/pages/BookingDetailsPage.tsx')
+
+  assert.match(source, /RegistrationTicketModal/)
+  assert.match(source, /getRegistrationQrUrl/)
+  assert.match(source, /canTakeRegistrationTicket/)
+  assert.match(source, /Ambil Tiket/)
+  assert.match(source, /onTakeTicket/)
+  assert.match(source, /status\.registration_code/)
 })
